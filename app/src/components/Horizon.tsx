@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { scenePoints } from '../../shared/points';
+import { defaultWidgetSettings } from '../../shared/widget';
 import { titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { fileHref, taskHref } from '../lib/data';
 import { dayMonth, plural, sunRise } from '../lib/format';
 import { projectHills, ridge } from '../lib/progress';
 
-export function Horizon({ items, today, done }: { items: Item[]; today: string; done: Item[] }) {
+export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; today: string; done: Item[]; initial?:number }) {
   const hills = useMemo(() => projectHills(items, today), [items, today]);
-  const [selected, select] = useState('');
+  const [linked] = useState(() => initial<0 ? [] :
+    scenePoints('zen',items,today,[],new Set(),[],defaultWidgetSettings).points[initial]?.links.filter(t=>t.type==='project').map(t=>t.path) ?? []);
+  const [selected, select] = useState(linked.length>1 ? 'group' : linked[0] ?? '');
   const [hover, setHover] = useState('');
   const [focus, setFocus] = useState('');
-  const lit = hills.find((h) => h.project.path === (hover || focus));
+  const lit = hills.find((h) => h.project.path === (hover || focus || selected));
   // Hold the last position on exit so the light fades in place.
   const [center, setCenter] = useState<number>();
   useEffect(() => { if (lit) setCenter(lit.x); }, [lit]);
@@ -73,11 +77,12 @@ export function Horizon({ items, today, done }: { items: Item[]; today: string; 
           Active projects · Last 14 days
         </button>
       )}
-      {selected === 'all' && (
+      {(selected === 'all' || selected === 'group') && (
         <div class="progress-detail">
+          {selected === 'group' && <button type="button" class="close-progress" onClick={()=>select('')}>Close</button>}
           <p>Each hill rises as you check off tasks in that project. The sun follows today’s completions across the vault.</p>
           <div class="project-choices">
-            {hills.map(({ project, tasks }) => (
+            {hills.filter(h=>selected==='all' || linked.includes(h.project.path)).map(({ project, tasks }) => (
               <button type="button" key={project.path} onClick={() => select(project.path)}>
                 {titleOf(project)}{tasks.length > 0 && <span> · {tasks.length} done</span>}
               </button>

@@ -73,7 +73,8 @@ public class Today extends AppWidgetProvider {
         Intent refresh = new Intent(c,Today.class).setAction(REFRESH);
         card.setOnClickPendingIntent(R.id.refresh,host.isEmpty() ? open :
             PendingIntent.getBroadcast(c,5,refresh,PendingIntent.FLAG_IMMUTABLE));
-        card.setOnClickPendingIntent(R.id.card,open);
+        PendingIntent header = PendingIntent.getActivity(c,7,new Intent(c,OpenView.class),PendingIntent.FLAG_IMMUTABLE);
+        card.setOnClickPendingIntent(R.id.card,host.isEmpty() ? open : header);
         boolean compact = settings.optString("layout").equals("compact");
         card.setInt(R.id.card,"setBackgroundResource",paper ? R.drawable.paper : forest ? R.drawable.forest : R.drawable.card);
         int accent = Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9");
@@ -91,7 +92,8 @@ public class Today extends AppWidgetProvider {
             task.setTextColor(R.id.title,Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8"));
             task.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
             task.setTextViewText(R.id.title,"○  "+rows.get(i));
-            task.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","tasks"));
+            task.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","tasks").putExtra("point",i)
+                    .putExtra("label","Task "+(i+1)+" · Double tap to open Today"));
             tasks.addItem(i,task);
         }
         PendingIntent template = PendingIntent.getActivity(c,6,new Intent(c,OpenView.class),PendingIntent.FLAG_MUTABLE);
@@ -119,6 +121,8 @@ public class Today extends AppWidgetProvider {
             JSONObject drawing = gallery.optJSONObject(i);
             Bitmap image = Drawing.render(drawing,paper,forest,width);
             if (image==null) continue;
+            // Preserve the artwork aspect ratio with a large intrinsic size.
+            image.setDensity(72);
             RemoteViews panel = new RemoteViews(c.getPackageName(),R.layout.scene);
             panel.setInt(R.id.scene,"setBackgroundColor",Color.parseColor(paper ? "#F8F3EB" : forest ? "#0C2E28" : "#100E12"));
             panel.setTextColor(R.id.label,accent);
@@ -129,7 +133,7 @@ public class Today extends AppWidgetProvider {
             Bitmap glow = animate ? Drawing.light(drawing,accent) : null;
             panel.setImageViewBitmap(R.id.glow,glow);
             panel.setViewVisibility(R.id.breathe,glow==null ? View.GONE : View.VISIBLE);
-            panel.setOnClickFillInIntent(R.id.scene,new Intent().putExtra("view",drawing.optString("id","")));
+            HitGrid.bind(panel,drawing);
             scenes.addItem(count++,panel);
         }
         card.setPendingIntentTemplate(R.id.gallery,template);

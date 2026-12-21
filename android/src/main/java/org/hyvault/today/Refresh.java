@@ -50,7 +50,7 @@ public class Refresh extends JobService {
             new GCMParameterSpec(128,Base64.decode(parts[0],0)));
         cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
         String[] auth = new String(cipher.doFinal(Base64.decode(parts[1],0)), StandardCharsets.UTF_8).split("\n");
-        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget?v=5"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since))).openConnection();
+        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget?v=6"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since))).openConnection();
         try {
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);

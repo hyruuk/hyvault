@@ -29,6 +29,7 @@ export interface WidgetSettings {
   theme: 'midnight' | 'paper' | 'forest';
   layout: 'compact' | 'comfortable';
   showHeader: boolean;
+  showLabels?: boolean;
   limit: 1 | 2 | 3;
   pinned: string[];
   hidden: string[];
@@ -45,8 +46,8 @@ function validSlugs(value: unknown): value is string[] {
 
 export function parseWidgetSettings(input: unknown): WidgetSettings {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => key !== 'view' && key !== 'rotation' && !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
-  const { view, rotation, theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
+      Object.keys(input).some(key => key !== 'view' && key !== 'rotation' && key !== 'showLabels' && !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
+  const { view, rotation, showLabels, theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
   if (view !== undefined && (typeof view !== 'string' || !Object.hasOwn(views,view))) throw new Error('Invalid view');
   if (rotation !== undefined && (!rotation || typeof rotation !== 'object' ||
       Object.keys(rotation).some(k => k !== 'minutes' && k !== 'views') ||
@@ -54,11 +55,12 @@ export function parseWidgetSettings(input: unknown): WidgetSettings {
       rotation.views.length < 2 || rotation.views.length > Object.keys(views).length ||
       new Set(rotation.views).size !== rotation.views.length ||
       rotation.views.some(v => typeof v !== 'string' || !Object.hasOwn(views,v)))) throw new Error('Invalid rotation');
+  if (showLabels !== undefined && typeof showLabels !== 'boolean') throw new Error('Invalid label setting');
   if ((theme !== 'midnight' && theme !== 'paper' && theme !== 'forest') ||
       (layout !== 'compact' && layout !== 'comfortable') || typeof showHeader !== 'boolean' ||
       (limit !== 1 && limit !== 2 && limit !== 3) || !validSlugs(pinned) || !validSlugs(hidden) ||
       pinned.some(slug => hidden.includes(slug))) throw new Error('Invalid widget settings');
-  return { ...(view ? {view} : {}), ...(rotation ? {rotation} : {}), theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
+  return { ...(showLabels !== undefined ? {showLabels} : {}), ...(view ? {view} : {}), ...(rotation ? {rotation} : {}), theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
 }
 
 export function visibleOnWidget({fm,error}: Item) {

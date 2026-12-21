@@ -10,7 +10,7 @@ A quiet home for your tasks, notes and reading. Pick a few things for today, wat
 
 ### Run locally
 
-From a checkout of this project, use Git, GitHub CLI, Node.js 24 and Python 3.10+. Choose an empty sibling directory and an unused private repository name.
+Fork **hyvault** and clone your fork. Keep the fork for the software and create a separate private repository for your data. Use Git, GitHub CLI, Node.js 24 and Python 3.10+. Choose an empty sibling directory and an unused private repository name.
 
 ```sh
 gh auth login
@@ -30,7 +30,11 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 
 - **Today** — Capture a thought, turn it into a task in Inbox and pick it for today. Use the arrows under the landscape to browse ten views.
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
-- **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and swipe through the art above your tasks.
+- **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and swipe between illustrations above your tasks. Tap for a hint or double-tap to open the dashboard.
 - **[Optional assistant](docs/agents.md)** — Connect a persistent agent to the Markdown handoff files. Email signals are optional.
 
 Keep credentials, personal notes and Android signing keys out of this repo.
+
+### License
+
+[MIT](LICENSE) © 2026 hyruuk. Third-party dependencies retain their own licenses.

@@ -22,13 +22,15 @@ The optional lock-screen notification has separate controls for showing titles. 
 
 To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. Set `WIDGET_VERSION` in the Wrangler vars to match the integer versionCode. For future releases increase versionCode, build with the same application ID and key, and update the file and variable together. The phone offers a download from /hyvault.apk. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
 
-### Visualizations and rotation (Android v5)
+### Visualizations and rotation (Android v6)
 
 On Today, use the arrows or menu under the landscape. Rotate sets an interval and selection for this browser. Hover or tap a mark to explore its notes, tasks or projects. The Explore menu also works with a keyboard. Reduced motion disables automatic playback and animation.
 
-On Android, resize the widget to about 250 dp tall or more. Swipe vertically over the picture to change views. Tap one to explore it on the dashboard. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. The local halo effect depends on launcher and power settings. The lock screen notification stays independent.
+On Android, resize the widget to about 250 dp tall or more. Swipe vertically over the picture to change views. One illustration is visible at rest. Tap an element for a brief hint. Double-tap the same element within 550 ms to open its details on the web. Double-tap a task or the header for Today. A grid selects the nearest point, so small or overlapping nodes can be hard to distinguish. If the vault changes before you open a link, refresh the widget and try again. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. The local halo effect depends on launcher and power settings. The lock screen notification stays independent.
 
-Under Widget, choose the starting view or enable rotation and select two or more illustrations. Without rotation, all ten views are available. Rotation follows 20-minute, 1, 3, 6 or 24-hour clock intervals at each sync. A refresh returns the stack to the current starting view. Older builds retain their original title length and display limits. Configure WIDGET_VERSION=5 when publishing the matching APK.
+Under Widget, choose the starting view or enable rotation and select two or more illustrations. Without rotation, all ten views are available. Rotation follows 20-minute, 1, 3, 6 or 24-hour clock intervals at each sync. A refresh returns the stack to the current starting view. Older builds retain their original title length and display limits. Configure WIDGET_VERSION=6 when publishing the matching APK.
+
+On v6, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Disable **Show names in tap hints** in Widget settings to send numbered hints instead. Existing task title and lock screen preferences are independent.
 
 ### Reading log
 

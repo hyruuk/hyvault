@@ -1,0 +1,117 @@
+<!-- The launcher supplies a clicked view, never pointer coordinates. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hits" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="ltr" android:orientation="vertical">
+    <FrameLayout android:id="@+id/start_y" style="@style/HitRow" android:layout_weight="0.5"/>
+    <LinearLayout android:id="@+id/hit_row_0" style="@style/HitRow">
+        <FrameLayout android:id="@+id/start_x_0" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_0" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_1" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_2" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_3" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_4" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_5" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_6" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_7" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_8" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_9" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_10" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_11" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_12" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_13" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_14" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_15" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_16" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_17" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/end_x_0" style="@style/HitCell"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/hit_row_1" style="@style/HitRow">
+        <FrameLayout android:id="@+id/start_x_1" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_18" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_19" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_20" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_21" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_22" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_23" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_24" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_25" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_26" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_27" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_28" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_29" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_30" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_31" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_32" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_33" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_34" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_35" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/end_x_1" style="@style/HitCell"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/hit_row_2" style="@style/HitRow">
+        <FrameLayout android:id="@+id/start_x_2" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_36" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_37" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_38" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_39" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_40" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_41" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_42" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_43" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_44" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_45" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_46" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_47" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_48" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_49" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_50" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_51" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_52" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_53" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/end_x_2" style="@style/HitCell"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/hit_row_3" style="@style/HitRow">
+        <FrameLayout android:id="@+id/start_x_3" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_54" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_55" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_56" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_57" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_58" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_59" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_60" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_61" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_62" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_63" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_64" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_65" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_66" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_67" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_68" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_69" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_70" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_71" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/end_x_3" style="@style/HitCell"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/hit_row_4" style="@style/HitRow">
+        <FrameLayout android:id="@+id/start_x_4" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_72" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_73" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_74" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_75" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_76" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_77" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_78" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_79" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_80" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_81" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_82" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_83" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_84" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_85" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_86" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_87" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_88" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/hit_89" style="@style/HitCell"/>
+        <FrameLayout android:id="@+id/end_x_4" style="@style/HitCell"/>
+    </LinearLayout>
+    <FrameLayout android:id="@+id/end_y" style="@style/HitRow" android:layout_weight="0.5"/>
+</LinearLayout>

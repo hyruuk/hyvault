@@ -121,7 +121,7 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
           </div>
           <p class="widget-help">Choose at least two. These also become your swipe options. The phone follows the clock on each sync. The preview lets you inspect any selected view.</p>
         </div>}
-        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · In v5, swipe up or down on the illustration to explore the stack. Tap it for details. Scroll the task list separately.</p>
+        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · In v6, swipe vertically to change the illustration. Tap a point for a hint or double-tap to open the dashboard. Scroll the task list separately.</p>
         <div class="widget-controls">
           <label>Theme
             <select value={draft.theme} onChange={e => update({ theme: e.currentTarget.value as WidgetSettings['theme'] })}>
@@ -140,6 +140,9 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
           </label>
         </div>
         <label class="switch"><input type="checkbox" checked={draft.showHeader} onChange={e => update({ showHeader: e.currentTarget.checked })} /> Show heading</label>
+        <label class="switch"><input type="checkbox" checked={draft.showLabels !== false}
+          onChange={e=>update({showLabels:e.currentTarget.checked})}/> Show names in tap hints</label>
+        <p class="widget-help">Send eligible note, project and theme names to the home screen. Turn this off to use numbered hints. Private and no-widget notes are excluded.</p>
         <h2>Tasks for today</h2>
         {drawing && <p class="widget-help">If enabled on your phone, the lock screen keeps showing Today tasks. The same tasks appear below every illustration.</p>}
         <p class="widget-help">Most recently pinned first, then by priority. Hidden tasks stay hidden when picked again. Private tasks are excluded.</p>

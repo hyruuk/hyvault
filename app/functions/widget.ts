@@ -1,3 +1,4 @@
+import { selectionRevision, widgetPoints } from '../shared/points';
 import { aggregateHeader } from './lib/widget-header';
 // Access service credentials authorize this read-only route, never /api.
 import { nowIn, addDays } from '../shared/dates';
@@ -14,7 +15,7 @@ import type { GitHub } from './lib/github';
 
 export const titles = (items: Item[]) => selectWidgetTitles(items, defaultWidgetSettings);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false) {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string) {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
@@ -61,8 +62,18 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const refused = refusedSet(graph && read('knowledge/refused.json'));
   const render = (id:View) => scene(candidates,{...config,view:id},today,edges,refused,
     Array.isArray(rawThemes) ? rawThemes : [],modern);
-  const gallery = swipe ? stack.map(id=>({id,...render(id)!})) : undefined;
-  const drawing = gallery ? gallery[0] : render(view);
+  const themes = Array.isArray(rawThemes) ? rawThemes.filter(t=>typeof t?.id === 'string' && t.id.trim())
+    .map(t=>({label:typeof t.label==='string' && t.label.trim() ? t.label : 'Theme',
+      notes:Array.isArray(t.notes) ? t.notes.filter((p:unknown)=>typeof p==='string') : []})) : [];
+  const gallery = swipe ? stack.map(id=>{
+    if (!interactive) return {id,...render(id)!};
+    const {drawing,points} = widgetPoints(id,candidates,today,edges,refused,themes,config);
+    // Never serialize the browser's links, paths, or note bodies.
+    return {id,r,...drawing!,points:points.map(({x,y,label},i)=>({
+      x,y,label:config.showLabels===false ? views[id]+' · '+(i+1) : label,
+    }))};
+  }) : undefined;
+  const drawing = interactive ? undefined : gallery ? gallery[0] : render(view);
   const { theme, layout, showHeader } = config;
   const titles = selectWidgetTitles(candidates,config);
   // Older APKs reject the entire update if any row exceeds 100 characters.
@@ -97,7 +108,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     ref: string, versionCode: number, wait = pause, timeZone?: string) {
   const query = new URL(request.url).searchParams;
   const since = query.get('since');
-  const swipe = query.get('v')==='5';
+  const interactive = query.get('v')==='6';
+  const swipe = interactive || query.get('v')==='5';
   const modern = swipe || query.get('v')==='4';
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
   const unchanged = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
@@ -112,9 +124,10 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const today = nowIn(timeZone,new Date(now)).date;
     // All supported rotation periods are multiples of 20 minutes.
     const slot = modern ? String(Math.floor(now / 1200000)) : '';
-    const revision = await revisionOf(head + today + slot + (swipe ? '/5' : ''), versionCode);
+    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : ''), versionCode);
     if (since !== revision) {
-      const data = await widgetData(await gh.tarball(head),today,now,modern,swipe);
+      const data = await widgetData(await gh.tarball(head),today,now,modern,swipe,interactive,
+        interactive ? await selectionRevision(head,today) : undefined);
       return json({ ...data, revision, versionCode });
     }
   }

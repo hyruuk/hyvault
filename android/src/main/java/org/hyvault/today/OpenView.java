@@ -4,21 +4,42 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.widget.Toast;
 import java.util.Set;
 
-// Collection templates must be mutable. Always rebuild the destination with
-// the paired host and a known local route, never a URL from a fill-in intent.
+// A mutable collection template accepts only a local scene name and point.
+// Never use a fill-in URL. The tap history contains no titles or labels.
 public class OpenView extends Activity {
-    static final Set<String> VIEWS = Set.of("zen","week","graph","garden","orbits",
+    private static final Set<String> VIEWS = Set.of("zen","week","graph","garden","orbits",
             "heatmap","universe","tree","tide","idea");
+    private static long lastAt;
+    private static String lastTarget;
+    private static Toast hint;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         String host = Today.prefs(this).getString("host","");
         String view = getIntent().getStringExtra("view");
-        String suffix = view != null && VIEWS.contains(view) ? "/" + view : "";
-        if (!host.isEmpty()) startActivity(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://" + host + "/#/today" + suffix)));
+        boolean visual = view != null && VIEWS.contains(view);
+        int point = getIntent().getIntExtra("point",-1);
+        String suffix = visual ? "/" + view + (point>=0 && point<200 ? "?point=" + point : "") : "";
+        String revision = getIntent().getStringExtra("r");
+        if (suffix.contains("?point=") && revision!=null && revision.matches("[0-9a-f]{16}")) suffix += "&r="+revision;
+        String target = visual ? suffix : "today/" + point;
+        long now = SystemClock.elapsedRealtime();
+        if (hint!=null) hint.cancel();
+        if (!host.isEmpty() && target.equals(lastTarget) && now-lastAt<=550) {
+            lastTarget = null;
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://" + host + "/#/today" + suffix)));
+        } else {
+            lastAt = now;
+            lastTarget = target;
+            String label = getIntent().getStringExtra("label");
+            if (label==null || label.isBlank()) label = "Double tap to open Today";
+            hint = Toast.makeText(getApplicationContext(),label,Toast.LENGTH_SHORT);
+            hint.show();
+        }
         finish();
     }
 }

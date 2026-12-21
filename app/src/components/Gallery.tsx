@@ -1,5 +1,8 @@
+import { selectionRevision } from '../../shared/points';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { galleryPoints } from './galleryPoints';
+import { api } from '../api';
+import { slugOf } from '../../shared/tasks';
+import { galleryPoints, linkedPoint } from './galleryPoints';
 import type { Item } from '../../shared/types';
 import { explanations, views } from '../../shared/widget';
 import { fileHref, fileTitle } from '../lib/data';
@@ -32,11 +35,11 @@ function step(view: View, cycle: View[], by: number): View {
   return cycle[(pos + by + cycle.length) % cycle.length];
 }
 
-function Art({ view, items, today }: { view: View; items: Item[]; today: string }) {
+function Art({ view, items, today, initial }: { view: View; items: Item[]; today: string; initial:number }) {
   const raw = useStore().snap!.knowledge;
   const knowledge = useMemo(() => readKnowledge(raw), [raw]);
   const {drawing,points,note} = useMemo(() => galleryPoints(view,items,today,knowledge),[view,items,today,knowledge]);
-  const [picked,pick] = useState(-1);
+  const [picked,pick] = useState(() => points[initial] ? initial : -1);
   const [hover,hint] = useState(-1);
   const active = points[hover] ?? points[picked];
   const detail = points[picked];
@@ -86,7 +89,35 @@ function Art({ view, items, today }: { view: View; items: Item[]; today: string 
 export function Gallery({ items, today, done }: { items: Item[]; today: string; done: Item[] }) {
   const [settings, setSettings] = useState(load);
   const { cycle, seconds } = settings;
-  const linked = all.find(id=>location.hash==='#/today/'+id);
+  const {view:linked,point} = linkedPoint(location.hash);
+  const head = useStore().snap!.sha;
+  const token = new URLSearchParams(location.hash.split('?')[1]).get('r');
+  const [checked,verify] = useState<{key:string;ok:boolean}>();
+  const checkKey = head+'/'+today+'/'+token;
+  useEffect(()=>{
+    if (token===null || point<0) return;
+    let live=true;
+    selectionRevision(head,today).then(value=>{if(live) verify({key:checkKey,ok:value===token});})
+      .catch(()=>{if(live) verify({key:checkKey,ok:false});});
+    return ()=>{live=false;};
+  },[head,today,token,point]);
+  const valid = token===null || (checked?.key===checkKey && checked.ok);
+  const stale = point>=0 && checked?.key===checkKey && !checked.ok;
+  const wantsFilter = valid && point>=0 && linked && ['orbits','garden','zen','heatmap','week','tide','idea'].includes(linked);
+  // Hidden tasks may alter the planet order and the matching details.
+  const [filter,setFilter] = useState<{hidden:string[]; failed?:boolean}>();
+  useEffect(()=>{
+    if (!wantsFilter) return;
+    let live=true;
+    setFilter(undefined);
+    api.widgetSettings().then(({settings})=>{
+      if (live) setFilter({hidden:settings.hidden});
+    }).catch(()=>{ if (live) setFilter({hidden:[],failed:true}); });
+    return ()=>{live=false;};
+  },[wantsFilter,linked]);
+  const filtered = useMemo(()=>!wantsFilter || !filter ? items :
+    items.filter(t=>t.type!=='task' || !filter.hidden.includes(slugOf(t.path))),[items,wantsFilter,filter]);
+  const initial = !valid || (wantsFilter && (!filter || filter.failed)) ? -1 : point;
   const [view, setView] = useState<View>(linked ?? settings.view);
   const [editing, setEditing] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -122,9 +153,11 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
   }, [seconds, reduced, editing, linked, cycle, view]);
 
   return <section class="gallery" aria-label="Dashboard views">
-    <div ref={stage} class="gallery-stage" key={view}>
-      {view === 'zen' ? <Horizon items={items} today={today} done={done} />
-        : <Art view={view} items={items} today={today} />}
+    <div ref={stage} class="gallery-stage" key={view+":"+initial}>
+      {stale && <p role="status">The vault has changed since your last widget sync. Choose a point here or refresh the widget.</p>}
+      {wantsFilter && filter?.failed && <p role="status">Could not match the widget selection. Choose a point to explore.</p>}
+      {view === 'zen' ? <Horizon items={filtered} today={today} done={done} initial={initial} />
+        : <Art view={view} items={filtered} today={today} initial={initial} />}
     </div>
     <div class="gallery-controls">
       <button type="button" aria-label="Previous view" onClick={() => show(step(view, cycle, -1))}>‹</button>

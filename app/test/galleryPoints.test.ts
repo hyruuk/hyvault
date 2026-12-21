@@ -41,3 +41,35 @@ it('links only visible notes at the rendered nodes, branches, galaxies and boat'
   expect(data('idea').points.map(p=>p.links)).toEqual([[book]]);
   expect(JSON.stringify(data('graph').drawing)).not.toContain('paper.md');
 });
+
+import { widgetPoints } from '../shared/points';
+import { defaultWidgetSettings } from '../shared/widget';
+import { linkedPoint } from '../src/components/galleryPoints';
+
+it('projects only bounded labels and coordinates without paths, bodies or hidden content',()=>{
+  const named = {...paper, fm:{...paper.fm,title:'Title '.repeat(40)},body:'Do not publish'};
+  const result = widgetPoints('graph',[named,book,hidden],today,knowledge.graph!.edges,knowledge.refused,[],defaultWidgetSettings);
+  expect(result.points).toHaveLength(2);
+  expect(result.points[0].label).toHaveLength(100);
+  expect(result.points[1].label).toBe('book');
+  expect(Object.keys(result.points[0]).sort()).toEqual(['label','x','y']);
+  expect(JSON.stringify(result)).not.toMatch(/\.md|literature|memo|Do not publish/);
+});
+
+it('matches zen peaks and excludes hidden completions and confidential projects',()=>{
+  const items = [project,recent,item('projects/hidden.md',{status:'active',confidential:true})];
+  const zen=widgetPoints('zen',items,today,[],new Set(),[],{...defaultWidgetSettings,hidden:['done']});
+  expect(zen.points).toEqual([{x:180,y:72,label:'Garden · 0 done in 14 days'}]);
+  const many=Array.from({length:15},(_,i)=>item('projects/p'+i+'.md',{status:'active'}));
+  const peaks=widgetPoints('zen',many,today,[],new Set(),[],defaultWidgetSettings).points;
+  expect(peaks).toHaveLength(12);
+  expect(peaks.map(p=>p.x)).toEqual(Array.from({length:12},(_,i)=>15+i*30));
+  expect(peaks[0].label).toContain('p0 · p1');
+});
+
+it('parses only valid gallery URLs and decimal indexes',()=>{
+  expect(linkedPoint('#/today/tree?point=0')).toEqual({view:'tree',point:0});
+  expect(linkedPoint('#/today/heatmap?point=89')).toEqual({view:'heatmap',point:89});
+  for(const url of ['#/today/zen?point=1&point=2','#/today/tree?point=-1','#/today/tree?point=1e2',
+    '#/today/unknown?point=1','#/today/tasks?point=0','#/today/zen?point=']) expect(linkedPoint(url).point).toBe(-1);
+});
