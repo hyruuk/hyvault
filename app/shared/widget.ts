@@ -1,7 +1,9 @@
 import { slugOf, todayTasks } from './tasks';
 import type { Item } from './types';
 
+export const views = {tasks:'Today', zen:'Zen horizon', graph:'Nodes graph', week:'Last 7 days'};
 export interface WidgetSettings {
+  view?: keyof typeof views;
   theme: 'midnight' | 'paper' | 'forest';
   layout: 'compact' | 'comfortable';
   showHeader: boolean;
@@ -21,20 +23,25 @@ function validSlugs(value: unknown): value is string[] {
 
 export function parseWidgetSettings(input: unknown): WidgetSettings {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
-  const { theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
+      Object.keys(input).some(key => key !== 'view' && !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
+  const { view, theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
+  if (view !== undefined && (typeof view !== 'string' || !Object.hasOwn(views,view))) throw new Error('Invalid view');
   if ((theme !== 'midnight' && theme !== 'paper' && theme !== 'forest') ||
       (layout !== 'compact' && layout !== 'comfortable') || typeof showHeader !== 'boolean' ||
       (limit !== 1 && limit !== 2 && limit !== 3) || !validSlugs(pinned) || !validSlugs(hidden) ||
       pinned.some(slug => hidden.includes(slug))) throw new Error('Invalid widget settings');
-  return { theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
+  return { ...(view ? {view} : {}), theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
+}
+
+export function visibleOnWidget({fm,error}: Item) {
+  return !error && !fm.private && !fm.confidential && (fm.tags == null || (Array.isArray(fm.tags) &&
+      !fm.tags.some(tag => typeof tag !== 'string' || /^(private|confidential|privé|confidentiel|no-widget)$/i.test(tag.trim()))));
 }
 
 export function widgetCandidates(items: Item[]) {
-  return todayTasks(items.filter(({ path, fm, error }) =>
-    !error && /^tasks\/[^/.][^/]*\.md$/.test(path) && typeof fm.title === 'string' && fm.title.trim() &&
-    !fm.private && !fm.confidential && (fm.tags == null || (Array.isArray(fm.tags) &&
-      !fm.tags.some(tag => typeof tag !== 'string' || /^(private|confidential|privé|confidentiel|no-widget)$/i.test(tag.trim()))))));
+  return todayTasks(items.filter(item => visibleOnWidget(item) &&
+    /^tasks\/[^/.][^/]*\.md$/.test(item.path) && typeof item.fm.title === 'string' && item.fm.title.trim()));
+
 }
 
 export function selectWidgetTitles(items: Item[], settings: WidgetSettings): string[] {

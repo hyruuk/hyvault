@@ -47,20 +47,32 @@ public class Today extends AppWidgetProvider {
             : new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/today"));
         PendingIntent open = PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_IMMUTABLE);
         RemoteViews card = new RemoteViews(c.getPackageName(), R.layout.today);
-        card.setOnClickPendingIntent(R.id.card, open);
+
         String theme = settings.optString("theme");
         boolean paper = theme.equals("paper"), forest = theme.equals("forest");
+        JSONObject drawing = settings.optJSONObject("drawing");
+        android.graphics.Bitmap image = Drawing.render(drawing,paper,forest);
+        boolean visual = image != null;
+        PendingIntent tap = open;
+        if (visual && drawing.optBoolean("graph")) {
+            Intent graph = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/graph"));
+            tap = PendingIntent.getActivity(c,4,graph,PendingIntent.FLAG_IMMUTABLE);
+        }
+        card.setOnClickPendingIntent(R.id.card,tap);
+        card.setViewVisibility(R.id.drawing,visual ? View.VISIBLE : View.GONE);
+        card.setImageViewBitmap(R.id.drawing,image);
+        if (visual) card.setContentDescription(R.id.drawing,drawing.optString("label"));
         boolean compact = settings.optString("layout").equals("compact");
         card.setInt(R.id.card,"setBackgroundResource",paper ? R.drawable.paper : forest ? R.drawable.forest : R.drawable.card);
         card.setTextColor(R.id.header,Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9"));
-        card.setViewVisibility(R.id.header,settings.optBoolean("showHeader",true) || rows.isEmpty() ? View.VISIBLE : View.GONE);
-        card.setTextViewText(R.id.header,status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
+        card.setViewVisibility(R.id.header,settings.optBoolean("showHeader",true) || (visual ? drawing.optJSONArray("shapes").length()==0 : rows.isEmpty()) ? View.VISIBLE : View.GONE);
+        card.setTextViewText(R.id.header,visual ? drawing.optString("label") : status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
         int[] ids = {R.id.first, R.id.second, R.id.third};
         for (int i=0; i<ids.length; i++) {
             card.setTextColor(ids[i],Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8"));
             card.setTextViewTextSize(ids[i],TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
-            card.setViewVisibility(ids[i],i<rows.size() ? View.VISIBLE : View.GONE);
-            card.setTextViewText(ids[i], i<rows.size() ? "○  " + rows.get(i) : "");
+            card.setViewVisibility(ids[i],!visual && i<rows.size() ? View.VISIBLE : View.GONE);
+            card.setTextViewText(ids[i], !visual && i<rows.size() ? "○  " + rows.get(i) : "");
         }
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Today.class), card);
 

@@ -67,3 +67,6 @@
   .widget-controls { grid-template-columns: 1fr; gap: 8px; }
   .widget-controls label { grid-template-columns: 1fr 1.4fr; align-items: center; }
 }
+.widget-display { display:grid; gap:6px; margin:20px 0 10px; }
+.widget-controls label[hidden] { display:none; }
+.widget-preview svg { display:block; }
