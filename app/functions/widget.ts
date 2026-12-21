@@ -78,7 +78,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const titles = selectWidgetTitles(candidates,config);
   // Older APKs reject the entire update if any row exceeds 100 characters.
   return { titles:swipe ? titles : titles.map(t=>t.slice(0,100)),
-    settings:{theme,layout,showHeader,...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+    settings:{theme,layout,showHeader,...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
 }
 
 export async function widgetTitles(archive: Uint8Array) {
@@ -108,7 +108,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     ref: string, versionCode: number, wait = pause, timeZone?: string) {
   const query = new URL(request.url).searchParams;
   const since = query.get('since');
-  const interactive = query.get('v')==='6';
+  const local = query.get('v')==='7';
+  const interactive = local || query.get('v')==='6';
   const swipe = interactive || query.get('v')==='5';
   const modern = swipe || query.get('v')==='4';
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
@@ -122,11 +123,11 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     if (!/^[a-f0-9]{40}$/.test(head)) throw new Error('Invalid branch head');
     const now = Date.now();
     const today = nowIn(timeZone,new Date(now)).date;
-    // All supported rotation periods are multiples of 20 minutes.
-    const slot = modern ? String(Math.floor(now / 1200000)) : '';
+    // v7 cycles locally without another vault download.
+    const slot = local ? '/7' : modern ? String(Math.floor(now / 1200000)) : '';
     const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : ''), versionCode);
     if (since !== revision) {
-      const data = await widgetData(await gh.tarball(head),today,now,modern,swipe,interactive,
+      const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,
         interactive ? await selectionRevision(head,today) : undefined);
       return json({ ...data, revision, versionCode });
     }

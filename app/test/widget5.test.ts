@@ -46,3 +46,14 @@ it('groups migrated talks, books, conferences and new explicit types once per so
     make('book',{tags:['book']}),make('talks/lesson',{reading_type:'course'}),make('skip',{kind:'personal'})]);
   expect(groups.map(g=>g.label)).toEqual(['Books','Talks','Conferences','Courses']);
 });
+
+it('delivers a stable local cycle and its minute interval to Android 7',async()=>{
+  for (const minutes of [1,17,1440]) {
+    const bytes=await archive({rotation:{minutes,views:['garden','tree','idea']}});
+    const gh={resolveRef:async()=>'b'.repeat(40),tarball:async()=>bytes};
+    const result=await feed(new Request('https://example.org/widget?v=7'),gh,'main',7,async()=>{});
+    const {settings}=await result.json();
+    expect(settings.minutes).toBe(minutes);
+    expect(settings.gallery.map((x:{id:string})=>x.id)).toEqual(['garden','tree','idea']);
+  }
+});

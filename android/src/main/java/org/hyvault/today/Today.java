@@ -22,6 +22,7 @@ public class Today extends AppWidgetProvider {
             if (prefs(c).contains("host")) Refresh.schedule(c, false);
             return;
         }
+        if (Gallery.handle(c,intent.getAction())) return;
         super.onReceive(c,intent);
     }
 
@@ -39,12 +40,24 @@ public class Today extends AppWidgetProvider {
         else show(c, List.of(), "Open hyvault Today to connect");
     }
 
+    private static boolean isKeyguard(android.os.Bundle options) {
+        return (options.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY,0)
+                & AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD) != 0;
+    }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager manager, int id, android.os.Bundle options) {
+        // Clear any previous card before fetching data for a lock-screen host.
+        if (isKeyguard(options)) manager.updateAppWidget(id,new RemoteViews(c.getPackageName(),R.layout.locked));
+        if (prefs(c).contains("host")) Refresh.schedule(c,false);
+    }
+
     static void show(Context c, List<String> rows, String status) {
+        Gallery.clear(c);
         render(c,rows,status,new JSONObject());
     }
 
     static void publish(Context c, Refresh.Result data) {
-        render(c,data.rows,data.rows.isEmpty() ? "Nothing picked" : "",data.settings);
+        Gallery.save(c,data.rows,data.settings);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         SharedPreferences p = prefs(c);
         if (data.version <= BuildConfig.VERSION_CODE || !p.getBoolean("updates",true)) {
@@ -106,25 +119,15 @@ public class Today extends AppWidgetProvider {
             gallery = new JSONArray();
             if (settings.has("drawing")) gallery.put(settings.optJSONObject("drawing"));
         }
-        RemoteViews.RemoteCollectionItems.Builder scenes = new RemoteViews.RemoteCollectionItems.Builder()
-                .setViewTypeCount(1);
-        // Keep all gallery bitmaps together well under the launcher's screen
-        // area budget, including the small highlight layers and header icons.
-        android.util.DisplayMetrics metrics = c.getResources().getDisplayMetrics();
-        int n = Math.min(10,gallery.length());
-        double budget = 3.0*metrics.widthPixels*metrics.heightPixels/Math.max(1,n);
-        int width = Math.min(540, Math.max(180,(int)Math.sqrt(Math.max(0,budget-40000)/1.2)/10*10));
-        boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
+        Gallery.controls(c,card,gallery.length(),accent);
+        JSONObject drawing = gallery.optJSONObject(p.getInt("position",0));
+        Bitmap image = Drawing.render(drawing,paper,forest,600);
+        card.setViewVisibility(R.id.scene,image==null ? View.GONE : View.VISIBLE);
+        if (image!=null) {
+            RemoteViews panel = card;
+            boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
                 && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
-        int count = 0;
-        for (int i=0; i<n; i++) {
-            JSONObject drawing = gallery.optJSONObject(i);
-            Bitmap image = Drawing.render(drawing,paper,forest,width);
-            if (image==null) continue;
-            // Preserve the artwork aspect ratio with a large intrinsic size.
             image.setDensity(72);
-            RemoteViews panel = new RemoteViews(c.getPackageName(),R.layout.scene);
-            panel.setInt(R.id.scene,"setBackgroundColor",Color.parseColor(paper ? "#F8F3EB" : forest ? "#0C2E28" : "#100E12"));
             panel.setTextColor(R.id.label,accent);
             panel.setViewVisibility(R.id.label,heading || drawing.optJSONArray("shapes").length()==0 ? View.VISIBLE : View.GONE);
             panel.setTextViewText(R.id.label,drawing.optString("label"));
@@ -133,14 +136,23 @@ public class Today extends AppWidgetProvider {
             Bitmap glow = animate ? Drawing.light(drawing,accent) : null;
             panel.setImageViewBitmap(R.id.glow,glow);
             panel.setViewVisibility(R.id.breathe,glow==null ? View.GONE : View.VISIBLE);
-            HitGrid.bind(panel,drawing);
-            scenes.addItem(count++,panel);
+            HitGrid.bind(c,panel,drawing);
         }
-        card.setPendingIntentTemplate(R.id.gallery,template);
-        card.setRemoteAdapter(R.id.gallery,scenes.build());
-        if (count>0) card.setDisplayedChild(R.id.gallery,0);
-        card.setViewVisibility(R.id.gallery,count>0 ? View.VISIBLE : View.GONE);
-        AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Today.class), card);
+        // Each instance has its own host. Keep artwork, point hints and task
+        // adapters out of the keyguard RemoteViews entirely.
+        boolean reveal = p.getBoolean("reveal",false);
+        AppWidgetManager manager = AppWidgetManager.getInstance(c);
+        for (int id : manager.getAppWidgetIds(new ComponentName(c, Today.class))) {
+            if (isKeyguard(manager.getAppWidgetOptions(id))) {
+                RemoteViews locked = new RemoteViews(c.getPackageName(), R.layout.locked);
+                String message = reveal && !status.isEmpty() ? status : TaskLines.format(rows,reveal,true);
+                locked.setTextViewText(R.id.locked_tasks,message);
+                locked.setOnClickPendingIntent(R.id.locked,open);
+                manager.updateAppWidget(id,locked);
+            } else {
+                manager.updateAppWidget(id,card);
+            }
+        }
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (rows.isEmpty() || !p.getBoolean("lock", false) || !nm.areNotificationsEnabled()) {
@@ -150,12 +162,10 @@ public class Today extends AppWidgetProvider {
         NotificationChannel channel = new NotificationChannel("today", "Today", NotificationManager.IMPORTANCE_LOW);
         channel.setShowBadge(false);
         nm.createNotificationChannel(channel);
-        String summary = String.join("  ·  ", rows);
-        boolean reveal = p.getBoolean("reveal", false);
-        String text = reveal ? summary : "Unlock to open your dashboard";
+        String text = TaskLines.format(rows,reveal,false);
         nm.notify(1, new Notification.Builder(c, "today").setSmallIcon(R.drawable.sun)
             .setContentTitle("hyvault  ·  Today").setContentText(text)
-            .setStyle(new Notification.BigTextStyle().bigText(reveal ? String.join("\n", rows) : text))
+            .setStyle(new Notification.BigTextStyle().bigText(TaskLines.format(rows,reveal,true)))
             .setVisibility(reveal ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_PRIVATE)
             .setShowWhen(false).setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open).build());
     }

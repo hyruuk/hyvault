@@ -47,3 +47,54 @@ Give a persistent agent these instructions, adapting them to its permissions.
 5. For ordinary replies, create a new handoff with the original filename stem as `reply_to`. The dashboard groups the thread. Automated signals require no reply.
 
 For an agent that supports GitHub push triggers, configure its authenticated integration on the private repository and filter for the chosen branch. A scheduled agent can run the same procedure periodically. No credentials or note contents need to be sent to a public webhook. The timing depends on the agent platform.
+
+## Extending an existing vault
+
+Start on a private test branch. The browser receives a repository archive, so keep unrelated files, secrets and large attachments elsewhere. Use relative links or source URLs where appropriate. The initializer creates folders locally. Git tracks a folder only when it contains a file.
+
+Set `timezone` in the data repository's `config.yaml` to an IANA zone such as `Europe/Paris`. Match `HYVAULT_TIMEZONE` on the server. To create a project, add this file as `projects/shoreline.md` and set `project: shoreline` on related tasks and notes.
+
+```markdown
+---
+type: project
+title: Shoreline survey
+status: active
+created: '2030-04-14'
+source: app
+---
+Collect the spring observations.
+```
+
+A reading note lives in `notes/literature/Field diary.md`. This example grows the Books branch and links another note.
+
+```markdown
+---
+type: note
+kind: literature
+reading_type: book
+title: Field diary
+created: '2030-04-15'
+source: app
+tags: [ecology]
+project: shoreline
+---
+Compare the tidal pools with [[Spring observations]].
+```
+
+Use one of `paper`, `book`, `talk`, `conference`, `course` or `other` for `reading_type`. For older imports the reader checks folders, bibliographic metadata and tags. Use a unique filename for each source. Notes outside the literature folder stay outside the tree.
+
+For recurring tasks, add a `recurrence` such as `daily`, `weekdays` or `weekly:mon`. Completing it records `done` and computes `scheduled`. Keep `due` for deadlines. For a morning brief, use type `brief`, kind `morning`, a quoted `date` and a list of task filename stems in `proposed`. Put the brief text in the Markdown body.
+
+## Knowledge files
+
+A separate generator can write these optional JSON files under `knowledge/` in the private data repository. Use repository-relative note paths including the .md extension. Refresh after committing. The dashboard does not schedule an embedding or literature search job.
+
+| File | Input used by the dashboard |
+| --- | --- |
+| `graph.json` | `nodes` with an id equal to a note path and `edges` with source, target, kind (`link` or `similar`) and numeric weight. |
+| `themes.json` | `themes` with id, label, keywords and a list of note paths in notes. |
+| `related.json` | `notes` mapping a path to an array of related path and score objects. |
+| `papers.json` | `by_theme` mapping theme IDs to suggested papers, optionally accompanied by queries. |
+| `refused.json` | The dashboard saves dismissed pairs and papers here. Preserve it when rebuilding generated files. |
+
+Keep suggestions separate from the user's Markdown links. Review any external processing of private text before enabling it.

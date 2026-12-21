@@ -35,11 +35,17 @@ final class HitGrid {
                 .putExtra("label",label.substring(0,Math.min(96,label.length())));
     }
 
-    static void bind(RemoteViews panel, JSONObject drawing) {
+    private static void bindTap(android.content.Context c, RemoteViews panel, int id, Intent tap) {
+        tap.setClass(c,OpenView.class);
+        panel.setOnClickPendingIntent(id,android.app.PendingIntent.getActivity(c,id,tap,
+                android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    static void bind(android.content.Context c, RemoteViews panel, JSONObject drawing) {
         String id = drawing.optString("id","");
         String revision = drawing.optString("r","");
         String summary = drawing.optString("label","");
-        panel.setOnClickFillInIntent(R.id.scene,tap(id,-1,summary));
+        bindTap(c,panel,R.id.scene,tap(id,-1,summary));
         JSONArray points = drawing.optJSONArray("points");
         boolean active = points!=null && points.length()>0;
         panel.setViewVisibility(R.id.hits,active ? View.VISIBLE : View.GONE);
@@ -70,7 +76,7 @@ final class HitGrid {
                     label = point.optString("label",summary);
                 }
             }
-            panel.setOnClickFillInIntent(CELLS[i],tap(id,index,label).putExtra("r",revision.matches("[0-9a-f]{16}") ? revision : ""));
+            bindTap(c,panel,CELLS[i],tap(id,index,label).putExtra("r",revision.matches("[0-9a-f]{16}") ? revision : ""));
         }
     }
 }

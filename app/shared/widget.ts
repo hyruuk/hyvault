@@ -51,7 +51,7 @@ export function parseWidgetSettings(input: unknown): WidgetSettings {
   if (view !== undefined && (typeof view !== 'string' || !Object.hasOwn(views,view))) throw new Error('Invalid view');
   if (rotation !== undefined && (!rotation || typeof rotation !== 'object' ||
       Object.keys(rotation).some(k => k !== 'minutes' && k !== 'views') ||
-      ![20,60,180,360,1440].includes(rotation.minutes) || !Array.isArray(rotation.views) ||
+      !Number.isInteger(rotation.minutes) || rotation.minutes < 1 || rotation.minutes > 1440 || !Array.isArray(rotation.views) ||
       rotation.views.length < 2 || rotation.views.length > Object.keys(views).length ||
       new Set(rotation.views).size !== rotation.views.length ||
       rotation.views.some(v => typeof v !== 'string' || !Object.hasOwn(views,v)))) throw new Error('Invalid rotation');

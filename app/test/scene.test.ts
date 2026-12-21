@@ -49,7 +49,7 @@ it('cycles selected views across clock slots and rejects unsafe or incomplete cy
   const rotation = {minutes:20,views:['garden','idea']};
   const config = parseWidgetSettings({...defaultWidgetSettings,view:'garden',rotation});
   expect([0,1,2].map(n=>activeView(config,n*1200000))).toEqual(['garden','idea','garden']);
-  for (const r of [null,{}, {minutes:1,views:rotation.views}, ...[['zen'],['idea','idea'],['tasks','unknown']].map(views=>({views,minutes:20}))]) {
+  for (const r of [null,{}, ...[0,1.5,1441].map(minutes=>({minutes,views:rotation.views})), ...[['zen'],['idea','idea'],['tasks','unknown']].map(views=>({views,minutes:20}))]) {
     expect(()=>parseWidgetSettings({...config,rotation:r})).toThrow();
   }
   const bytes = await gzip(buildTar([file(WIDGET_PATH,JSON.stringify(config))]));

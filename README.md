@@ -26,12 +26,18 @@ VAULT_REPO="$(gh api user --jq .login)/my-private-data" npm run dev
 
 Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit directly to your private repo. If you already have a compatible vault, skip initialization and set `VAULT_REPO` to its owner and name.
 
-### Try it
+### Explore hyvault
+
+[Start here](docs/guide.md) for a five-minute walkthrough, keyboard shortcuts and all ten visualizations.
 
 - **Today** — Capture a thought, turn it into a task in Inbox and pick it for today. Use the arrows under the landscape to browse ten views.
+- **Work** — Triage captures, manage projects and schedule recurring tasks. Revisit a day in Memory.
+- **Library** — Search Markdown, follow backlinks and explore the notes graph, themes and suggested papers.
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
-- **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and swipe between illustrations above your tasks. Tap for a hint or double-tap to open the dashboard.
+- **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and rotate one illustration at a time above your tasks. Tap for a hint or double-tap to open the dashboard.
 - **[Optional assistant](docs/agents.md)** — Connect a persistent agent to the Markdown handoff files. Email signals are optional.
+
+[Configuration and troubleshooting](docs/operations.md) · [Data formats](docs/agents.md#data-layout)
 
 Keep credentials, personal notes and Android signing keys out of this repo.
 

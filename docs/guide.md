@@ -1,0 +1,93 @@
+# Using hyvault
+
+[Setup](../README.md) · [Data and assistants](agents.md) · [Hosting and Android](../app/MOBILE.md) · [Troubleshooting](operations.md)
+
+## Your first five minutes
+
+1. Press **C** and enter “Return the tide gauge”. Choose the task hint and save. This creates a capture.
+2. Open **Work → Inbox** and turn the capture into a task. Alternatively, add a task directly in **Work → Tasks**.
+3. Pick **Today** on that task. Open Today and click its title to edit the description. Check it off to move the sun.
+4. Open **Library → Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
+5. Press **M** and select today on the calendar to review what you saved.
+
+Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. The browser needs a network connection to save.
+
+## Find your way
+
+Use these keys outside text fields and dialogs. On mobile, swipe the secondary navigation to switch between views in a section.
+
+| Section | Key | View | What you can do |
+| --- | --- | --- | --- |
+| Today | 1 | Today | Pick suggestions, finish tasks, read the morning brief, reply to messages and check the coming week. |
+| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, hints and rotation. |
+| Work | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
+| Work | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
+| Work | 4 | Projects | Review project status and linked files, pause a project or bring it back. |
+| Library | 7 | Notes | Search, filter by kind and tag, write notes and open the reading log. |
+| Library | 0 | Files | Find Markdown by path or title, inspect backlinks and browse a project's files. |
+| Library | 8 | Graph | Explore explicit links and optional similarity edges. Search or filter by theme. |
+| Library | 9 | Themes | Explore generated groups, keywords and suggested papers. |
+| Memory | M | Memory | Browse dates, filter by file type and follow references to the original files. |
+| Assistant | 5 | Messages | Compose, reply, resolve threads and opt into email alerts. |
+| Assistant | 6 | Watches | Inspect schedules and recent runs. Pause or resume monitoring. |
+
+**C** opens Capture. **Ctrl/⌘ + Enter** submits a capture. **R** refreshes the dashboard. The capture hints *task*, *idea* and *journal* help you file the item later. *To Assistant* sends a message directly.
+
+## Plan a day
+
+**Light day** narrows the plan to one task or suggestion. Turn it off to see the rest. The Today list and the Android selection are independent. Hiding a task from the phone keeps it on the dashboard.
+
+| Action | Result |
+| --- | --- |
+| Today | Picks the task for the current plan. |
+| Wait | Records a person and an optional follow-up date. |
+| Later | Schedules a date to revisit the task. Its deadline is a separate field. |
+| Compost | Sets a task aside. Restore brings it back to the backlog. |
+| Done | Records completion. A recurring task also receives its next scheduled date. |
+| Keep / Ask | Retain a task under review or send a question about it. |
+| Merge / Delete | Merge into a target or remove the file. Earlier versions remain in Git history. |
+
+Actions depend on the task state. Check the row menu or open the task. A due date, scheduled date or watch schedule does not send an alarm by itself. Use a configured assistant for timed actions.
+
+## Explore the landscape
+
+Use the arrows or menu under the picture. Hover for a hint and select a mark to open the corresponding items. **Explore** offers a keyboard alternative on point-based views. On the horizon, select a hill, the progress key or today's completion count.
+
+| View | What to look for |
+| --- | --- |
+| Zen horizon | Today's completions lift the sun. Active projects form hills based on the past 14 days. |
+| Zen garden | Up to twelve plants grow with their projects' recent completions. |
+| Project orbits | Up to eight active projects. Current tasks and recent completions bring a project closer. |
+| Last 7 days | One marker per day, with today highlighted on the right. |
+| Activity heatmap | Ninety days of completions, oldest at top left. The ring marks today. |
+| Workload tide | Fourteen days starting today. Multiple dates for the same task on one day count once. |
+| Knowledge growth | Each branch represents a source type in the reading log. Select a tip for its notes. |
+| Knowledge universe | Up to eight galaxies show the largest generated themes. |
+| Nodes graph | A sample of up to 26 connected notes from the generated graph. Larger dots have more connections. |
+| Idea resurfacing | A paper boat brings back a note. A dated suggestion takes priority, then matching projects, tags and older material. |
+
+For a specific note on a given day, add a field such as `resurface: '2030-04-15'` to its YAML header. Completion charts use the latest recorded completion per task. Recurring work therefore contributes at most once to each chart.
+
+**Rotate** stores a selection and interval in this browser. Choose manual, 15 seconds, 30 seconds, one minute or five minutes. Rotation pauses during exploration. Reduced motion disables automatic playback. Android has [its own rotation and gesture settings](../app/MOBILE.md#visualizations-and-rotation).
+
+[View sample illustrations](../app/public/gallery.png)
+
+## Build a library
+
+Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](../app/MOBILE.md#phone-privacy) to control what reaches Android.
+
+- Type `[[Field diary]]` in a Markdown body to link another note. Use backlinks to see where it was mentioned. If names collide, use a specific path.
+- **Open files** lets you move between drafts. A dot marks unsaved work. Press **Ctrl/⌘ + S** to save an edited body. **Esc** cancels editing. Save before reloading or leaving the browser.
+- In **Reading log**, choose a paper, book, talk, conference, course or another source. Add the title and summary. Author, speaker, event, DOI or URL and structured sections are optional. An existing filename prompts you to open it or choose another title.
+- **Graph** draws solid lines for written links. Toggle similarities, personal notes and isolated nodes as needed. Review related notes before accepting or dismissing a suggestion. The full graph can display written links before the small Nodes graph has generated data.
+- **Themes** and paper suggestions depend on [generated knowledge files](agents.md#knowledge-files). Open a paper, start a literature note, or dismiss it as read or irrelevant. A note with a Zotero link can open its source in Zotero.
+
+![Recording a paper with example data](images/reading.png)
+
+## Revisit a day
+
+Memory indexes current files using dated fields, dates mentioned in prose, links from journals and briefs, and discussions of tasks or notes. Pick a date, jump between days with entries or narrow the list by type. An item can have several reasons for appearing. Open it to see its current version. Use Git history to recover its exact text on a past date.
+
+## Work with an assistant
+
+The app works on its own. Connect an assistant to the private repository to exchange threaded messages, prepare briefs, suggest tasks and maintain watches. The dashboard reads watch logs and saves pause/resume changes. The assistant or scheduler runs the checks. [Set up handoffs](agents.md#change-delivery) or [enable optional email signals](../app/MOBILE.md#optional-email-alerts).

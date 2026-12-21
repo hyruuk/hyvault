@@ -108,20 +108,21 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
           Rotate home screen views
         </label>
         {rotation && <div class="widget-rotation">
-          <label class="widget-display">Change every
-            <select value={rotation.minutes} onChange={e=>update({rotation:{...rotation,minutes:Number(e.currentTarget.value)}})}>
-              {[20,60,180,360,1440].map(m=><option value={m} key={m}>{m===20 ? '20 minutes' : m===60 ? 'Hour' : m/60+' hours'}</option>)}
-            </select>
+          <label class="widget-display">Change every (minutes)
+            <input type="number" min="1" max="1440" step="1" value={rotation.minutes || ''}
+              onInput={e=>update({rotation:{...rotation,minutes:Number(e.currentTarget.value)}})}/>
           </label>
+          {(!Number.isInteger(rotation.minutes) || rotation.minutes<1 || rotation.minutes>1440) &&
+            <p role="alert">Enter a whole number from 1 to 1440 minutes.</p>}
           <div class="rotation-list">
             {available.map(id=><label key={id} class="switch">
               <input type="checkbox" checked={rotation.views.includes(id)} disabled={rotation.views.includes(id) && rotation.views.length===2}
                 onChange={()=>toggle(id)}/>{views[id]}
             </label>)}
           </div>
-          <p class="widget-help">Choose at least two. These also become your swipe options. The phone follows the clock on each sync. The preview lets you inspect any selected view.</p>
+          <p class="widget-help">Choose at least two. Android v7 rotates locally. Battery saving can delay changes. The preview lets you inspect any selected view.</p>
         </div>}
-        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · In v6, swipe vertically to change the illustration. Tap a point for a hint or double-tap to open the dashboard. Scroll the task list separately.</p>
+        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · In v7, use ‹ › or tap the sun and swipe left or right. Tap a point for a hint or double-tap to open the dashboard. Scroll the task list separately.</p>
         <div class="widget-controls">
           <label>Theme
             <select value={draft.theme} onChange={e => update({ theme: e.currentTarget.value as WidgetSettings['theme'] })}>
