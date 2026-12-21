@@ -1,3 +1,4 @@
+import { EmailAlerts } from '../components/EmailAlerts';
 import { OWNER_ID, AGENT_ID } from '../roles';
 import { useState } from 'preact/hooks';
 import { RECIPIENTS, ThreadView } from '../components/ThreadView';
@@ -21,6 +22,7 @@ export function Messages() {
   return (
     <>
       <PageHeader title="Messages" lead="Conversations in your vault, newest first." />
+      <EmailAlerts />
       <Compose />
       {every.length === 0 && <Empty>No messages yet.</Empty>}
       {open.length > 0 && (

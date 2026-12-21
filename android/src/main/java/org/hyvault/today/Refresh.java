@@ -50,7 +50,7 @@ public class Refresh extends JobService {
             new GCMParameterSpec(128,Base64.decode(parts[0],0)));
         cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
         String[] auth = new String(cipher.doFinal(Base64.decode(parts[1],0)), StandardCharsets.UTF_8).split("\n");
-        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget?v=4"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since))).openConnection();
+        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget?v=5"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since))).openConnection();
         try {
             conn.setInstanceFollowRedirects(false);
             conn.setUseCaches(false);
@@ -64,15 +64,14 @@ public class Refresh extends JobService {
                 !conn.getContentType().startsWith("application/json")) throw new SecurityException();
             byte[] data;
             try (InputStream input = conn.getInputStream()) {
-                data = input.readNBytes(16385);
+                data = input.readNBytes(192 * 1024 + 1);
             }
-            if (data.length > 16384) throw new SecurityException();
+            if (data.length > 192 * 1024) throw new SecurityException();
             JSONObject payload = new JSONObject(new String(data, StandardCharsets.UTF_8));
             JSONArray titles = payload.getJSONArray("titles");
             List<String> rows = new ArrayList<>();
             for (int i=0;i<Math.min(3,titles.length());i++) {
                 String title = titles.getString(i);
-                if (title.length() > 100) throw new SecurityException();
                 rows.add(title);
             }
             return new Result(rows,payload);

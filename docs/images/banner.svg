@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="heading">
+  <title id="heading">hyvault — a paper boat at dusk</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#110f15"/><stop offset="1" stop-color="#322132"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#faa988" stop-opacity=".28"/><stop offset=".45" stop-color="#eda0a0" stop-opacity=".07"/><stop offset="1" stop-color="#eca6b9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffebce"/><stop offset="1" stop-color="#ebb0ab"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#211a29"/><stop offset="1" stop-color="#110f15"/></linearGradient>
+    <path id="spark" d="M0 -7 Q.5 0 6 0 Q0 .5 0 7 Q-.5 0 -6 0 Q-.5 -.5 0 -7" fill="#ffdec0"/>
+    <clipPath id="frame"><rect width="1200" height="320" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1200v320H0z"/>
+    <circle cx="912" cy="112" r="248" fill="url(#halo)"/>
+    <circle cx="912" cy="112" r="35" fill="url(#sun)"/>
+    <g fill="#e1bdc9" opacity=".8">
+      <circle cx="65" cy="79" r="1.4"/><circle cx="171" cy="45" r="1.3"/><circle cx="356" cy="71" r="1.3"/><circle cx="498" cy="36" r="1.4"/><circle cx="558" cy="116" r="1"/><circle cx="585" cy="79" r="2"/><circle cx="703" cy="55" r="1.5"/><circle cx="811" cy="96" r="1.2"/><circle cx="783" cy="34" r="1"/><circle cx="844" cy="62" r="1"/><circle cx="1029" cy="42" r="1.7"/><circle cx="1105" cy="102" r="1.5"/><circle cx="1149" cy="63" r="1.2"/>
+    </g>
+    <use href="#spark" x="456" y="84"/><use href="#spark" x="1083" y="78"/><use href="#spark" x="675" y="96"/>
+    <g stroke-width="1.3">
+      <path d="M-5 201 C99 198 107 164 161 187 S273 212 331 187 S457 218 547 186 S622 116 706 161 S818 125 886 170 S986 173 1057 151 S1136 133 1207 157 V330H-5Z" fill="#392c3a" stroke="#99758b"/>
+      <path d="M-5 210 C95 157 160 228 258 201 S415 174 526 206 S667 147 771 184 S874 202 977 183 S1137 201 1205 172 V330H-5Z" fill="#2a2030" stroke="#71576e"/>
+      <path d="M-5 222 Q157 174 291 216 T570 212 T821 215 Q936 201 1034 209 T1205 194 V330H-5Z" fill="url(#water)" stroke="#62465d"/>
+    </g>
+    <g fill="none" stroke="#f1b3ac" stroke-width="2" opacity=".45" stroke-linecap="round">
+      <path d="M867 221h59m6 0h16m-62 12h51m-54 12h21m9 0h13m-29 12h29m-19 11h10"/>
+    </g>
+    <g transform="translate(704 246)">
+      <g fill="none" stroke="#b48ca9"><ellipse rx="101" ry="12" opacity=".28"/><ellipse rx="69" ry="7" opacity=".52"/></g>
+      <path d="M-53 -22L0 -16L53 -22L26 0H-25Z" fill="#e9aabc"/>
+      <path d="M-53 -22L0 -16L-25 0Z" fill="#ac7994"/>
+      <path d="M-31 -22L-2 -56V-18Z" fill="#c6cced"/>
+      <path d="M2 -50L30 -22L2 -18Z" fill="#8a7199"/>
+    </g>
+    <g fill="#e1bdc9" transform="translate(86 78) scale(2.4)">
+      <path d="M7 20A11 11 0 0 1 29 20Z"/><rect x="4" y="22" width="28" height="2" rx=".8"/><rect x="11" y="26" width="14" height="2" rx=".8"/>
+    </g>
+    <text x="192" y="143" font-family="DejaVu Sans,sans-serif" font-size="80" letter-spacing="-4" fill="#fff3ef">hyvault</text>
+  </g>
+</svg>

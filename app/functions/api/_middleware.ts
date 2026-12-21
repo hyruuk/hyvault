@@ -1,3 +1,4 @@
+import { afterWrite, alertConfig } from '../lib/alert';
 // Runs before every /api/* handler.
 // Writes must be same-origin JSON requests: a cross-site form or script can
 // then not trigger a commit (JSON content type forces a CORS preflight, and
@@ -11,9 +12,10 @@ interface MiddlewareCtx {
   env: Env;
   request: Request;
   next: () => Promise<Response>;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-export async function onRequest({ request, env, next }: MiddlewareCtx): Promise<Response> {
+export async function onRequest({ request, env, next, waitUntil }: MiddlewareCtx): Promise<Response> {
   if (!await allowed(request, env)) return json({ error: 'forbidden' }, 403);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     const type = request.headers.get('Content-Type') ?? '';
@@ -21,5 +23,11 @@ export async function onRequest({ request, env, next }: MiddlewareCtx): Promise<
     const origin = request.headers.get('Origin');
     if (origin && origin !== new URL(request.url).origin) return json({ error: 'forbidden', message: 'cross-origin write refused' }, 403);
   }
-  return next();
+  const response = await next();
+  if (request.method === "POST" && response.ok && request.headers.get("X-Hyvault-Alert") === "1" && alertConfig(env)) {
+    const delivery = afterWrite(env,response.clone());
+    if (waitUntil) waitUntil(delivery);
+    else await delivery;
+  }
+  return response;
 }

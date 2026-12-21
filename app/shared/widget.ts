@@ -16,7 +16,7 @@ export const explanations: Record<View,string> = {
   orbits:'Active projects orbit closer when they have more tasks today or more recent completions.',
   tide:'The next 14 days, starting today. Waves rise with scheduled tasks, deadlines and follow-ups.',
   idea:'A daily note to revisit, favouring older notes related to today’s tasks. Open Today to read it.',
-  tree:'Branches represent themes and grow with their notes. Unclassified notes share a branch.',
+  tree:'Each branch is a type of reading or event. Explore its notes or add a new source.',
 };
 export interface Rotation { minutes: number; views: View[] }
 export function activeView(settings: WidgetSettings, now: number): View {
@@ -80,5 +80,5 @@ export function selectWidgetTitles(items: Item[], settings: WidgetSettings): str
     .filter(item => !hidden.has(slugOf(item.path)))
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, settings.limit)
-    .map(({ fm }) => String(fm.title).replace(/\s+/g, ' ').trim().slice(0, 100));
+    .map(({ fm }) => String(fm.title).replace(/\s+/g, ' ').trim());
 }

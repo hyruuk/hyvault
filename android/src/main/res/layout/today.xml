@@ -12,12 +12,9 @@
             android:src="@drawable/refresh" android:padding="12dp" android:contentDescription="Refresh widget"
             android:background="?android:attr/selectableItemBackgroundBorderless"/>
     </LinearLayout>
-    <ImageView android:id="@+id/drawing" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:scaleType="fitCenter" android:visibility="gone"/>
-    <TextView android:id="@+id/first" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FAF5F8" android:textSize="16sp" android:includeFontPadding="false" android:paddingBottom="2dp" android:maxLines="1" android:ellipsize="end"/>
-    <TextView android:id="@+id/second" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FAF5F8" android:textSize="16sp" android:includeFontPadding="false" android:paddingBottom="2dp" android:maxLines="1" android:ellipsize="end"/>
-    <TextView android:id="@+id/third" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FAF5F8" android:textSize="16sp" android:includeFontPadding="false" android:paddingBottom="2dp" android:maxLines="1" android:ellipsize="end"/>
+    <StackView android:id="@+id/gallery" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:visibility="gone"
+        android:loopViews="true" android:contentDescription="Swipe up or down for another view"/>
+    <ListView android:id="@+id/tasks" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:divider="@null" android:scrollbars="vertical"/>
 </LinearLayout>

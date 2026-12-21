@@ -169,9 +169,18 @@ export function art(view: View, data: ArtData): number[][] {
         draw(2,trunk,start, 175+side*12,y, x-side*14,y+18, x,y, 1);
         for (let j=0;j<Math.min(8,count);j++) {
           const a = (j+1)*tau/9;
-          const dx = Math.cos(a)*22, dy = Math.sin(a)*11;
+          // Crowns continue growing after the first eight leaves.
+          const spread = Math.min(1,Math.log2(1+count)/7);
+          const dx = Math.cos(a)*(18+11*spread), dy = Math.sin(a)*(9+5*spread);
           draw(7,x,y,x+dx*.65,y+dy*.65);
           leaf(j%3 ? 6 : 9,x+dx*.65,y+dy*.65,dx*.55,dy*.65);
+        }
+        if (count>8) {
+          const buds = Math.min(Math.floor(193/groups.length)-20,Math.ceil(Math.sqrt(count-8)*1.6));
+          for (let k=0;k<buds;k++) {
+            const a = k*2.4+i, r = 6+1.6*k;
+            draw(k%3===0 ? 5 : 6,x+r*Math.cos(a),y+.54*r*Math.sin(a),1);
+          }
         }
         glow(x,y,2+rise(count));
       });

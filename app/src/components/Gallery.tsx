@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { ideaFor, scene } from '../../shared/scene';
+import { galleryPoints } from './galleryPoints';
 import type { Item } from '../../shared/types';
-import { defaultWidgetSettings, explanations, views } from '../../shared/widget';
+import { explanations, views } from '../../shared/widget';
 import { fileHref, fileTitle } from '../lib/data';
 import { readKnowledge } from '../lib/knowledge';
 import { useStore } from '../store';
@@ -35,26 +35,59 @@ function step(view: View, cycle: View[], by: number): View {
 function Art({ view, items, today }: { view: View; items: Item[]; today: string }) {
   const raw = useStore().snap!.knowledge;
   const knowledge = useMemo(() => readKnowledge(raw), [raw]);
-  const drawing = useMemo(() => scene(items, { ...defaultWidgetSettings, view }, today,
-    knowledge.graph?.edges, knowledge.refused, knowledge.themes ?? []), [items, view, today, knowledge]);
-  const note = view === 'idea' ? ideaFor(items, today) : undefined;
+  const {drawing,points,note} = useMemo(() => galleryPoints(view,items,today,knowledge),[view,items,today,knowledge]);
+  const [picked,pick] = useState(-1);
+  const [hover,hint] = useState(-1);
+  const active = points[hover] ?? points[picked];
+  const detail = points[picked];
   if (!drawing) return null;
   const route = drawing.graph ? 'graph' : drawing.route;
-  return <div class="gallery-art" title={explanations[view]}>
-    <Drawing drawing={drawing} theme="midnight" />
-    <div class="gallery-caption">
-      {note ? <a href={fileHref(note)}>{fileTitle(note)} ↗</a>
-        : route && route !== 'today' && route !== 'idea'
-          ? <a href={`#/${route}`}>{drawing.label} ↗</a> : drawing.label}
+  const nearest = (event: MouseEvent, svg: SVGSVGElement) => {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return -1;
+    const pos = new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    const distances = points.map(p=>Math.hypot(pos.x-p.x,
+      ['week','tide','garden','universe','idea'].includes(view) ? 0 : pos.y-p.y));
+    return distances.indexOf(Math.min(...distances));
+  };
+  return <div class="gallery-art" data-view={view}>
+    <div class="gallery-picture">
+      <Drawing drawing={drawing} theme="midnight" />
+      {points.length>0 && <svg viewBox="0 0 360 108" class="gallery-hit" aria-hidden="true"
+        onPointerMove={e=>{ if(e.pointerType!=='touch') hint(nearest(e,e.currentTarget)); }}
+        onPointerLeave={()=>hint(-1)}
+        onClick={e=>{ const next=nearest(e,e.currentTarget); pick(next===picked ? -1 : next); }}>
+        <rect width="360" height="108" fill="transparent"/>
+        {active && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} stroke="#ffd6ba" fill="#ffd6ba18" stroke-width=".85"/>}
+      </svg>}
     </div>
+    <div class="gallery-caption">
+      <span>{active?.label ?? (note ? <a href={fileHref(note)}>{fileTitle(note)} ↗</a>
+        : route && route !== 'today' && route !== 'idea'
+          ? <a href={`#/${route}`}>{drawing.label} ↗</a> : drawing.label)}</span>
+      {view==='tree' && <a href="#/notes/reading">Reading notes ↗</a>}
+      {points.length>0 && <select aria-label={'Explore '+views[view]} value={detail ? picked : -1}
+        onChange={e=>pick(Number(e.currentTarget.value))}>
+        <option value={-1}>Explore</option>
+        {points.map((p,i)=><option value={i} key={i}>{p.label}</option>)}
+      </select>}
+    </div>
+    {detail && <div class="progress-detail" aria-live="polite">
+      <button type="button" class="close-progress" onClick={()=>pick(-1)}>Close</button>
+      <strong>{detail.label}</strong>
+      <p>{explanations[view]}</p>
+      {detail.links.length>0 && <ul>{detail.links.map(item=><li key={item.path}>
+        <a href={fileHref(item)}>{item.type==='note' && item.fm.title ? String(item.fm.title) : fileTitle(item)} ↗</a>
+      </li>)}</ul>}
+    </div>}
   </div>;
 }
 
 export function Gallery({ items, today, done }: { items: Item[]; today: string; done: Item[] }) {
   const [settings, setSettings] = useState(load);
   const { cycle, seconds } = settings;
-  const fromIdea = location.hash === '#/today/idea';
-  const [view, setView] = useState<View>(fromIdea ? 'idea' : settings.view);
+  const linked = all.find(id=>location.hash==='#/today/'+id);
+  const [view, setView] = useState<View>(linked ?? settings.view);
   const [editing, setEditing] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const stage = useRef<HTMLDivElement>(null);
@@ -65,8 +98,8 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    setView(fromIdea ? 'idea' : settings.view);
-  }, [fromIdea]);
+    setView(linked ?? settings.view);
+  }, [linked]);
   const save = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -75,10 +108,10 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
   const show = (id: View) => {
     setView(id);
     save({ view: id });
-    if (fromIdea && id !== 'idea') location.hash = '#/today';
+    if (linked && id !== linked) location.hash = '#/today';
   };
   useEffect(() => {
-    if (!seconds || reduced || editing || fromIdea) return;
+    if (!seconds || reduced || editing || linked) return;
     const timer = setInterval(() => {
       const el = stage.current;
       if (!el || document.hidden || el.matches(':focus-within') || el.querySelector('.progress-detail') ||
@@ -86,7 +119,7 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
       setView(current => step(current, cycle, 1));
     }, seconds * 1000);
     return () => clearInterval(timer);
-  }, [seconds, reduced, editing, fromIdea, cycle, view]);
+  }, [seconds, reduced, editing, linked, cycle, view]);
 
   return <section class="gallery" aria-label="Dashboard views">
     <div ref={stage} class="gallery-stage" key={view}>
@@ -100,7 +133,7 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
       </select>
       <button type="button" aria-label="Next view" onClick={() => show(step(view, cycle, 1))}>›</button>
       <button type="button" class="gallery-settings" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-        {seconds && !reduced && !fromIdea ? `Rotate · ${seconds}s` : 'Rotate'}
+        {seconds && !reduced && !linked ? `Rotate · ${seconds}s` : 'Rotate'}
       </button>
     </div>
     {editing && <div class="gallery-options">
@@ -117,7 +150,7 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
         </label>)}
       </div>
       {reduced ? <p>Reduced motion is on. Use the arrows to switch views.</p>
-        : fromIdea ? <p><a href="#/today">Return to Today</a> to resume rotation.</p>
+        : linked ? <p><a href="#/today">Return to Today</a> to resume rotation.</p>
         : <p>Rotation pauses while you explore a view.</p>}
       <button type="button" onClick={() => setEditing(false)}>Done</button>
     </div>}

@@ -1,3 +1,4 @@
+import { aggregateHeader } from './lib/widget-header';
 // Access service credentials authorize this read-only route, never /api.
 import { nowIn, addDays } from '../shared/dates';
 import { refusedSet } from '../shared/refused';
@@ -6,53 +7,67 @@ import { allowed } from './lib/access';
 import { type Ctx, github, json, refOf } from './lib/http';
 import { gunzip, parseTar, stripTop } from './lib/tar';
 import { parseFile } from '../shared/frontmatter';
-import { visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTitles } from '../shared/widget';
+import { views, type View, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTitles } from '../shared/widget';
 import { WIDGET_PATH } from './lib/widget-config';
 import type { Item } from '../shared/types';
 import type { GitHub } from './lib/github';
 
 export const titles = (items: Item[]) => selectWidgetTitles(items, defaultWidgetSettings);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true) {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false) {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
   const files = new Map(entries.filter(e=>e.kind === '0').map(e=>[stripTop(e.path),e.data]));
   const read = (path:string) => JSON.parse(decoder.decode(files.get(path)) || 'null');
   const config = files.has(WIDGET_PATH) ? parseWidgetSettings(read(WIDGET_PATH)) : defaultWidgetSettings;
-  const selected = modern ? activeView(config,now) : config.view ?? 'tasks';
+  // The illustration stack never competes with the separate Today list.
+  const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
+  const cycle = config.rotation?.views.filter(v=>v!=='tasks') ?? [];
+  const order = cycle.length >= 2 ? cycle : available;
+  const preferred = config.view && config.view !== 'tasks' ? config.view : 'zen';
+  const first = config.rotation ? order[Math.floor(now/(60000*config.rotation.minutes)) % order.length] : preferred;
+  const offset = Math.max(0,order.indexOf(first));
+  const stack = [...order.slice(offset),...order.slice(0,offset)];
+  const selected = swipe ? first : modern ? activeView(config,now) : config.view ?? 'tasks';
   const view = modern || ['tasks','zen','graph','week'].includes(selected) ? selected : 'tasks';
-  const wantsProjects = ['zen','garden','orbits'].includes(view);
-  const wantsNotes = ['tree','universe','idea'].includes(view);
-  const rawThemes = wantsNotes && view!=='idea' ? read('knowledge/themes.json')?.themes : [];
-  const graph = view === 'graph' ? read('knowledge/graph.json') : null;
+  const needs = (...ids:View[]) => ids.some(id=>swipe ? stack.some(v=>v===id) : id===view);
+  const wantsProjects = needs('zen','garden','orbits');
+  const wantsNotes = needs('tree','universe','idea');
+  const rawThemes = needs('universe') ? read('knowledge/themes.json')?.themes : [];
+  const graph = needs('graph') ? read('knowledge/graph.json') : null;
   const edges: Edge[] = Array.isArray(graph?.edges) ? graph.edges : [];
   const endpoints = new Set(edges.flatMap(e=>[e?.source,e?.target]));
-  const start = addDays(today,view==='heatmap' ? -89 : -13);
+  const start = addDays(today,needs('heatmap') ? -89 : -13);
   let hasIdea = false;
   for (const [path,bytes] of files) {
     const task = /^tasks\/[^/]+\.md$/.test(path);
     if (!task && !(wantsProjects && /^projects\/[^/]+\.md$/.test(path)) &&
         !(path.startsWith('notes/') && path.endsWith('.md') && (wantsNotes || endpoints.has(path)))) continue;
-    if (view === 'idea' && !task && hasIdea) continue;
+    if (!swipe && view === 'idea' && !task && hasIdea) continue;
     const source = decoder.decode(bytes);
-    if (task && !source.includes('today') && !(view==='tide' && /^(due|scheduled|follow_up):/m.test(source))) {
-      if (!wantsProjects && view!=='week' && view!=='heatmap') continue;
+    if (task && !source.includes('today') && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
+      if (!wantsProjects && !needs('week','heatmap')) continue;
       const done = source.match(/^done:\s*['"]?(\d{4}-\d{2}-\d{2})/m);
       if (!done || done[1] < start || done[1] > today) continue;
     }
-    const { fm, error } = parseFile(source);
+    const { fm, error } = task ? parseFile(source) : aggregateHeader(source);
     const type = task ? 'task' : path.startsWith('projects/') ? 'project' : 'note';
     if (error || fm.type !== type) continue;
     const item = { path, type, fm, body: '', sha: '' };
     if (type === 'note' && /^notes\/(?!.*\/\.)[^.].*\.md$/.test(path) && visibleOnWidget(item)) hasIdea = true;
     candidates.push(item);
   }
-  const drawing = scene(candidates,{...config,view},today,edges,refusedSet(graph && read('knowledge/refused.json')),
+  const refused = refusedSet(graph && read('knowledge/refused.json'));
+  const render = (id:View) => scene(candidates,{...config,view:id},today,edges,refused,
     Array.isArray(rawThemes) ? rawThemes : [],modern);
-  // Project only display attributes. Hidden and pinned slugs stay private.
+  const gallery = swipe ? stack.map(id=>({id,...render(id)!})) : undefined;
+  const drawing = gallery ? gallery[0] : render(view);
   const { theme, layout, showHeader } = config;
-  return { titles: selectWidgetTitles(candidates, config), settings: { theme, layout, showHeader, ...(drawing ? {drawing} : {}) } };
+  const titles = selectWidgetTitles(candidates,config);
+  // Older APKs reject the entire update if any row exceeds 100 characters.
+  return { titles:swipe ? titles : titles.map(t=>t.slice(0,100)),
+    settings:{theme,layout,showHeader,...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
 }
 
 export async function widgetTitles(archive: Uint8Array) {
@@ -82,7 +97,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     ref: string, versionCode: number, wait = pause, timeZone?: string) {
   const query = new URL(request.url).searchParams;
   const since = query.get('since');
-  const modern = query.get('v')==='4';
+  const swipe = query.get('v')==='5';
+  const modern = swipe || query.get('v')==='4';
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
   const unchanged = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   // Watch the authoritative ref across isolates, including changes made outside
@@ -96,9 +112,9 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const today = nowIn(timeZone,new Date(now)).date;
     // All supported rotation periods are multiples of 20 minutes.
     const slot = modern ? String(Math.floor(now / 1200000)) : '';
-    const revision = await revisionOf(head + today + slot, versionCode);
+    const revision = await revisionOf(head + today + slot + (swipe ? '/5' : ''), versionCode);
     if (since !== revision) {
-      const data = await widgetData(await gh.tarball(head),today,now,modern);
+      const data = await widgetData(await gh.tarball(head),today,now,modern,swipe);
       return json({ ...data, revision, versionCode });
     }
   }

@@ -26,7 +26,7 @@
 .widget-preview.forest { background: #0c2e28; color: #e4fff0; --label: #93deba; }
 .widget-preview.compact { padding: 14px; min-height: 116px; font-size: 0.875rem; }
 .widget-preview strong { display: block; margin-bottom: 5px; font-size: 0.8125rem; color: var(--label); font-weight: 500; }
-.widget-preview p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.widget-preview p { overflow-wrap: anywhere; white-space: normal; line-height: 1.4; margin-top: 6px; }
 .widget-preview p::before { content: '○'; margin-right: 8px; }
 .widget-settings fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .widget-controls {

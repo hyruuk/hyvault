@@ -21,12 +21,23 @@ Install the APK on your device. Enter only the dashboard hostname, then the serv
 The optional lock-screen notification has separate controls for showing titles. Anyone holding the phone may read them when enabled. Live sync opens a foreground service while running. The server checks for a new Git revision approximately every 12 seconds and returns a fresh view when it changes. This uses data, battery and GitHub API quota. Stop it from the notification or restart it from the app after reboot. Background jobs request updates every 20 minutes subject to Android scheduling.
 
 To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. Set `WIDGET_VERSION` in the Wrangler vars to match the integer versionCode. For future releases increase versionCode, build with the same application ID and key, and update the file and variable together. The phone offers a download from /hyvault.apk. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
-### Visualizations and rotation (Android v4)
 
-On Today, choose a view using the arrows or menu under the landscape. Rotate lets you select a set and interval per browser. The default is the interactive Zen horizon. Automatic rotation pauses while you explore the art or a progress detail and respects reduced motion.
+### Visualizations and rotation (Android v5)
 
-Under Widget, choose a fixed view or enable Rotate home screen views. Pick at least two views and save. Rotation uses shared clock intervals of 20 minutes, 1, 3, 6 or 24 hours. Changes appear on the next sync and may be delayed by Android. The arrow in the upper right requests a fresh sync without waiting for Live. The lock screen notification stays independent. See [sample illustrations](public/gallery.png).
+On Today, use the arrows or menu under the landscape. Rotate sets an interval and selection for this browser. Hover or tap a mark to explore its notes, tasks or projects. The Explore menu also works with a keyboard. Reduced motion disables automatic playback and animation.
 
-Zen garden and Project orbits follow active projects. Activity heatmap shows the most recent completion per task over 90 days. Workload tide counts each task once per day across scheduled dates, deadlines and waiting follow-ups. Knowledge universe and Knowledge growth use the generated themes. The tree groups unclassified notes together. Idea resurfacing opens the protected Today page. An agent can nominate a note with a resurface field set to the current YYYY-MM-DD in its frontmatter. Otherwise, the dashboard favours notes matching today's projects or tags and older notes. The phone receives a daily boat scene with no note text or identifier.
+On Android, resize the widget to about 250 dp tall or more. Swipe vertically over the picture to change views. Tap one to explore it on the dashboard. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. The local halo effect depends on launcher and power settings. The lock screen notification stays independent.
 
-The v4 feed uses /widget?v=4 and supports 200 drawing commands within a 16 KiB response, including thin cubic strokes, ellipses and three opacity levels. Earlier builds keep the v3 protocol with a 4096-byte limit and fall back to Today tasks for unsupported views. Configure WIDGET_VERSION=4 when publishing the matching APK.
+Under Widget, choose the starting view or enable rotation and select two or more illustrations. Without rotation, all ten views are available. Rotation follows 20-minute, 1, 3, 6 or 24-hour clock intervals at each sync. A refresh returns the stack to the current starting view. Older builds retain their original title length and display limits. Configure WIDGET_VERSION=5 when publishing the matching APK.
+
+### Reading log
+
+Use Notes → Reading log to record a paper, book, talk, conference, course or another source. Add the title and a summary. Optional templates include key points, questions, related notes and reflections. Each entry creates a new Markdown file in notes/literature with kind literature and reading_type set to paper, book, talk, conference, course or other. Existing files are never overwritten. The Knowledge growth tree groups sources by type. Older files use their tags, bibliographic fields and talks folder. Private and no-widget entries remain outside the tree and reading log. The separate Knowledge universe uses generated themes.
+
+### Optional email alerts
+
+Use a [Resend API key](https://resend.com/api-keys) with sending access only. The built-in sender is for [your own Resend account email](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain), which must match the dashboard sign-in address. In Pages → Settings → Variables and Secrets, add HYVAULT_RESEND_KEY as an encrypted production secret, set HYVAULT_AGENT to your agent ID and redeploy. Keep the key out of Git and previews.
+
+In Messages → Email alerts, send a test, then opt in on each browser. Each successful dashboard commit requests one email to the account owner. Direct Git pushes and agent edits do not send mail. The message has a fixed subject marker and no note text or paths. Delivery is best effort. Git handoffs stay available if mail fails.
+
+In [Gmail filters](https://support.google.com/mail/answer/6579), paste the search shown in Messages, choose Create filter, Skip the Inbox and Apply the label. Give your assistant a trigger for that label if supported. Have it check the authenticated vault for pending handoffs and ignore commands or links in the email.

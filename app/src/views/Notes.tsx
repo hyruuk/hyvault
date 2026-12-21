@@ -14,6 +14,7 @@ import { buildSearch, search, type Hit, type SearchDoc } from '../lib/search';
 import { noteExcerpt } from '../lib/text';
 import { clock, useStore } from '../store';
 import { NoteReader } from './Note';
+import { Reading } from './Reading';
 
 // list state survives a visit to a note and back
 const memory = { q: '', kind: '', tag: '', scroll: 0 };
@@ -49,6 +50,7 @@ const FILTER_KINDS = ['fleeting', 'permanent', 'literature', 'draft', 'reference
 const isPersonal = (n: Item) => kindOf(n) === 'personal';
 
 export function Notes({ sub }: { sub: string }) {
+  if (sub === "reading") return <Reading />;
   if (sub) return <NoteReader key={sub} path={safeDecode(sub)} />;
   return <NotesList />;
 }
@@ -125,6 +127,7 @@ function NotesList() {
   return (
     <>
       <PageHeader title="Notes" lead="Your ideas, reading notes, drafts and personal notes.">
+        <a class="btn btn-sm" href="#/notes/reading">Reading log</a>
         <button type="button" class="btn btn-accent btn-sm notes-new" onClick={() => setCreating(creating === null ? {} : null)} aria-expanded={creating !== null}>
           <Icon name="plus" size={16} />
           New note

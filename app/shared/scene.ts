@@ -1,3 +1,4 @@
+import { readingGroups } from './reading';
 import { art } from './art';
 import { addDays, daysBetween, datePart, isDate } from './dates';
 import { pairKey } from './refused';
@@ -15,11 +16,11 @@ export const palettes = {
   forest: ['#ffe19a','#93deba','#427f78','#23534d','#b0c9fc'],
 };
 export type Edge = {source:string; target:string; kind:string};
-export function scene(items: Item[], config: WidgetSettings, today: string, edges: Edge[] = [], refused = new Set<string>(), themes: {notes:string[]}[] = [], modern = true): Scene | undefined {
+export function scene(items: Item[], config: WidgetSettings, today: string, edges: Edge[] = [], refused = new Set<string>(), themes: {notes:string[]}[] = [], modern = true, graphPaths?: string[]): Scene | undefined {
   const view = config.view;
   if (!view || view === 'tasks') return;
   const visible = items.filter(visibleOnWidget);
-  if (view === 'graph') return constellation(visible, edges, refused);
+  if (view === 'graph') return constellation(visible, edges, refused, graphPaths);
   const start = addDays(today,view === 'heatmap' ? -89 : -13);
   const done = visible.filter(({type,path,fm}) => type === 'task' && /^tasks\/[^/.][^/]*\.md$/.test(path) &&
     !config.hidden.includes(slugOf(path)) && (fm.status === 'scheduled' || fm.status === 'done') &&
@@ -41,26 +42,22 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
     .sort((a,b)=>a.path.localeCompare(b.path));
   if (view !== 'zen') {
     const tasks = visible.filter(t=>t.type==='task' && !config.hidden.includes(slugOf(t.path)));
-    const loads = projects.map(p => {
+    const loads = (view==='garden' || view==='orbits' ? projects : []).map(p => {
       const slug = slugOf(p.path);
       const recent = done.filter(t=>t.fm.project===slug).length;
       return recent + (view === 'orbits' ? 3*tasks.filter(t=>t.fm.status==='today' && t.fm.project===slug).length : 0);
     });
     if (view === 'orbits') loads.sort((a,b)=>b-a);
     const notes = new Set(visible.filter(isNote).map(t=>t.path));
-    const grouped = new Set<string>();
-    const sizes = themes.map(theme=>{
+    const sizes = (view === 'universe' ? themes : []).map(theme=>{
       const paths = new Set((Array.isArray(theme?.notes) ? theme.notes : []).filter(path=>notes.has(path)));
-      paths.forEach(path=>grouped.add(path));
       return paths.size;
     }).filter(Boolean).sort((a,b)=>b-a);
-    const branches = [...sizes];
-    if (notes.size > grouped.size) branches.push(notes.size-grouped.size);
-    if (branches.length>8) branches.splice(7,Infinity,branches.slice(7).reduce((a,b)=>a+b,0));
+    const branches = view==='tree' ? readingGroups(visible).map(g=>g.notes.length) : [];
     const days = Array<number>(90).fill(0);
     for (const t of done) days[89-daysBetween(datePart(String(t.fm.done)),today)]++;
     const upcoming = Array<number>(14).fill(0);
-    for (const {fm} of tasks) {
+    if (view==='tide') for (const {fm} of tasks) {
       if (fm.status==='done' || fm.status==='dropped') continue;
       const dates = [fm.due,fm.scheduled,fm.status==='waiting' ? fm.follow_up : null];
       for (const day of new Set(dates.filter(isDate).map(datePart))) {
@@ -68,9 +65,10 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
         if (i>=0 && i<14) upcoming[i]++;
       }
     }
-    const idea = view==='idea' && ideaFor([...tasks,...visible.filter(isNote)],today) ? 1+Math.floor(Date.parse(today)/86400000) : 0;
+    const idea = view==='idea' && notes.size ? 1+Math.floor(Date.parse(today)/86400000) : 0;
     const routes = {garden:'projects',orbits:'projects',universe:'themes',tree:'notes',heatmap:'tasks',tide:'tasks',idea:'idea'} as const;
-    const suffix = view==='idea' && !idea ? '  ·  NO NOTES YET' :
+    const suffix = view==='tree' ? '  ·  '+branches.reduce((a,b)=>a+b,0)+' SOURCES' :
+      view==='idea' && !idea ? '  ·  NO NOTES YET' :
       view==='universe' && !sizes.length ? '  ·  NO THEMES YET' :
       (view==='garden' || view==='orbits') && !loads.length ? '  ·  NO ACTIVE PROJECTS' : '';
     return { label:views[view].toUpperCase()+suffix, graph:false, route:routes[view],
@@ -128,7 +126,7 @@ export function ideaFor(items:Item[],today:string): Item | undefined {
   return best[Math.floor(Date.parse(today)/86400000)%best.length]?.note;
 }
 
-function constellation(items: Item[], edges: Edge[], refused:Set<string>): Scene {
+function constellation(items: Item[], edges: Edge[], refused:Set<string>, graphPaths?: string[]): Scene {
   const allowed = new Set(items.filter(isNote).map(i=>i.path));
   const nodes = new Map<string,number>();
   const links: number[][] = [];
@@ -159,6 +157,7 @@ function constellation(items: Item[], edges: Edge[], refused:Set<string>): Scene
       p[1]=Math.max(10,Math.min(98,p[1]));
     });
   }
+  graphPaths?.push(...nodes.keys());
   const coords = points.map(p=>p.map(Math.round));
   const shapes = links.map(([a,b,c])=>[c,...coords[a],...coords[b]]);
   coords.forEach((p,i)=>{

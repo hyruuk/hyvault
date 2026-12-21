@@ -64,12 +64,14 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
   };
   const titles = selectWidgetTitles(items, draft);
   const tasks = widgetCandidates(items);
-  const current = draft.view ?? 'tasks';
-  const rotation = draft.rotation;
-  const drawing = scene(items,draft,clock().date,knowledge.graph?.edges,knowledge.refused,knowledge.themes ?? []);
+  const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
+  const selected = draft.rotation?.views.filter(id=>id!=='tasks') ?? [];
+  const rotation = draft.rotation ? {minutes:draft.rotation.minutes,views:selected.length>=2 ? selected : available} : undefined;
+  const current = draft.view && draft.view!=='tasks' ? draft.view : selected[0] ?? 'zen';
+  const drawing = scene(items,{...draft,view:current},clock().date,knowledge.graph?.edges,knowledge.refused,knowledge.themes ?? []);
   const header = drawing?.label ?? (titles.length ? 'TODAY' : 'TODAY   ·   Nothing picked');
   const show = draft.showHeader || (drawing ? !drawing.shapes.length : !titles.length);
-  const toggle = (id: View) => {
+  const toggle = (id: Exclude<View,'tasks'>) => {
     if (!rotation) return;
     const next = rotation.views.includes(id) ? rotation.views.filter(v=>v!==id) : [...rotation.views,id];
     update({rotation:{...rotation, views:next}, view:next.includes(id) ? id : next[0]});
@@ -89,19 +91,20 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
               <path d="M20 11a8 8 0 1 0-2 7M20 5v6h-6"/>
             </svg>
           </div>
-          {drawing ? <Drawing drawing={drawing} theme={draft.theme}/> : titles.map((title,i)=><p key={i}>{title}</p>)}
+          {drawing && <Drawing drawing={drawing} theme={draft.theme}/>}
+          {titles.map((title,i)=><p key={i}>{title}</p>)}
         </div>
       </div>
       <fieldset disabled={saving}>
         <legend class="sr-only">Appearance</legend>
         <label class="widget-display">{rotation ? 'Preview in rotation' : 'Home screen'}
           <select value={current} onChange={e=>update({view:e.currentTarget.value as View})}>
-            {(rotation?.views ?? Object.keys(views) as View[]).map(id=><option key={id} value={id}>{views[id]}</option>)}
+            {(rotation?.views ?? available).map(id=><option key={id} value={id}>{views[id]}</option>)}
           </select>
         </label>
         <p class="widget-help">{explanations[current]}</p>
         <label class="switch"><input type="checkbox" checked={!!rotation}
-          onChange={e=>update({rotation:e.currentTarget.checked ? {minutes:60,views:[current,...(Object.keys(views) as View[]).filter(v=>v!==current && v!=='tasks')]} : undefined})}/>
+          onChange={e=>update({rotation:e.currentTarget.checked ? {minutes:60,views:[current,...available.filter(v=>v!==current)]} : undefined})}/>
           Rotate home screen views
         </label>
         {rotation && <div class="widget-rotation">
@@ -111,34 +114,34 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
             </select>
           </label>
           <div class="rotation-list">
-            {(Object.keys(views) as View[]).map(id=><label key={id} class="switch">
+            {available.map(id=><label key={id} class="switch">
               <input type="checkbox" checked={rotation.views.includes(id)} disabled={rotation.views.includes(id) && rotation.views.length===2}
                 onChange={()=>toggle(id)}/>{views[id]}
             </label>)}
           </div>
-          <p class="widget-help">Choose at least two. The phone follows the clock on each sync. The preview lets you inspect any selected view.</p>
+          <p class="widget-help">Choose at least two. These also become your swipe options. The phone follows the clock on each sync. The preview lets you inspect any selected view.</p>
         </div>}
-        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · Install v4 for new views, rotation and the refresh button. All widget instances share these settings.</p>
+        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · In v5, swipe up or down on the illustration to explore the stack. Tap it for details. Scroll the task list separately.</p>
         <div class="widget-controls">
           <label>Theme
             <select value={draft.theme} onChange={e => update({ theme: e.currentTarget.value as WidgetSettings['theme'] })}>
               <option value="midnight">Midnight</option><option value="paper">Paper</option><option value="forest">Forest</option>
             </select>
           </label>
-          <label hidden={!!drawing}>Spacing
+          <label>Spacing
             <select value={draft.layout} onChange={e => update({ layout: e.currentTarget.value as WidgetSettings['layout'] })}>
               <option value="comfortable">Comfortable</option><option value="compact">Compact</option>
             </select>
           </label>
-          <label hidden={!!drawing}>Tasks
+          <label>Tasks
             <select value={draft.limit} onChange={e => update({ limit: Number(e.currentTarget.value) as WidgetSettings['limit'] })}>
               {[1, 2, 3].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
         </div>
         <label class="switch"><input type="checkbox" checked={draft.showHeader} onChange={e => update({ showHeader: e.currentTarget.checked })} /> Show heading</label>
-        <h2>{drawing ? 'Lock screen tasks' : 'Tasks for today'}</h2>
-        {drawing && <p class="widget-help">If enabled on your phone, the lock screen keeps showing Today tasks. Switch to Today to adjust the task count.</p>}
+        <h2>Tasks for today</h2>
+        {drawing && <p class="widget-help">If enabled on your phone, the lock screen keeps showing Today tasks. The same tasks appear below every illustration.</p>}
         <p class="widget-help">Most recently pinned first, then by priority. Hidden tasks stay hidden when picked again. Private tasks are excluded.</p>
         <ul>
           {tasks.map(task => {

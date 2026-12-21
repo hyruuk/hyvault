@@ -5,16 +5,16 @@ import org.json.*;
 
 final class Drawing {
     // Match shared/scene.ts. Unknown primitives fall back to the task list.
-    static Bitmap render(JSONObject drawing, boolean paper, boolean forest) {
+    static Bitmap render(JSONObject drawing, boolean paper, boolean forest, int width) {
         if (drawing == null) return null;
         JSONArray shapes = drawing.optJSONArray("shapes");
         if (shapes == null || shapes.length() > 200) return null;
         int[] colors = paper ? new int[]{0xffee9d40,0xffa64762,0xffd39791,0xfff1d7bc,0xff515489}
             : forest ? new int[]{0xffffe19a,0xff93deba,0xff427f78,0xff23534d,0xffb0c9fc}
                      : new int[]{0xffffda9d,0xffeca6b9,0xff855e79,0xff49364f,0xffb8c5ed};
-        Bitmap bitmap = Bitmap.createBitmap(720,216,Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(width,width*3/10,Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.scale(2,2);
+        canvas.scale(width/360f,width/360f);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStrokeWidth(1);
         paint.setStrokeCap(Paint.Cap.ROUND);
@@ -57,5 +57,26 @@ final class Drawing {
             }
         } catch (JSONException invalid) { return null; }
         return bitmap;
+    }
+
+    // This small overlay fades locally in the launcher. No service or polling
+    // is needed for animation, and the drawing stays readable without it.
+    static Bitmap light(JSONObject drawing, int tint) {
+        Bitmap layer = Bitmap.createBitmap(180,54,Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(layer);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int color = (tint & 0x00ffffff) | 0x50_000000;
+        int count = 0;
+        JSONArray shapes = drawing.optJSONArray("shapes");
+        for (int i=0; i<shapes.length() && count<8; i++) {
+            JSONArray shape = shapes.optJSONArray(i);
+            if (shape.length()!=4 || shape.optInt(0)>4 || shape.optDouble(3)<1.5) continue;
+            float x=(float)shape.optDouble(1)/2, y=(float)shape.optDouble(2)/2;
+            float radius=5+(float)shape.optDouble(3);
+            paint.setShader(new RadialGradient(x,y,radius,color,color & 0x00ffffff,Shader.TileMode.CLAMP));
+            canvas.drawCircle(x,y,radius,paint);
+            count++;
+        }
+        return count==0 ? null : layer;
     }
 }

@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:label="hyvault Today" android:icon="@drawable/sun" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".OpenView" android:exported="false" android:noHistory="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay"/>
         <activity android:name=".Setup" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

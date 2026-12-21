@@ -1,0 +1,22 @@
+.reading-log fieldset {
+  display:grid;
+  min-width:0;
+  gap:14px;
+  margin:20px 0;
+  padding:clamp(14px,3vw,24px);
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:linear-gradient(160deg,#e1bdc90d,transparent 65%);
+}
+.reading-fields { display:grid; gap:14px; grid-template-columns: minmax(150px,1fr) 2fr; }
+.reading-log label { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:.875rem; }
+.reading-log .input { min-width:0; width:100%; }
+.reading-log textarea { resize:vertical; height:auto; line-height:1.55; }
+.reading-log button { justify-self:end; }
+.reading-log h2 { font-size:1.15rem; font-weight:500; margin:30px 0 10px; }
+.reading-log small { color:var(--muted); margin-left:.5em; white-space:nowrap; }
+.reading-entry { display:flex; align-items:baseline; gap:8px; justify-content:space-between; padding:12px 0; border-top:1px solid var(--line); text-decoration:none; overflow-wrap:anywhere; }
+.reading-entry:hover { color:var(--accent); }
+@media (max-width:520px) { .reading-fields { grid-template-columns:1fr; } }
+.reading-log .reading-toggle { display:flex; gap:9px; align-items:center; min-height:36px; cursor:pointer; }
+.reading-sections:not([hidden]) { display:grid; gap:14px; }

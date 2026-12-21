@@ -8,7 +8,7 @@ import android.graphics.*;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.View;
-import org.json.JSONObject;
+import org.json.*;
 import android.widget.RemoteViews;
 import java.util.*;
 
@@ -70,40 +70,72 @@ public class Today extends AppWidgetProvider {
 
         String theme = settings.optString("theme");
         boolean paper = theme.equals("paper"), forest = theme.equals("forest");
-        JSONObject drawing = settings.optJSONObject("drawing");
-        android.graphics.Bitmap image = Drawing.render(drawing,paper,forest);
-        boolean visual = image != null;
-        PendingIntent tap = open;
-        if (visual && !host.isEmpty()) {
-            String route = drawing.optString("route",drawing.optBoolean("graph") ? "graph" : "today");
-            if (Set.of("graph","themes","notes","projects","tasks","idea").contains(route)) {
-                if (route.equals("idea")) route = "today/idea";
-                Intent detail = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/" + route));
-                tap = PendingIntent.getActivity(c,4,detail,PendingIntent.FLAG_IMMUTABLE);
-            }
-        }
         Intent refresh = new Intent(c,Today.class).setAction(REFRESH);
         card.setOnClickPendingIntent(R.id.refresh,host.isEmpty() ? open :
             PendingIntent.getBroadcast(c,5,refresh,PendingIntent.FLAG_IMMUTABLE));
-        card.setOnClickPendingIntent(R.id.card,tap);
-        card.setViewVisibility(R.id.drawing,visual ? View.VISIBLE : View.GONE);
-        card.setImageViewBitmap(R.id.drawing,image);
-        if (visual) card.setContentDescription(R.id.drawing,drawing.optString("label"));
+        card.setOnClickPendingIntent(R.id.card,open);
         boolean compact = settings.optString("layout").equals("compact");
         card.setInt(R.id.card,"setBackgroundResource",paper ? R.drawable.paper : forest ? R.drawable.forest : R.drawable.card);
         int accent = Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9");
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
         card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
-        card.setViewVisibility(R.id.header,settings.optBoolean("showHeader",true) || (visual ? drawing.optJSONArray("shapes").length()==0 : rows.isEmpty()) ? View.VISIBLE : View.INVISIBLE);
-        card.setTextViewText(R.id.header,visual ? drawing.optString("label") : status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
-        int[] ids = {R.id.first, R.id.second, R.id.third};
-        for (int i=0; i<ids.length; i++) {
-            card.setTextColor(ids[i],Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8"));
-            card.setTextViewTextSize(ids[i],TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
-            card.setViewVisibility(ids[i],!visual && i<rows.size() ? View.VISIBLE : View.GONE);
-            card.setTextViewText(ids[i], !visual && i<rows.size() ? "○  " + rows.get(i) : "");
+        boolean heading = settings.optBoolean("showHeader",true);
+        card.setViewVisibility(R.id.header,heading || rows.isEmpty() ? View.VISIBLE : View.INVISIBLE);
+        card.setTextViewText(R.id.header,status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
+
+        RemoteViews.RemoteCollectionItems.Builder tasks = new RemoteViews.RemoteCollectionItems.Builder()
+                .setViewTypeCount(1);
+        for (int i=0; i<rows.size(); i++) {
+            RemoteViews task = new RemoteViews(c.getPackageName(),R.layout.task);
+            task.setTextColor(R.id.title,Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8"));
+            task.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
+            task.setTextViewText(R.id.title,"○  "+rows.get(i));
+            task.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","tasks"));
+            tasks.addItem(i,task);
         }
+        PendingIntent template = PendingIntent.getActivity(c,6,new Intent(c,OpenView.class),PendingIntent.FLAG_MUTABLE);
+        card.setPendingIntentTemplate(R.id.tasks,template);
+        card.setRemoteAdapter(R.id.tasks,tasks.build());
+        card.setViewVisibility(R.id.tasks,rows.isEmpty() ? View.GONE : View.VISIBLE);
+
+        JSONArray gallery = settings.optJSONArray("gallery");
+        if (gallery==null) {
+            gallery = new JSONArray();
+            if (settings.has("drawing")) gallery.put(settings.optJSONObject("drawing"));
+        }
+        RemoteViews.RemoteCollectionItems.Builder scenes = new RemoteViews.RemoteCollectionItems.Builder()
+                .setViewTypeCount(1);
+        // Keep all gallery bitmaps together well under the launcher's screen
+        // area budget, including the small highlight layers and header icons.
+        android.util.DisplayMetrics metrics = c.getResources().getDisplayMetrics();
+        int n = Math.min(10,gallery.length());
+        double budget = 3.0*metrics.widthPixels*metrics.heightPixels/Math.max(1,n);
+        int width = Math.min(540, Math.max(180,(int)Math.sqrt(Math.max(0,budget-40000)/1.2)/10*10));
+        boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
+                && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+        int count = 0;
+        for (int i=0; i<n; i++) {
+            JSONObject drawing = gallery.optJSONObject(i);
+            Bitmap image = Drawing.render(drawing,paper,forest,width);
+            if (image==null) continue;
+            RemoteViews panel = new RemoteViews(c.getPackageName(),R.layout.scene);
+            panel.setInt(R.id.scene,"setBackgroundColor",Color.parseColor(paper ? "#F8F3EB" : forest ? "#0C2E28" : "#100E12"));
+            panel.setTextColor(R.id.label,accent);
+            panel.setViewVisibility(R.id.label,heading || drawing.optJSONArray("shapes").length()==0 ? View.VISIBLE : View.GONE);
+            panel.setTextViewText(R.id.label,drawing.optString("label"));
+            panel.setImageViewBitmap(R.id.drawing,image);
+            panel.setContentDescription(R.id.drawing,drawing.optString("label"));
+            Bitmap glow = animate ? Drawing.light(drawing,accent) : null;
+            panel.setImageViewBitmap(R.id.glow,glow);
+            panel.setViewVisibility(R.id.breathe,glow==null ? View.GONE : View.VISIBLE);
+            panel.setOnClickFillInIntent(R.id.scene,new Intent().putExtra("view",drawing.optString("id","")));
+            scenes.addItem(count++,panel);
+        }
+        card.setPendingIntentTemplate(R.id.gallery,template);
+        card.setRemoteAdapter(R.id.gallery,scenes.build());
+        if (count>0) card.setDisplayedChild(R.id.gallery,0);
+        card.setViewVisibility(R.id.gallery,count>0 ? View.VISIBLE : View.GONE);
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Today.class), card);
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);

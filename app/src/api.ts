@@ -1,3 +1,4 @@
+import { emailEnabled } from './alerts';
 // Thin client for the Pages Functions API.
 
 import { snapshotFromTarball } from '../functions/lib/snapshot';
@@ -18,7 +19,7 @@ async function request(method: 'GET' | 'POST', url: string, body?: unknown): Pro
   try {
     res = await fetch(url, {
       method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json', ...(emailEnabled() ? {'X-Hyvault-Alert':'1'} : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
       redirect: 'manual',
