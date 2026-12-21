@@ -1,0 +1,16 @@
+# Cloudflare Pages project (stage 2) and `wrangler pages dev` (stage 1).
+# The token is never here: locally scripts/dev.sh puts it in wrangler's
+# environment; on Cloudflare it is the secret GITHUB_TOKEN.
+name = "my-private-dashboard"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+# VAULT_REPO is supplied locally or in the production VAULT_ACCESS secret.
+VAULT_REF = "main"
+
+# Declared so that `wrangler pages dev` takes GITHUB_TOKEN from the process
+# environment (and nothing else from it). Set it with `wrangler pages secret
+# put GITHUB_TOKEN` on Cloudflare.
+[secrets]
+required = ["GITHUB_TOKEN"]

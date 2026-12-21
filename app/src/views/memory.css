@@ -1,0 +1,169 @@
+.memory {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: clamp(40px, 7vw, 96px);
+  max-width: 1020px;
+  margin: auto;
+}
+.memory aside {
+  position: sticky;
+  top: 88px;
+  align-self: start;
+}
+.memory h1, .memory h2 {
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  letter-spacing: -0.035em;
+  font-weight: 350;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+.memory a {
+  text-decoration: none;
+}
+.memory-month, .memory-jump, .memory-days, .memory-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+.memory-month strong {
+  font-weight: 450;
+}
+.memory-month :is(a, span) {
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.memory-month a:first-child {
+  transform: rotate(180deg);
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 12px;
+}
+.calendar > * {
+  line-height: 38px;
+}
+.calendar small, .calendar a {
+  color: var(--muted);
+}
+.calendar span {
+  color: var(--line-strong);
+}
+.calendar .recorded {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--accent);
+  color: var(--text);
+}
+.calendar a {
+  justify-self: center;
+  width: 38px;
+  max-width: 100%;
+  border-radius: 50%;
+}
+.calendar a:hover {
+  background: var(--surface-2);
+}
+.calendar a[aria-current] {
+  color: var(--accent-text);
+  background: var(--accent);
+  text-decoration: none;
+}
+.memory-jump {
+  border-top: 1px solid var(--line);
+  padding: 12px 8px;
+}
+.memory-jump input {
+  padding: 4px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+}
+.memory-days {
+  min-height: 36px;
+  margin-bottom: 8px;
+}
+.memory-days a, .memory-filters button {
+  color: var(--muted);
+}
+.memory-filters {
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.memory-filters button {
+  background: transparent;
+  border: none;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.memory-filters button[aria-pressed=true], .memory-filters button:hover, .memory-days a:hover, .memory-entry:hover strong {
+  color: var(--accent);
+}
+.memory ul {
+  margin: 16px 0;
+}
+.memory-entry {
+  display: grid;
+  gap: 5px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.memory-entry small {
+  color: var(--accent);
+}
+.memory-entry strong {
+  font-weight: 430;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+@media (max-width: 800px) {
+  .memory {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .memory aside {
+    position: static;
+    width: 100%;
+    max-width: 400px;
+    margin: auto;
+  }
+  .memory h1 {
+    margin-bottom: 6px;
+  }
+  .calendar > * {
+    line-height: 34px;
+  }
+}
+@media (max-width: 440px) {
+  .nav {
+    padding-inline: 8px;
+  }
+  .primary-links {
+    font-size: 0.8125rem;
+    gap: 10px;
+  }
+  .nav .nav-foot .sync, .nav .open-files summary, .nav .capture-btn {
+    width: 29px;
+    margin-left: 0;
+  }
+}
+@media (max-width: 350px) {
+  .primary-links {
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+  .nav .nav-foot .sync, .nav .open-files summary, .nav .capture-btn {
+    width: 26px;
+  }
+}

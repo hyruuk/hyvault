@@ -1,0 +1,9 @@
+{
+  "name": "hyvault · Today", "short_name": "hyvault", "id": "/",
+  "start_url": "/#/today", "scope": "/", "display": "standalone",
+  "theme_color": "#100e12", "background_color": "#100e12",
+  "icons": [
+    {"src":"/vault-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/vault-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

@@ -1,0 +1,123 @@
+// Markdown → sanitised HTML (marked + DOMPurify), with two vault additions:
+// - wikilinks `[[Title]]`, `[[Title|alias]]`, `[[Title#heading]]`: a link to
+//   the note when the resolver knows it, a muted span otherwise (links inside
+//   code stay code: they are a marked extension, not a text replacement);
+// - "📎 Pièce jointe conservée dans external storage : <path>" lines (left by the
+//   migration for attachments kept out of the repo) as a quiet file chip.
+
+import DOMPurify from 'dompurify';
+import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
+import { parseWikilink } from './links';
+
+/** A resolved link: a label, and an href when it can be followed. */
+export interface LinkTarget {
+  label?: string;
+  href?: string;
+  missing?: boolean;
+  /** a done or dropped task: shown muted */
+  quiet?: boolean;
+}
+export type LinkInfo = string | LinkTarget | undefined;
+export type Resolver = (target: string) => LinkInfo;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+// the resolver of the render in progress (marked renders synchronously)
+let current: Resolver = () => undefined;
+
+interface WikiToken extends Tokens.Generic {
+  inner: string;
+  embed: boolean;
+}
+
+const wikilink: TokenizerAndRendererExtension = {
+  name: 'wikilink',
+  level: 'inline',
+  start: (src) => src.match(/!?\[\[/)?.index,
+  tokenizer(src) {
+    const m = /^(!?)\[\[([^[\]\n]+?)\]\]/.exec(src);
+    if (m) return { type: 'wikilink', raw: m[0], inner: m[2], embed: m[1] === '!' } as WikiToken;
+    return undefined;
+  },
+  renderer(token) {
+    const t = token as WikiToken;
+    const l = parseWikilink(t.inner, t.embed);
+    if (l.embed) return `<span class="embed">${clip}${escapeHtml(l.alias ?? l.target)}</span>`;
+    const info = current(l.target);
+    const target: LinkTarget = typeof info === 'string' ? { label: info } : (info ?? {});
+    const label = l.alias ?? target.label ?? (l.heading && l.target ? `${l.target} › ${l.heading}` : l.target || l.heading || '');
+    if (target.href && !target.missing) {
+      return `<a class="wikilink${target.quiet ? ' is-quiet' : ''}" href="${escapeHtml(target.href + (l.heading ? '#' + encodeURIComponent(l.heading) : ''))}">${escapeHtml(label)}</a>`;
+    }
+    const cls = target.missing ? 'wikilink is-missing' : 'wikilink';
+    const title = target.missing ? ` title="${escapeHtml(`No note called “${l.target}”`)}"` : '';
+    return `<span class="${cls}" data-target="${escapeHtml(l.target)}"${title}>${escapeHtml(label)}</span>`;
+  },
+};
+
+const clip =
+  '<svg class="clip" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>';
+
+const ATTACH_RE = /^ {0,3}📎\s*Pièce jointe conservée dans external storage\s*:\s*([^\n]+?)\s*(?:\n|$)/;
+
+const attachment: TokenizerAndRendererExtension = {
+  name: 'attachment',
+  level: 'block',
+  start: (src) => src.match(/^ {0,3}📎/m)?.index,
+  tokenizer(src) {
+    const m = ATTACH_RE.exec(src);
+    if (m) return { type: 'attachment', raw: m[0], path: m[1] } as Tokens.Generic;
+    return undefined;
+  },
+  renderer(token) {
+    const path = String(token.path);
+    const at = path.lastIndexOf('/');
+    const name = at < 0 ? path : path.slice(at + 1);
+    const dir = at < 0 ? '' : path.slice(0, at);
+    return `<div class="attachment" title="${escapeHtml(path)}">${clip}<span class="attachment-name">${escapeHtml(name)}</span><span class="attachment-where">in external storage${dir ? ` · ${escapeHtml(dir)}` : ''}</span></div>\n`;
+  },
+};
+
+const md = new Marked({ gfm: true, breaks: true, extensions: [wikilink, attachment] });
+
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName !== 'A') return;
+  const href = node.getAttribute('href') ?? '';
+  if (/^https?:/i.test(href)) {
+    node.setAttribute('target', '_blank');
+    node.setAttribute('rel', 'noopener noreferrer');
+    return;
+  }
+  if (!href || /^(?:[a-z][\w+.-]*:|\/\/|#\/)/i.test(href)) return;
+  const [path, heading] = href.split('#');
+  try {
+    const target = current(decodeURIComponent(path));
+    if (typeof target === 'object' && target?.href?.startsWith('#/')) {
+      node.setAttribute('href', target.href + (heading ? '#' + encodeURIComponent(decodeURIComponent(heading)) : ''));
+      return;
+    }
+  } catch {
+    // Invalid percent encoding in an imported link.
+  }
+  if (/\.md$/i.test(path) || !path) {
+    node.removeAttribute('href');
+    node.setAttribute('class', 'wikilink is-missing');
+  }
+});
+
+// DOMPurify's default list plus zotero: (links into the local Zotero library)
+const URI_OK = /^(?:(?:(?:f|ht)tps?|mailto|tel|zotero):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
+
+/**
+ * `resolve` turns a wikilink target into a label (e.g. task slug → title) or
+ * a {label, href, missing} link.
+ */
+export function renderMarkdown(text: string, resolve: Resolver = () => undefined): string {
+  current = resolve;
+  try {
+    const html = md.parse(text, { async: false }) as string;
+    return DOMPurify.sanitize(html, { ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: URI_OK });
+  } finally {
+    current = () => undefined;
+  }
+}

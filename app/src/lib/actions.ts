@@ -1,0 +1,310 @@
+import { OWNER_ID, AGENT_ID } from '../roles';
+// User actions → frontmatter patches and commit messages.
+
+import { applyPatch, serializeFile, type FrontmatterPatch } from '../../shared/frontmatter';
+import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
+import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, revivePatch, slugOf, titleOf, unpickPatch, waitingPatch } from '../../shared/tasks';
+import type { Item } from '../../shared/types';
+import { paperKey } from '../../shared/refused';
+import { clock, commitChanges, createItem, localItem, patchItem, pathTaken, refusePair, refusePaper } from '../store';
+import { existingLiterature, literatureNote, literatureTitle, type Paper } from './knowledge';
+import { incoming } from './data';
+import { appendLink, appendParagraph, noteTitleOf } from './links';
+
+const q = (s: string) => `"${s.length > 60 ? s.slice(0, 57) + '…' : s}"`;
+
+function decideTask(t: Item, patch: FrontmatterPatch, message: string) {
+  return patchItem(t.path, needsReview(t) ? { ...patch, review: null } : patch, message);
+}
+
+export const pickTask = (t: Item) => {
+  const c = clock();
+  return decideTask(t, pickPatch(c.date, c.now), `pick task ${q(titleOf(t))}`);
+};
+export const doneTask = (t: Item) => {
+  const c = clock();
+  return decideTask(t, donePatch(t.fm, c.date, c.now), `done task ${q(titleOf(t))}`);
+};
+export const laterTask = (t: Item, date: string) => decideTask(t, laterPatch(date, clock().now), `snooze task ${q(titleOf(t))} to ${date}`);
+export const dropTask = (t: Item) => {
+  const c = clock();
+  return decideTask(t, dropPatch(c.date, c.now), `drop task ${q(titleOf(t))} to the compost`);
+};
+export const reviveTask = (t: Item) => decideTask(t, revivePatch(clock().now), `bring back task ${q(titleOf(t))}`);
+export const unpickTask = (t: Item) => decideTask(t, unpickPatch(clock().now, t.fm), `put task ${q(titleOf(t))} back in the backlog`);
+export const waitTask = (t: Item, who: string, followUp?: string) => decideTask(t, waitingPatch(who, followUp, clock().now), `task ${q(titleOf(t))} waits on ${who}`);
+/** « Garder »: confirmed as it is, `updated` only. */
+export const keepTask = (t: Item) => decideTask(t, keepPatch(clock().now), `keep task ${q(titleOf(t))}`);
+
+/** « Supprimer »: the file goes (git history keeps it). */
+export function deleteTask(t: Item): Promise<boolean> {
+  return commitChanges([{ path: t.path, content: null, latestSha: true }], `delete task ${q(titleOf(t))}`, (items) => items.filter((i) => i.path !== t.path));
+}
+
+/** « Fusionner »: `source` goes into `target` (see mergeTaskResult) and is deleted, in one commit. */
+export function mergeTask(source: Item, target: Item): Promise<boolean> {
+  const { fm, body } = mergeTaskResult(source, target, clock().now);
+  return commitChanges(
+    [
+      { path: target.path, fm, body, latestSha: true },
+      { path: source.path, content: null, latestSha: true },
+    ],
+    `merge task ${q(titleOf(source))} into ${q(titleOf(target))}`,
+    (items) => items.filter((i) => i.path !== source.path).map((i) => (i.path === target.path ? { ...i, fm: applyPatch(i.fm, fm), body } : i)),
+  );
+}
+
+export function addTask(title: string, project?: string, due?: string) {
+  const c = clock();
+  const path = uniquePath(`tasks/${slugify(title)}.md`, pathTaken);
+  const fm = { type: 'task', title: title.trim(), status: 'open', project: project || undefined, due: due || undefined, created: c.now, source: 'app' };
+  return createItem(path, fm, '', `add task ${q(title)}`);
+}
+
+// ------------------------------------------------------------------ projects and watches
+
+export const setProjectStatus = (p: Item, status: string) => patchItem(p.path, { status, updated: clock().now }, `project ${q(titleOf(p))} → ${status}`);
+
+/** Pause or resume: `status` changes (and `updated`, AGENTS.md rule 5). */
+export const setWatchStatus = (w: Item, status: 'active' | 'paused') => patchItem(w.path, { status, updated: clock().now }, `${status === 'paused' ? 'pause' : 'resume'} watch ${q(titleOf(w))}`);
+
+// ------------------------------------------------------------------ messages
+
+function subjectFrom(text: string): string {
+  const s = firstLine(text);
+  return s.length > 70 ? s.slice(0, 67).replace(/\s+\S*$/, '') + '…' : s || 'Message';
+}
+
+/** New message from Owner; `replyTo` = the answered message (marked done in the same commit). */
+export function sendMessage(text: string, opts: { to?: string; subject?: string; replyTo?: Item; task?: Item; note?: Item } = {}) {
+  const c = clock();
+  const { replyTo, task, note } = opts;
+  // A follow-up before an agent replies goes to the original recipient.
+  const recipient = replyTo?.fm.from === OWNER_ID ? replyTo.fm.to : replyTo?.fm.from;
+  const to = opts.to ?? String(recipient ?? AGENT_ID);
+  const body = note
+    ? `${text.trim()}\n\nNote · [${noteTitleOf(note).replace(/[\[\]]/g, '')}](${note.path.split('/').map(encodeURIComponent).join('/').replaceAll('(', '%28').replaceAll(')', '%29')})`
+    : task ? `${text.trim()}\n\nTask · [[${slugOf(task.path)}]]` : text.trim();
+  const subject = opts.subject?.trim() || (replyTo ? `Re: ${String(replyTo.fm.subject ?? '').replace(/^Re: /, '')}` : subjectFrom(text));
+  const path = uniquePath(handoffPath(c.date, c.time, OWNER_ID, to, subject), pathTaken);
+  const fm = {
+    type: 'handoff',
+    from: OWNER_ID,
+    to,
+    subject,
+    status: 'open',
+    note_path: note?.path ?? replyTo?.fm.note_path,
+    task_path: task?.path ?? replyTo?.fm.task_path,
+    reply_to: replyTo ? replyTo.path.replace(/^.*\//, '').replace(/\.md$/, '') : undefined,
+    created: c.now,
+    source: 'app',
+  };
+  const content = serializeFile(fm, body);
+  if (!replyTo) return createItem(path, fm, body, `message to ${to} ${q(subject)}`);
+  const closeOriginal = replyTo.fm.status === 'open' && incoming(replyTo);
+  const done = { status: 'done', updated: c.now };
+  return commitChanges([{ path, content }, ...(closeOriginal ? [{ path: replyTo.path, fm: done, latestSha: true as const }] : [])], `reply to ${q(String(replyTo.fm.subject ?? ''))}`, (items) => [
+    ...items.map((i) => (closeOriginal && i.path === replyTo.path ? { ...i, fm: { ...i.fm, ...done } } : i)),
+    localItem(path, content),
+  ]);
+}
+
+/** Mark messages to Owner as done (one commit). */
+export function markDone(messages: Item[], label: string) {
+  const open = messages.filter((m) => m.fm.status === 'open');
+  if (!open.length) return Promise.resolve(true);
+  const paths = new Set(open.map((m) => m.path));
+  const done = { status: 'done', updated: clock().now };
+  return commitChanges(
+    open.map((m) => ({ path: m.path, fm: done, latestSha: true as const })),
+    `mark ${q(label)} done`,
+    (items) => items.map((i) => (paths.has(i.path) ? { ...i, fm: { ...i.fm, ...done } } : i)),
+  );
+}
+
+// ------------------------------------------------------------------ inbox
+
+export type CaptureHint = 'task' | 'note' | 'journal';
+
+/** Quick capture: `inbox/YYYYMMDD-HHMM-<slug>.md`, type capture, source app. Resolves to its path. */
+export async function addCapture(text: string, hint?: CaptureHint): Promise<string | null> {
+  const c = clock();
+  const t = text.trim();
+  const path = uniquePath(`inbox/${stamp(c.date, c.time)}-${slugify(proposeTitle(t) || t)}.md`, pathTaken);
+  const fm = { type: 'capture', created: c.now, source: 'app', hint };
+  const ok = await createItem(path, fm, t, `capture ${q(firstLine(t))}`);
+  return ok ? path : null;
+}
+
+const captureLabel = (c: Item) => q(firstLine(c.body) || c.path);
+
+/** Capture → task, in one commit with the deletion of the capture. */
+export function fileAsTask(capture: Item, title: string, project?: string) {
+  const c = clock();
+  const path = uniquePath(`tasks/${slugify(title)}.md`, pathTaken);
+  const text = capture.body.trim();
+  const rest = firstLine(text) === title.trim() ? text.split('\n').slice(1).join('\n').trim() : text;
+  const content = serializeFile(
+    {
+      type: 'task',
+      title: title.trim(),
+      status: 'open',
+      project: project || undefined,
+      created: typeof capture.fm.created === 'string' ? capture.fm.created : c.now,
+      updated: c.now,
+      source: typeof capture.fm.source === 'string' ? capture.fm.source : 'app',
+      tags: Array.isArray(capture.fm.tags) && capture.fm.tags.length ? capture.fm.tags : undefined,
+    },
+    rest,
+  );
+  return fileCapture(capture, path, content, `file capture ${captureLabel(capture)} as task`);
+}
+
+/** Capture → note of a kind ("admin" = reference note in admin/). */
+export function fileAsNote(capture: Item, title: string, kind: string) {
+  const c = clock();
+  const folder = NOTE_FOLDER[kind] ?? 'notes/fleeting';
+  const clean = noteTitle(title);
+  const path = uniquePath(`${folder}/${clean}.md`, pathTaken);
+  const created = typeof capture.fm.created === 'string' ? capture.fm.created : c.now;
+  const id = created.replace(/\D/g, '').slice(0, 12).padEnd(14, '0');
+  const content = serializeFile(
+    {
+      type: 'note',
+      kind: kind === 'admin' ? 'reference' : kind,
+      id: /^\d{14}$/.test(id) ? id : undefined,
+      created,
+      updated: c.now,
+      source: typeof capture.fm.source === 'string' ? capture.fm.source : 'app',
+      tags: Array.isArray(capture.fm.tags) && capture.fm.tags.length ? capture.fm.tags : undefined,
+    },
+    capture.body.trim(),
+  );
+  return fileCapture(capture, path, content, `file capture ${captureLabel(capture)} as ${kind} note`);
+}
+
+/** Capture → a paragraph of today's journal (created if needed). */
+export function fileAsJournal(capture: Item, journal: Item | undefined) {
+  const c = clock();
+  const created = typeof capture.fm.created === 'string' ? capture.fm.created : '';
+  const time = created.slice(0, 10) === c.date && created.length >= 16 ? created.slice(11, 16) : c.time;
+  const para = `**${time}** — ${capture.body.trim()}`;
+  const path = journalPath(c.date);
+  const label = `file capture ${captureLabel(capture)} in the journal`;
+  if (journal) {
+    const body = journal.body.trimEnd() ? `${journal.body.trimEnd()}\n\n${para}\n` : `${para}\n`;
+    return commitChanges(
+      [
+        { path, fm: { updated: c.now }, body, latestSha: true },
+        { path: capture.path, content: null, sha: capture.sha },
+      ],
+      label,
+      (items) => items.filter((i) => i.path !== capture.path).map((i) => (i.path === path ? { ...i, fm: { ...i.fm, updated: c.now }, body } : i)),
+    );
+  }
+  const content = serializeFile({ type: 'journal', date: c.date, source: 'app' }, para);
+  return fileCapture(capture, path, content, label);
+}
+
+async function fileCapture(capture: Item, path: string, content: string, message: string): Promise<string | null> {
+  const ok = await commitChanges(
+    [
+      { path, content },
+      { path: capture.path, content: null, sha: capture.sha },
+    ],
+    message,
+    (items) => [...items.filter((i) => i.path !== capture.path), localItem(path, content)],
+  );
+  return ok ? path : null;
+}
+
+/**
+ * « Fusionner »: the capture's text goes into an existing task or note (a
+ * paragraph at the end, before a closing ## Liens), and the capture is
+ * deleted, in one commit.
+ */
+export function mergeCapture(capture: Item, target: Item): Promise<boolean> {
+  const c = clock();
+  const body = appendParagraph(target.body, capture.body);
+  const label = target.type === 'note' ? noteTitleOf(target) : titleOf(target);
+  return commitChanges(
+    [
+      { path: target.path, fm: { updated: c.now }, body, latestSha: true },
+      { path: capture.path, content: null, sha: capture.sha },
+    ],
+    `merge capture ${captureLabel(capture)} into ${target.type} ${q(label)}`,
+    (items) => items.filter((i) => i.path !== capture.path).map((i) => (i.path === target.path ? { ...i, fm: { ...i.fm, updated: c.now }, body } : i)),
+  );
+}
+
+export function deleteCapture(capture: Item) {
+  return commitChanges([{ path: capture.path, content: null, sha: capture.sha }], `delete capture ${captureLabel(capture)}`, (items) => items.filter((i) => i.path !== capture.path));
+}
+
+// ------------------------------------------------------------------ notes
+
+/** Zettelkasten id of now: YYYYMMDDHHMMSS (local date and time, seconds of the clock). */
+export function zettelId(): string {
+  const c = clock();
+  return `${c.date.replace(/-/g, '')}${c.time.replace(':', '')}${String(new Date().getSeconds()).padStart(2, '0')}`;
+}
+
+/**
+ * A new note written by Owner in the app (AGENTS.md rule 9: Owner may write
+ * any kind, permanent included). Resolves to its path, or null.
+ */
+export async function createNote(kind: string, title: string, text: string, tags: string[] = []): Promise<string | null> {
+  const c = clock();
+  const folder = NOTE_FOLDER[kind] ?? 'notes/fleeting';
+  const name = noteTitle(title.trim() || firstLine(text) || 'Untitled');
+  const path = uniquePath(`${folder}/${name}.md`, pathTaken);
+  const fm = {
+    type: 'note',
+    kind: kind === 'admin' ? 'reference' : kind,
+    id: zettelId(),
+    created: c.now,
+    source: 'app',
+    tags: tags.length ? tags : undefined,
+  };
+  const ok = await createItem(path, fm, text.trim(), `add ${kind} note ${q(name)}`);
+  return ok ? path : null;
+}
+
+/** Save an edited body; `baseSha` = the version the editor started from. */
+export function saveFileBody(item: Item, body: string, baseSha: string) {
+  const title = item.type === 'task' ? titleOf(item) : noteTitleOf(item);
+  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(title)}`, body, baseSha);
+}
+
+/** Accept a suggested link: `- [[Target]]` under "## Liens" of the source note. */
+export function linkNotes(source: Item, target: Item): Promise<boolean> {
+  const body = appendLink(source.body, noteTitleOf(target));
+  if (body === null) return Promise.resolve(true);
+  return patchItem(source.path, { updated: clock().now }, `link note ${q(noteTitleOf(source))} to ${q(noteTitleOf(target))}`, body);
+}
+
+/** Refuse a suggested link: the pair goes to knowledge/refused.json. */
+export const refuseLink = (a: Item, b: Item) => refusePair(a.path, b.path, `refuse link ${q(noteTitleOf(a))} ↔ ${q(noteTitleOf(b))}`);
+
+/**
+ * A literature note from a paper suggestion; resolves to its path (an
+ * existing one when there is). `extra.links` pre-fill ## Liens, `extra.tags`
+ * the tags (see literatureLinks, themeTags).
+ */
+export async function createLiteratureNote(paper: Paper, notes: Item[], extra: { links?: string[]; tags?: string[] } = {}): Promise<string | null> {
+  const existing = existingLiterature(notes, paper);
+  if (existing) return existing.path;
+  const c = clock();
+  const name = literatureTitle(paper);
+  const path = uniquePath(`notes/literature/${name}.md`, pathTaken);
+  const { fm, body } = literatureNote(paper, c.now, zettelId(), extra);
+  const ok = await createItem(path, fm, body, `add literature note ${q(name)}`);
+  return ok ? path : null;
+}
+
+/** « Déjà lu » / « Pas pour moi »: the paper's DOI (or OpenAlex id) goes to knowledge/refused.json `papers`. */
+export function dismissPaper(paper: Paper, reason: 'read' | 'not-for-me'): Promise<boolean> {
+  const key = paperKey(paper);
+  if (!key) return Promise.resolve(false);
+  return refusePaper(key, `${reason === 'read' ? 'paper already read' : 'paper not for me'} ${q(paper.title)}`);
+}

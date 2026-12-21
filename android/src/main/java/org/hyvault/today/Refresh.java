@@ -1,0 +1,133 @@
+package org.hyvault.today;
+
+import android.app.job.*;
+import android.content.*;
+import android.security.keystore.*;
+import android.util.Base64;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.*;
+
+public class Refresh extends JobService {
+    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Map<Integer,Future<?>> jobs = new HashMap<>();
+
+    static void schedule(Context c, boolean periodic) {
+        JobInfo.Builder job = new JobInfo.Builder(periodic ? 1 : 2, new ComponentName(c, Refresh.class))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+        if (periodic) job.setPeriodic(20 * 60_000L).setPersisted(true);
+        c.getSystemService(JobScheduler.class).schedule(job.build());
+    }
+
+    static KeyStore store() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        return ks;
+    }
+
+    static String seal(String host, String id, String secret) throws Exception {
+        KeyGenerator gen = KeyGenerator.getInstance("AES","AndroidKeyStore");
+        gen.init(new KeyGenParameterSpec.Builder("widget", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, gen.generateKey());
+        cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
+        byte[] bytes = cipher.doFinal((id+"\n"+secret).getBytes(StandardCharsets.UTF_8));
+        return Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)+"."+Base64.encodeToString(bytes, Base64.NO_WRAP);
+    }
+
+    static Result fetch(String host, String sealed, String since) throws Exception {
+        String[] parts = sealed.split("[.]");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, store().getKey("widget", null),
+            new GCMParameterSpec(128,Base64.decode(parts[0],0)));
+        cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
+        String[] auth = new String(cipher.doFinal(Base64.decode(parts[1],0)), StandardCharsets.UTF_8).split("\n");
+        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget"+(since.isEmpty() ? "" : "?since="+android.net.Uri.encode(since))).openConnection();
+        try {
+            conn.setInstanceFollowRedirects(false);
+            conn.setUseCaches(false);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(since.isEmpty() ? 20000 : 115000);
+            conn.setRequestProperty("CF-Access-Client-Id",auth[0]);
+            conn.setRequestProperty("CF-Access-Client-Secret",auth[1]);
+            if (!since.isEmpty() && conn.getResponseCode()==204) return null;
+            if (!since.isEmpty() && conn.getResponseCode()==503) throw new LiveDisabled();
+            if (conn.getResponseCode()!=200 || conn.getContentType()==null ||
+                !conn.getContentType().startsWith("application/json")) throw new SecurityException();
+            byte[] data;
+            try (InputStream input = conn.getInputStream()) {
+                data = input.readNBytes(4097);
+            }
+            if (data.length > 4096) throw new SecurityException();
+            JSONObject payload = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            JSONArray titles = payload.getJSONArray("titles");
+            List<String> rows = new ArrayList<>();
+            for (int i=0;i<Math.min(3,titles.length());i++) {
+                String title = titles.getString(i);
+                if (title.length() > 100) throw new SecurityException();
+                rows.add(title);
+            }
+            return new Result(rows,payload);
+        } finally { conn.disconnect(); }
+    }
+
+    static class LiveDisabled extends Exception {}
+
+    static final class Result {
+        final List<String> rows;
+        final JSONObject settings;
+        final int version;
+        final String revision;
+
+        Result(List<String> rows, JSONObject data) {
+            this.rows = rows;
+            JSONObject options = data.optJSONObject("settings");
+            settings = options == null ? new JSONObject() : options;
+            version = data.optInt("versionCode",0);
+            revision = data.optString("revision","");
+        }
+    }
+
+    @Override public boolean onStartJob(JobParameters params) {
+        SharedPreferences p = Today.prefs(this);
+        String host = p.getString("host",""), sealed = p.getString("sealed","");
+        if (host.isEmpty()) return false;
+        FutureTask<Result> task = new FutureTask<Result>(() -> fetch(host, sealed, "")) {
+            @Override protected void done() {
+                // Serialize publication with disconnect and changes to lock-screen privacy.
+                getMainExecutor().execute(() -> {
+                    if (!jobs.remove(params.getJobId(), this) || isCancelled()) return;
+                    try {
+                        Result result = get();
+                        if (sealed.equals(p.getString("sealed","")))
+                            Today.publish(Refresh.this, result);
+                    } catch (ExecutionException e) {
+                        if (sealed.equals(p.getString("sealed","")))
+                            Today.show(Refresh.this, List.of(), "Sync unavailable");
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } finally {
+                        jobFinished(params,false);
+                    }
+                });
+            }
+        };
+        jobs.put(params.getJobId(),task);
+        worker.execute(task);
+        return true;
+    }
+
+    @Override public boolean onStopJob(JobParameters params) {
+        Future<?> task = jobs.remove(params.getJobId());
+        if (task != null) task.cancel(true);
+        return true;
+    }
+}
