@@ -35,6 +35,8 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 
 Keep credentials, personal notes and Android signing keys out of this repo.
 
+[iPhone widget prototype](ios/README.md) · Requires the v7 server and Xcode testing.
+
 ### License
 
 [MIT](LICENSE) © 2026 hyruuk. Third-party dependencies retain their own licenses.
