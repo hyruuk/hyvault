@@ -4,7 +4,8 @@ import android.app.*;
 import android.appwidget.*;
 import android.content.*;
 import android.net.Uri;
-import android.graphics.Color;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.View;
 import org.json.JSONObject;
@@ -13,6 +14,25 @@ import java.util.*;
 
 public class Today extends AppWidgetProvider {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("today", 0); }
+
+    private static final String REFRESH = "hyvault.widget.REFRESH";
+
+    @Override public void onReceive(Context c, Intent intent) {
+        if (REFRESH.equals(intent.getAction())) {
+            if (prefs(c).contains("host")) Refresh.schedule(c, false);
+            return;
+        }
+        super.onReceive(c,intent);
+    }
+
+    private static Bitmap icon(Context context, int resource, int tint) {
+        Drawable vector = context.getDrawable(resource).mutate();
+        vector.setTint(tint);
+        Bitmap result = Bitmap.createBitmap(vector.getIntrinsicWidth(),vector.getIntrinsicHeight(),Bitmap.Config.ARGB_8888);
+        vector.setBounds(0,0,result.getWidth(),result.getHeight());
+        vector.draw(new Canvas(result));
+        return result;
+    }
 
     @Override public void onUpdate(Context c, AppWidgetManager manager, int[] ids) {
         if (prefs(c).contains("host")) Refresh.schedule(c, false);
@@ -54,18 +74,28 @@ public class Today extends AppWidgetProvider {
         android.graphics.Bitmap image = Drawing.render(drawing,paper,forest);
         boolean visual = image != null;
         PendingIntent tap = open;
-        if (visual && drawing.optBoolean("graph")) {
-            Intent graph = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/graph"));
-            tap = PendingIntent.getActivity(c,4,graph,PendingIntent.FLAG_IMMUTABLE);
+        if (visual && !host.isEmpty()) {
+            String route = drawing.optString("route",drawing.optBoolean("graph") ? "graph" : "today");
+            if (Set.of("graph","themes","notes","projects","tasks","idea").contains(route)) {
+                if (route.equals("idea")) route = "today/idea";
+                Intent detail = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/" + route));
+                tap = PendingIntent.getActivity(c,4,detail,PendingIntent.FLAG_IMMUTABLE);
+            }
         }
+        Intent refresh = new Intent(c,Today.class).setAction(REFRESH);
+        card.setOnClickPendingIntent(R.id.refresh,host.isEmpty() ? open :
+            PendingIntent.getBroadcast(c,5,refresh,PendingIntent.FLAG_IMMUTABLE));
         card.setOnClickPendingIntent(R.id.card,tap);
         card.setViewVisibility(R.id.drawing,visual ? View.VISIBLE : View.GONE);
         card.setImageViewBitmap(R.id.drawing,image);
         if (visual) card.setContentDescription(R.id.drawing,drawing.optString("label"));
         boolean compact = settings.optString("layout").equals("compact");
         card.setInt(R.id.card,"setBackgroundResource",paper ? R.drawable.paper : forest ? R.drawable.forest : R.drawable.card);
-        card.setTextColor(R.id.header,Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9"));
-        card.setViewVisibility(R.id.header,settings.optBoolean("showHeader",true) || (visual ? drawing.optJSONArray("shapes").length()==0 : rows.isEmpty()) ? View.VISIBLE : View.GONE);
+        int accent = Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9");
+        card.setTextColor(R.id.header,accent);
+        card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
+        card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
+        card.setViewVisibility(R.id.header,settings.optBoolean("showHeader",true) || (visual ? drawing.optJSONArray("shapes").length()==0 : rows.isEmpty()) ? View.VISIBLE : View.INVISIBLE);
         card.setTextViewText(R.id.header,visual ? drawing.optString("label") : status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
         int[] ids = {R.id.first, R.id.second, R.id.third};
         for (int i=0; i<ids.length; i++) {

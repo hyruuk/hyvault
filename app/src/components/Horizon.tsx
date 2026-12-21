@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { fileHref, taskHref } from '../lib/data';
@@ -11,6 +11,10 @@ export function Horizon({ items, today, done }: { items: Item[]; today: string; 
   const [hover, setHover] = useState('');
   const [focus, setFocus] = useState('');
   const lit = hills.find((h) => h.project.path === (hover || focus));
+  // Hold the last position on exit so the light fades in place.
+  const [center, setCenter] = useState<number>();
+  useEffect(() => { if (lit) setCenter(lit.x); }, [lit]);
+  const span = 720 / (hills.length || 1);
   const skyline = ridge(hills);
   const hill = hills.find((h) => h.project.path === selected);
   const daily = selected === 'today';
@@ -27,15 +31,19 @@ export function Horizon({ items, today, done }: { items: Item[]; today: string; 
               <stop stop-color="#392c38" />
               <stop offset="1" stop-color="var(--bg)" />
             </linearGradient>
-            <linearGradient id="hill-light" gradientUnits="userSpaceOnUse"
-              x1={(lit?.x ?? 0) - 360 / (hills.length || 1)} x2={(lit?.x ?? 0) + 360 / (hills.length || 1)}>
-              <stop stop-color="#ffd6ba" stop-opacity="0" />
-              <stop offset="0.5" stop-color="#ffd6ba" />
-              <stop offset="1" stop-color="#ffd6ba" stop-opacity="0" />
+            <linearGradient id="hill-light">
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset="0.5" stop-color="white" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
             </linearGradient>
+            <mask id="hill-beam" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="140">
+              <rect class="hill-beam" x={-span * .66} width={span * 1.32} height="140"
+                style={{ transform: `translateX(${center ?? lit?.x ?? 0}px)`, transition: center == null ? 'none' : undefined }}
+                fill="url(#hill-light)" />
+            </mask>
           </defs>
           <path d={skyline} fill="url(#mist)" stroke="#af879d" />
-          <g class="hill-glow" opacity={lit ? 1 : 0} fill="none" stroke="url(#hill-light)">
+          <g class="hill-glow" opacity={lit ? 1 : 0} fill="none" stroke="#ffd6ba" mask="url(#hill-beam)">
             <path d={skyline} stroke-width="10" opacity="0.38" style={{ filter: 'blur(6px)' }} />
             <path d={skyline} stroke-width="1.5" opacity="0.85" />
           </g>

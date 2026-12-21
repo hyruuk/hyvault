@@ -1,0 +1,64 @@
+.gallery { margin-bottom: 22px; }
+.gallery .horizon { margin-bottom: 0; min-height: 176px; }
+.gallery .hill-glow { transition: opacity 590ms ease; }
+.hill-beam { transition: transform 780ms cubic-bezier(.22,.6,.25,1); }
+@keyframes gallery-in { from { opacity: 0; } to { opacity: 1; } }
+.gallery-stage { animation: gallery-in .7s ease both; }
+.gallery-art {
+  background: radial-gradient(ellipse at 50% 45%, #e89aac0d, transparent 70%);
+  color: var(--muted);
+}
+.gallery-art > svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+}
+.gallery-caption {
+  font-size: .75rem;
+  letter-spacing: .045em;
+  line-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gallery-caption a { text-decoration: none; }
+.gallery-caption a:hover { text-decoration: underline; }
+.gallery-controls, .gallery-options {
+  font-size: .8125rem;
+  color: var(--muted);
+}
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.gallery-controls button, .gallery-options button, .gallery select {
+  border: none;
+  background: transparent;
+  min-height: 40px;
+  min-width: 36px;
+  cursor: pointer;
+  padding: 0;
+}
+.gallery option { background: var(--surface); }
+.gallery-controls button:not(.gallery-settings) {
+  font-size: 1.375rem;
+  font-weight: 250;
+  line-height: 1;
+}
+.gallery-controls .gallery-settings { margin-left: auto; color: var(--accent); }
+.gallery-controls button:hover, .gallery select:hover { color: var(--text); }
+.gallery-options {
+  padding: 6px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.gallery-options select, .gallery-options button { color: var(--accent); }
+.gallery-options label { display: flex; gap: .55rem; min-height: 36px; align-items: center; cursor: pointer; }
+.gallery-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%),1fr));
+  margin-bottom: 10px;
+}
+.gallery-picks input { margin: 0; }
+.gallery-options p { color: var(--faint); }

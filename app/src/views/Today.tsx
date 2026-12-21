@@ -3,7 +3,7 @@ import type { Resolver } from '../lib/markdown';
 import { useEffect, useReducer, useState } from 'preact/hooks';
 import { doneToday, proposedTasks, slugOf, todayTasks, upcoming, type AgendaEntry } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { Horizon } from '../components/Horizon';
+import { Gallery } from '../components/Gallery';
 import { TaskRow } from '../components/TaskRow';
 import { AutoTextarea, Empty, Markdown, Section } from '../components/ui';
 import { markDone, sendMessage } from '../lib/actions';
@@ -53,7 +53,7 @@ export function Today() {
           <span>Light day</span>
         </label>
       </header>
-      <Horizon key={today} items={items} today={today} done={done} />
+      <Gallery key={today} items={items} today={today} done={done} />
 
       {light ? (
         <section class="section light-day" aria-label="Light day">

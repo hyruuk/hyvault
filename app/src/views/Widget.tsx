@@ -2,22 +2,12 @@ import { readKnowledge } from '../lib/knowledge';
 import { useEffect, useState } from 'preact/hooks';
 import { slugOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { views, parseWidgetSettings, selectWidgetTitles, widgetCandidates, type WidgetSettings } from '../../shared/widget';
+import { views, explanations, type View, parseWidgetSettings, selectWidgetTitles, widgetCandidates, type WidgetSettings } from '../../shared/widget';
 import { api, ApiError, type WidgetResponse } from '../api';
-import { scene, palettes, type Scene } from '../../shared/scene';
+import { Drawing } from '../components/Drawing';
+import { scene } from '../../shared/scene';
 import { clock, useStore, toast } from '../store';
 import './widget.css';
-
-function Drawing({drawing,theme}: {drawing: Scene; theme: WidgetSettings['theme']}) {
-  return <svg viewBox="0 0 360 108" width="100%" role="img" aria-label={drawing.label}>
-    {drawing.shapes.map(([index,x,y,...p],i)=>{
-      const color = palettes[theme][index];
-      if (p.length === 1) return <circle key={i} cx={x} cy={y} r={p[0]} fill={color}/>;
-      if (p.length === 2) return <line key={i} x1={x} y1={y} x2={p[0]} y2={p[1]} stroke={color} stroke-width="2" stroke-linecap="round"/>;
-      return <path key={i} d={`M${x} ${y} C${p.join(' ')} Z`} fill={color}/>;
-    })}
-  </svg>;
-}
 
 function describe(error: unknown) {
   if (error instanceof ApiError && error.status === 409) return 'Settings changed elsewhere. Reload before editing again.';
@@ -74,7 +64,16 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
   };
   const titles = selectWidgetTitles(items, draft);
   const tasks = widgetCandidates(items);
-  const drawing = scene(items,draft,clock().date,knowledge.graph?.edges,knowledge.refused);
+  const current = draft.view ?? 'tasks';
+  const rotation = draft.rotation;
+  const drawing = scene(items,draft,clock().date,knowledge.graph?.edges,knowledge.refused,knowledge.themes ?? []);
+  const header = drawing?.label ?? (titles.length ? 'TODAY' : 'TODAY   ·   Nothing picked');
+  const show = draft.showHeader || (drawing ? !drawing.shapes.length : !titles.length);
+  const toggle = (id: View) => {
+    if (!rotation) return;
+    const next = rotation.views.includes(id) ? rotation.views.filter(v=>v!==id) : [...rotation.views,id];
+    update({rotation:{...rotation, views:next}, view:next.includes(id) ? id : next[0]});
+  };
   return (
     <div class="widget-settings">
       <header class="page-header">
@@ -83,26 +82,43 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
       </header>
       <div class="widget-stage">
         <div class={`widget-preview ${draft.theme} ${draft.layout}`} aria-label="Widget preview" role="group">
-          {drawing ? <>
-            {(draft.showHeader || !drawing.shapes.length) && <strong>{drawing.label}</strong>}
-            <Drawing drawing={drawing} theme={draft.theme}/>
-          </> : <>
-          {(draft.showHeader || !titles.length) && <strong>{titles.length ? 'TODAY' : 'TODAY   ·   Nothing picked'}</strong>}
-          {titles.map((title, i) => <p key={i}>{title}</p>)}
-          </>}
+          <div class="widget-heading">
+            <span class="widget-logo" aria-hidden="true"/>
+            <span>{show && header}</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2 7M20 5v6h-6"/>
+            </svg>
+          </div>
+          {drawing ? <Drawing drawing={drawing} theme={draft.theme}/> : titles.map((title,i)=><p key={i}>{title}</p>)}
         </div>
       </div>
       <fieldset disabled={saving}>
         <legend class="sr-only">Appearance</legend>
-        <label class="widget-display">Home screen
-          <select value={draft.view ?? 'tasks'} onChange={e=>update({view:e.currentTarget.value as WidgetSettings['view']})}>
-            {Object.entries(views).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        <label class="widget-display">{rotation ? 'Preview in rotation' : 'Home screen'}
+          <select value={current} onChange={e=>update({view:e.currentTarget.value as View})}>
+            {(rotation?.views ?? Object.keys(views) as View[]).map(id=><option key={id} value={id}>{views[id]}</option>)}
           </select>
         </label>
-        {drawing && <p class="widget-help">Requires Android widget v3. {draft.view === 'zen'
-          ? 'The sun rises with today’s completions. Hills show activity across active projects over 14 days.'
-          : draft.view === 'week' ? 'Daily completions, oldest first. Today is highlighted. Recurring tasks count once on their latest completion.'
-          : 'Up to 26 connected notes from the latest knowledge graph. Larger dots have more links. Tap to open Graph.'}</p>}
+        <p class="widget-help">{explanations[current]}</p>
+        <label class="switch"><input type="checkbox" checked={!!rotation}
+          onChange={e=>update({rotation:e.currentTarget.checked ? {minutes:60,views:[current,...(Object.keys(views) as View[]).filter(v=>v!==current && v!=='tasks')]} : undefined})}/>
+          Rotate home screen views
+        </label>
+        {rotation && <div class="widget-rotation">
+          <label class="widget-display">Change every
+            <select value={rotation.minutes} onChange={e=>update({rotation:{...rotation,minutes:Number(e.currentTarget.value)}})}>
+              {[20,60,180,360,1440].map(m=><option value={m} key={m}>{m===20 ? '20 minutes' : m===60 ? 'Hour' : m/60+' hours'}</option>)}
+            </select>
+          </label>
+          <div class="rotation-list">
+            {(Object.keys(views) as View[]).map(id=><label key={id} class="switch">
+              <input type="checkbox" checked={rotation.views.includes(id)} disabled={rotation.views.includes(id) && rotation.views.length===2}
+                onChange={()=>toggle(id)}/>{views[id]}
+            </label>)}
+          </div>
+          <p class="widget-help">Choose at least two. The phone follows the clock on each sync. The preview lets you inspect any selected view.</p>
+        </div>}
+        <p class="widget-help"><a href="/gallery.png" target="_blank" rel="noopener">Preview all seven illustrations ↗</a> · Install v4 for new views, rotation and the refresh button. All widget instances share these settings.</p>
         <div class="widget-controls">
           <label>Theme
             <select value={draft.theme} onChange={e => update({ theme: e.currentTarget.value as WidgetSettings['theme'] })}>

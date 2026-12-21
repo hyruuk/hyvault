@@ -70,3 +70,10 @@
 .widget-display { display:grid; gap:6px; margin:20px 0 10px; }
 .widget-controls label[hidden] { display:none; }
 .widget-preview svg { display:block; }
+.widget-heading { display:flex; align-items:center; gap:7px; color:var(--label); font-size:.75rem; margin-bottom:6px; }
+.widget-heading svg { margin-left:auto; flex:none; }
+.widget-logo { width:26px; height:26px; background:currentColor; mask:url('/sun.svg') center/contain no-repeat; flex:none; }
+.rotation-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:4px 12px; margin-bottom:10px; }
+.rotation-list .switch { min-height:36px; }
+.widget-settings .switch + .widget-help { margin-top:12px; }
+.widget-rotation { margin:12px 0; padding:0 16px 4px; border:1px solid var(--line); border-radius:14px; }

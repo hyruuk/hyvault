@@ -39,3 +39,77 @@ it('bounds dense graphs to fit Android even with three escaped titles',async()=>
   expect(graph.shapes.length).toBeLessThanOrEqual(64);
   expect(JSON.stringify(graph).length + 1800 + 300).toBeLessThan(4096);
 });
+
+import { activeView, views, type View } from '../shared/widget';
+import { art, type ArtData } from '../shared/art';
+import { ideaFor } from '../shared/scene';
+import type { Item } from '../shared/types';
+
+it('cycles selected views across clock slots and rejects unsafe or incomplete cycles',async()=>{
+  const rotation = {minutes:20,views:['garden','idea']};
+  const config = parseWidgetSettings({...defaultWidgetSettings,view:'garden',rotation});
+  expect([0,1,2].map(n=>activeView(config,n*1200000))).toEqual(['garden','idea','garden']);
+  for (const r of [null,{}, {minutes:1,views:rotation.views}, ...[['zen'],['idea','idea'],['tasks','unknown']].map(views=>({views,minutes:20}))]) {
+    expect(()=>parseWidgetSettings({...config,rotation:r})).toThrow();
+  }
+  const bytes = await gzip(buildTar([file(WIDGET_PATH,JSON.stringify(config))]));
+  expect((await widgetData(bytes,'2026-04-04',1200000)).settings.drawing?.route).toBe('idea');
+  expect((await widgetData(bytes,'2026-04-04',1200000,false)).settings.drawing).toBeUndefined();
+});
+
+it('keeps new views anonymous and filters hidden, private and confidential data',async()=>{
+  const base=[item('projects/plot.md','status: active'),item('notes/one.md','kind: note'),
+    item('tasks/done.md','status: done\ndone: 2026-04-04\nproject: plot'),
+    file('knowledge/themes.json',JSON.stringify({themes:[{id:'secret',notes:['notes/one.md','notes/two.md']}]}))];
+  const excluded=[item('tasks/hide.md','status: done\ndone: 2026-04-04\nproject: plot'),
+    item('tasks/due.md','status: scheduled\nscheduled: 2026-04-05\nprivate: true'),
+    item('projects/redacted.md','status: active\nconfidential: true'),
+    item('notes/two.md','tags: [no-widget]')];
+  for (const view of Object.keys(views).filter(id=>id!=='tasks')) {
+    const drawing=await draw(view,[...base,...excluded]);
+    expect(drawing).toEqual(await draw(view,base));
+    expect(JSON.stringify(drawing)).not.toMatch(/secret|plot|\.md|redacted/i);
+  }
+});
+
+it('bounds all drawing commands for the phone at maximum density',()=>{
+  const many=Array(90).fill(100);
+  const data:ArtData={projects:many,themes:many,days:many,upcoming:many,idea:42,branches:many};
+  for (const view of Object.keys(views) as View[]) {
+    if (view==='tasks'||view==='zen'||view==='graph'||view==='week') continue;
+    const shapes=art(view,data);
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(shapes.length).toBeLessThanOrEqual(200);
+    expect(JSON.stringify(shapes).length+2200).toBeLessThan(16384);
+    for (const s of shapes) {
+      expect(s[0]>=0 && s[0]<15 && s.every(n=>Number.isFinite(n) && Math.abs(n)<=720)).toBe(true);
+      expect([4,5,6].includes(s.length) || (s.length===10 && s[9]===1) ||
+        (s.length<=160 && (s.length-3)%6===0)).toBe(true);
+    }
+  }
+});
+
+it('prefers a dated suggestion, otherwise a relevant note and never a private one',()=>{
+  const make=(path:string,fm:Item['fm']):Item=>({path,type:path.startsWith('notes')?'note':'task',fm,body:'',sha:''});
+  const day='2026-04-04';
+  const base=[make('tasks/a.md',{status:'today',project:'garden'}),make('notes/b.md',{project:'garden'}),
+    make('notes/c.md',{resurface:day,private:true}),make('notes/d.md',{})];
+  expect(ideaFor(base,day)?.path).toBe('notes/b.md');
+  expect(ideaFor([...base,make('notes/e.md',{resurface:day})],day)?.path).toBe('notes/e.md');
+  expect(ideaFor([],day)).toBeUndefined();
+});
+
+it('uses thin crest strokes only on compatible widget versions',async()=>{
+  const bytes=await gzip(buildTar([file(WIDGET_PATH,JSON.stringify({...defaultWidgetSettings,view:'zen'}))]));
+  const zen=async (modern:boolean)=>(await widgetData(bytes,'2026-04-04',0,modern)).settings.drawing!;
+  expect((await zen(true)).shapes.some(s=>s.length===10)).toBe(true);
+  expect((await zen(false)).shapes.every(s=>s[0]<5 && (s.length===4 || (s.length-3)%6===0))).toBe(true);
+});
+
+it('counts scheduled tasks once per day and ignores dropped work',async()=>{
+  const tide=await draw('tide',[item('tasks/one.md','status: scheduled\nscheduled: 2026-04-04\ndue: 2026-04-04'),
+    item('tasks/two.md','status: dropped\ndue: 2026-04-05')]);
+  const single=await draw('tide',[item('tasks/one.md','status: scheduled\ndue: 2026-04-04')]);
+  expect(tide).toEqual(single);
+  expect(tide).not.toEqual(await draw('tide',[]));
+});

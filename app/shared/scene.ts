@@ -1,24 +1,26 @@
-import { addDays, datePart, isDate } from './dates';
+import { art } from './art';
+import { addDays, daysBetween, datePart, isDate } from './dates';
 import { pairKey } from './refused';
 import { slugOf } from './tasks';
 import type { Item } from './types';
-import { visibleOnWidget, type WidgetSettings } from './widget';
+import { visibleOnWidget, views, type WidgetSettings } from './widget';
 
 // A bounded 360 × 108 drawing. Each command starts with a palette index.
-// 3 parameters = circle, 4 = line, 2 + 6n = closed cubic path.
-export interface Scene { label: string; graph: boolean; shapes: number[][] }
+// After the color: 3 = circle, 4 = line, 5 = ellipse, 7 = stroked cubic ending in 1,
+// 2 + 6n = closed cubic path. Palette bands attenuate opacity to 48% and 22%.
+export interface Scene { label: string; route?: 'projects'|'themes'|'notes'|'tasks'|'idea'|'graph'|'today'; graph: boolean; shapes: number[][] }
 export const palettes = {
   midnight: ['#ffda9d','#eca6b9','#855e79','#49364f','#b8c5ed'],
   paper: ['#ee9d40','#a64762','#d39791','#f1d7bc','#515489'],
   forest: ['#ffe19a','#93deba','#427f78','#23534d','#b0c9fc'],
 };
 export type Edge = {source:string; target:string; kind:string};
-export function scene(items: Item[], config: WidgetSettings, today: string, edges: Edge[] = [], refused = new Set<string>()): Scene | undefined {
+export function scene(items: Item[], config: WidgetSettings, today: string, edges: Edge[] = [], refused = new Set<string>(), themes: {notes:string[]}[] = [], modern = true): Scene | undefined {
   const view = config.view;
   if (!view || view === 'tasks') return;
   const visible = items.filter(visibleOnWidget);
   if (view === 'graph') return constellation(visible, edges, refused);
-  const start = addDays(today,-13);
+  const start = addDays(today,view === 'heatmap' ? -89 : -13);
   const done = visible.filter(({type,path,fm}) => type === 'task' && /^tasks\/[^/.][^/]*\.md$/.test(path) &&
     !config.hidden.includes(slugOf(path)) && (fm.status === 'scheduled' || fm.status === 'done') &&
     isDate(fm.done) && datePart(fm.done) >= start && datePart(fm.done) <= today);
@@ -37,6 +39,43 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
   }
   const projects = visible.filter(i => i.type === 'project' && /^projects\/[^/.][^/]*\.md$/.test(i.path) && i.fm.status === 'active')
     .sort((a,b)=>a.path.localeCompare(b.path));
+  if (view !== 'zen') {
+    const tasks = visible.filter(t=>t.type==='task' && !config.hidden.includes(slugOf(t.path)));
+    const loads = projects.map(p => {
+      const slug = slugOf(p.path);
+      const recent = done.filter(t=>t.fm.project===slug).length;
+      return recent + (view === 'orbits' ? 3*tasks.filter(t=>t.fm.status==='today' && t.fm.project===slug).length : 0);
+    });
+    if (view === 'orbits') loads.sort((a,b)=>b-a);
+    const notes = new Set(visible.filter(isNote).map(t=>t.path));
+    const grouped = new Set<string>();
+    const sizes = themes.map(theme=>{
+      const paths = new Set((Array.isArray(theme?.notes) ? theme.notes : []).filter(path=>notes.has(path)));
+      paths.forEach(path=>grouped.add(path));
+      return paths.size;
+    }).filter(Boolean).sort((a,b)=>b-a);
+    const branches = [...sizes];
+    if (notes.size > grouped.size) branches.push(notes.size-grouped.size);
+    if (branches.length>8) branches.splice(7,Infinity,branches.slice(7).reduce((a,b)=>a+b,0));
+    const days = Array<number>(90).fill(0);
+    for (const t of done) days[89-daysBetween(datePart(String(t.fm.done)),today)]++;
+    const upcoming = Array<number>(14).fill(0);
+    for (const {fm} of tasks) {
+      if (fm.status==='done' || fm.status==='dropped') continue;
+      const dates = [fm.due,fm.scheduled,fm.status==='waiting' ? fm.follow_up : null];
+      for (const day of new Set(dates.filter(isDate).map(datePart))) {
+        const i = daysBetween(today,day);
+        if (i>=0 && i<14) upcoming[i]++;
+      }
+    }
+    const idea = view==='idea' && ideaFor([...tasks,...visible.filter(isNote)],today) ? 1+Math.floor(Date.parse(today)/86400000) : 0;
+    const routes = {garden:'projects',orbits:'projects',universe:'themes',tree:'notes',heatmap:'tasks',tide:'tasks',idea:'idea'} as const;
+    const suffix = view==='idea' && !idea ? '  ·  NO NOTES YET' :
+      view==='universe' && !sizes.length ? '  ·  NO THEMES YET' :
+      (view==='garden' || view==='orbits') && !loads.length ? '  ·  NO ACTIVE PROJECTS' : '';
+    return { label:views[view].toUpperCase()+suffix, graph:false, route:routes[view],
+      shapes:art(view,{projects:loads,themes:sizes,branches,days,upcoming,idea}) };
+  }
   const rise = (n:number) => n/(n+3);
   const n = Math.min(12,projects.length);
   const heights = Array.from({length:n},()=>0);
@@ -45,6 +84,7 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
   });
   const x = n > 2 ? Math.round(Math.round(n*.74)*360/n) : 266;
   const y = 73 - Math.round(57*rise(counts[6]));
+  if (modern) shapes.push([11,x,y,25],[10,x,y,19]);
   shapes.push([0,x,y,15]);
   const ridge = [2,0,81];
   let last = 81;
@@ -55,14 +95,41 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
     ridge.push(mid-step/2+bend,last,mid-bend,top,mid,top,mid+bend,top,mid+step/2-bend,end,mid+step/2,end);
     last = end;
   });
-  shapes.push([...ridge.map(Math.round),360,108,0,108,0,108],
-    [3,0,86,80,61,88,107,180,83,268,57,303,95,360,78,360,118,0,118,0,108],
-    [1,0,103,84,78,145,116,227,96,301,79,325,101,360,95,360,122,0,122,0,108]);
+  // Misty layers and individual hairline crests on v4. Keep v3 commands readable.
+  const layer = (fill:number, line:number, points:number[]) => {
+    shapes.push([fill,...points,360,122,0,122,0,108]);
+    if (modern) for (let i=2;i<points.length;i+=6) shapes.push([line,...points.slice(i-2,i+6),1]);
+  };
+  layer(modern ? 7 : 2,6,ridge.slice(1).map(Math.round));
+  layer(3,7,[0,86,80,61,88,107,180,83,268,57,303,95,360,78]);
+  layer(modern ? 12 : 1,6,[0,103,84,78,145,116,227,96,301,79,325,101,360,95]);
   return {label: counts[6] ? 'ZEN  ·  '+counts[6]+' DONE TODAY' : 'ZEN  ·  AT YOUR OWN PACE', graph:false, shapes};
 }
 
+const isNote = (i: Item) => i.type === 'note' && /^notes\/(?!.*\/\.)[^.].*\.md$/.test(i.path);
+
+// A dated suggestion from the user's agent takes priority. Otherwise rotate
+// among relevant notes without transmitting the note identity to the phone.
+export function ideaFor(items:Item[],today:string): Item | undefined {
+  const visible = items.filter(visibleOnWidget);
+  const tasks = visible.filter(t=>t.type==='task' && t.fm.status==='today');
+  const projects = new Set(tasks.map(t=>t.fm.project).filter(Boolean));
+  const tags = new Set(tasks.flatMap(t=>Array.isArray(t.fm.tags) ? t.fm.tags : []));
+  const older = addDays(today,-14);
+  const ranked = visible.filter(isNote).map(note=>{
+    const fm = note.fm;
+    const score = fm.resurface===today ? 100 :
+      (projects.has(fm.project) ? 4 : 0) +
+      (Array.isArray(fm.tags) && fm.tags.some(tag=>tags.has(tag)) ? 2 : 0) +
+      (isDate(fm.created) && datePart(fm.created)<=older ? 1 : 0);
+    return {note,score};
+  }).sort((a,b)=>b.score-a.score || a.note.path.localeCompare(b.note.path));
+  const best = ranked.filter(x=>x.score===ranked[0].score);
+  return best[Math.floor(Date.parse(today)/86400000)%best.length]?.note;
+}
+
 function constellation(items: Item[], edges: Edge[], refused:Set<string>): Scene {
-  const allowed = new Set(items.filter(i => i.type === 'note' && /^notes\/(?!.*\/\.)[^.].*\.md$/.test(i.path)).map(i=>i.path));
+  const allowed = new Set(items.filter(isNote).map(i=>i.path));
   const nodes = new Map<string,number>();
   const links: number[][] = [];
   const seen = new Set<string>();

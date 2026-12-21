@@ -1,9 +1,31 @@
 import { slugOf, todayTasks } from './tasks';
 import type { Item } from './types';
 
-export const views = {tasks:'Today', zen:'Zen horizon', graph:'Nodes graph', week:'Last 7 days'};
+export const views = {tasks:'Today', zen:'Zen horizon', graph:'Nodes graph', week:'Last 7 days',
+  garden:'Zen garden', universe:'Knowledge universe', heatmap:'Activity heatmap', orbits:'Project orbits',
+  tide:'Workload tide', idea:'Idea resurfacing', tree:'Knowledge growth'};
+export type View = keyof typeof views;
+export const explanations: Record<View,string> = {
+  tasks:'Your selected tasks for today.',
+  zen:'The sun rises with today’s completions. Hills follow active projects over 14 days.',
+  graph:'Up to 26 connected notes from the latest knowledge graph. Larger dots have more links.',
+  week:'Daily completions, oldest first. Today is highlighted.',
+  garden:'Each plant grows with an active project’s completions over the last 14 days.',
+  universe:'Each galaxy is a theme. Stars reflect the number of notes in it.',
+  heatmap:'90 days of completions, from top left to bottom right. Today is circled.',
+  orbits:'Active projects orbit closer when they have more tasks today or more recent completions.',
+  tide:'The next 14 days, starting today. Waves rise with scheduled tasks, deadlines and follow-ups.',
+  idea:'A daily note to revisit, favouring older notes related to today’s tasks. Open Today to read it.',
+  tree:'Branches represent themes and grow with their notes. Unclassified notes share a branch.',
+};
+export interface Rotation { minutes: number; views: View[] }
+export function activeView(settings: WidgetSettings, now: number): View {
+  const r = settings.rotation;
+  return r ? r.views[Math.floor(now / (60000*r.minutes)) % r.views.length] : settings.view ?? 'tasks';
+}
 export interface WidgetSettings {
-  view?: keyof typeof views;
+  view?: View;
+  rotation?: Rotation;
   theme: 'midnight' | 'paper' | 'forest';
   layout: 'compact' | 'comfortable';
   showHeader: boolean;
@@ -23,14 +45,20 @@ function validSlugs(value: unknown): value is string[] {
 
 export function parseWidgetSettings(input: unknown): WidgetSettings {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => key !== 'view' && !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
-  const { view, theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
+      Object.keys(input).some(key => key !== 'view' && key !== 'rotation' && !Object.hasOwn(defaultWidgetSettings, key))) throw new Error('Invalid widget settings');
+  const { view, rotation, theme, layout, showHeader, limit, pinned, hidden } = input as Partial<WidgetSettings>;
   if (view !== undefined && (typeof view !== 'string' || !Object.hasOwn(views,view))) throw new Error('Invalid view');
+  if (rotation !== undefined && (!rotation || typeof rotation !== 'object' ||
+      Object.keys(rotation).some(k => k !== 'minutes' && k !== 'views') ||
+      ![20,60,180,360,1440].includes(rotation.minutes) || !Array.isArray(rotation.views) ||
+      rotation.views.length < 2 || rotation.views.length > Object.keys(views).length ||
+      new Set(rotation.views).size !== rotation.views.length ||
+      rotation.views.some(v => typeof v !== 'string' || !Object.hasOwn(views,v)))) throw new Error('Invalid rotation');
   if ((theme !== 'midnight' && theme !== 'paper' && theme !== 'forest') ||
       (layout !== 'compact' && layout !== 'comfortable') || typeof showHeader !== 'boolean' ||
       (limit !== 1 && limit !== 2 && limit !== 3) || !validSlugs(pinned) || !validSlugs(hidden) ||
       pinned.some(slug => hidden.includes(slug))) throw new Error('Invalid widget settings');
-  return { ...(view ? {view} : {}), theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
+  return { ...(view ? {view} : {}), ...(rotation ? {rotation} : {}), theme, layout, showHeader, limit, pinned: [...pinned], hidden: [...hidden] };
 }
 
 export function visibleOnWidget({fm,error}: Item) {
