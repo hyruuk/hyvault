@@ -8,10 +8,10 @@ import { dayMonth, plural, sunRise } from '../lib/format';
 import { projectHills, ridge } from '../lib/progress';
 
 export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; today: string; done: Item[]; initial?:number }) {
-  const hills = useMemo(() => projectHills(items, today), [items, today]);
+  const hills = useMemo(() => projectHills(items), [items]);
   const [linked] = useState(() => initial<0 ? [] :
     scenePoints('zen',items,today,[],new Set(),[],defaultWidgetSettings).points[initial]?.links.filter(t=>t.type==='project').map(t=>t.path) ?? []);
-  const [selected, select] = useState(linked.length>1 ? 'group' : linked[0] ?? '');
+  const [selected, select] = useState(linked[0] ?? '');
   const [hover, setHover] = useState('');
   const [focus, setFocus] = useState('');
   const lit = hills.find((h) => h.project.path === (hover || focus || selected));
@@ -62,10 +62,10 @@ export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; tod
           </button>
         ) : 'At your own pace.'}
       </div>
-      {hills.map(({ project, x }) => (
+      {hills.map(({ project, x, tasks: open }) => (
         <button type="button" key={project.path} class="summit" aria-expanded={selected === project.path}
           style={{ left: `${x / 7.2}%`, width: `${100 / hills.length}%` }}
-          aria-label={titleOf(project)} title={titleOf(project)}
+          aria-label={titleOf(project)} title={titleOf(project)+" · "+open.length+" open"}
           onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(project.path); }}
           onPointerLeave={() => setHover('')}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setFocus(project.path); }}
@@ -74,17 +74,16 @@ export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; tod
       ))}
       {hills.length > 0 && (
         <button type="button" class="progress-key" aria-expanded={selected === 'all'} onClick={() => toggle('all')}>
-          Active projects · Last 14 days
+          Active projects · Open tasks
         </button>
       )}
-      {(selected === 'all' || selected === 'group') && (
+      {(selected === 'all') && (
         <div class="progress-detail">
-          {selected === 'group' && <button type="button" class="close-progress" onClick={()=>select('')}>Close</button>}
-          <p>Each hill rises as you check off tasks in that project. The sun follows today’s completions across the vault.</p>
+          <p>Taller hills mean more open tasks in that project. The sun follows today’s completions across the vault.</p>
           <div class="project-choices">
-            {hills.filter(h=>selected==='all' || linked.includes(h.project.path)).map(({ project, tasks }) => (
+            {hills.map(({ project, tasks }) => (
               <button type="button" key={project.path} onClick={() => select(project.path)}>
-                {titleOf(project)}{tasks.length > 0 && <span> · {tasks.length} done</span>}
+                {titleOf(project)}{tasks.length > 0 && <span> · {tasks.length} open</span>}
               </button>
             ))}
           </div>
@@ -94,10 +93,10 @@ export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; tod
         <div class="progress-detail" aria-live="polite">
           <button type="button" class="close-progress" onClick={() => select('')}>Close</button>
           {hill && <a href={fileHref(hill.project)}>{titleOf(hill.project)} ↗</a>}
-          {hill && tasks.length > 0 && <span> · {plural(tasks.length, 'task', 'tasks')} completed</span>}
-          {hill && !tasks.length && <p>Ready whenever you are.</p>}
+          {hill && tasks.length > 0 && <span> · {plural(tasks.length, 'task', 'tasks')} open</span>}
+          {hill && !tasks.length && <p>No open tasks.</p>}
           <ul>{tasks.map((t) => (
-            <li key={t.path}><a href={taskHref(t)}>{titleOf(t)}</a><small>{dayMonth(String(t.fm.done))}</small></li>
+            <li key={t.path}><a href={taskHref(t)}>{titleOf(t)}</a><small>{daily ? dayMonth(String(t.fm.done)) : String(t.fm.status ?? 'open')}</small></li>
           ))}</ul>
         </div>
       )}

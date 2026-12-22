@@ -134,6 +134,12 @@ public class Today extends AppWidgetProvider {
             panel.setImageViewBitmap(R.id.drawing,image);
             panel.setContentDescription(R.id.drawing,drawing.optString("label"));
             Bitmap glow = animate ? Drawing.light(drawing,accent) : null;
+            // Keep the entire static illustration when the launcher suspends animation.
+            float boat = animate ? Drawing.boat(drawing) : 0;
+            panel.setViewVisibility(R.id.waves_west,boat==108 ? View.VISIBLE : View.GONE);
+            panel.setViewVisibility(R.id.waves_east,boat==252 ? View.VISIBLE : View.GONE);
+            if (boat!=0) panel.setImageViewBitmap(boat==108 ? R.id.ring_west : R.id.ring_east,
+                    Drawing.wave(boat,accent));
             panel.setImageViewBitmap(R.id.glow,glow);
             panel.setViewVisibility(R.id.breathe,glow==null ? View.GONE : View.VISIBLE);
             HitGrid.bind(c,panel,drawing);

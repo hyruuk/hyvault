@@ -10,12 +10,30 @@
                 android:layout_height="wrap_content" android:adjustViewBounds="true"
                 android:layout_centerInParent="true" android:scaleType="fitCenter"/>
             <ViewFlipper android:id="@+id/breathe" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:flipInterval="8000" android:autoStart="true"
+                android:layout_height="wrap_content" android:flipInterval="5200" android:autoStart="true"
                 android:layout_alignTop="@id/drawing" android:layout_alignBottom="@id/drawing"
                 android:layout_alignLeft="@id/drawing" android:layout_alignRight="@id/drawing"
                 android:inAnimation="@anim/light_in" android:outAnimation="@anim/light_out">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"/>
                 <ImageView android:id="@+id/glow" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitCenter"/>
+            </ViewFlipper>
+            <ViewFlipper android:id="@+id/waves_west" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:flipInterval="4900" android:autoStart="true" android:visibility="gone"
+                android:layout_alignTop="@id/drawing" android:layout_alignBottom="@id/drawing"
+                android:layout_alignLeft="@id/drawing" android:layout_alignRight="@id/drawing"
+                android:inAnimation="@anim/west_in" android:outAnimation="@anim/west_out">
+                <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"/>
+                <ImageView android:id="@+id/ring_west" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitCenter"/>
+            </ViewFlipper>
+            <ViewFlipper android:id="@+id/waves_east" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:flipInterval="4900" android:autoStart="true" android:visibility="gone"
+                android:layout_alignTop="@id/drawing" android:layout_alignBottom="@id/drawing"
+                android:layout_alignLeft="@id/drawing" android:layout_alignRight="@id/drawing"
+                android:inAnimation="@anim/east_in" android:outAnimation="@anim/east_out">
+                <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"/>
+                <ImageView android:id="@+id/ring_east" android:layout_width="match_parent"
                     android:layout_height="match_parent" android:scaleType="fitCenter"/>
             </ViewFlipper>
             <include layout="@layout/hits" android:layout_width="wrap_content" android:layout_height="wrap_content"

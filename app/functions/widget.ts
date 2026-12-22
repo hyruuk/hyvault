@@ -47,7 +47,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
         !(path.startsWith('notes/') && path.endsWith('.md') && (wantsNotes || endpoints.has(path)))) continue;
     if (!swipe && view === 'idea' && !task && hasIdea) continue;
     const source = decoder.decode(bytes);
-    if (task && !source.includes('today') && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
+    if (task && !needs('zen') && !source.includes('today') && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
       if (!wantsProjects && !needs('week','heatmap')) continue;
       const done = source.match(/^done:\s*['"]?(\d{4}-\d{2}-\d{2})/m);
       if (!done || done[1] < start || done[1] > today) continue;
@@ -124,7 +124,7 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const now = Date.now();
     const today = nowIn(timeZone,new Date(now)).date;
     // v7 cycles locally without another vault download.
-    const slot = local ? '/7' : modern ? String(Math.floor(now / 1200000)) : '';
+    const slot = local ? '/7-hills' : modern ? String(Math.floor(now / 1200000)) : '';
     const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,

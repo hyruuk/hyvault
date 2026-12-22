@@ -59,22 +59,84 @@ final class Drawing {
         return bitmap;
     }
 
-    // This small overlay fades locally in the launcher. No service or polling
-    // is needed for animation, and the drawing stays readable without it.
+    // Pivot coordinates match the waterline in shared/art.ts. Skip unknown layouts.
+    static float boat(JSONObject drawing) {
+        if (!"idea".equals(drawing.optString("id"))) return 0;
+        JSONArray shapes=drawing.optJSONArray("shapes");
+        for (int i=0;i<shapes.length();i++) {
+            JSONArray shape=shapes.optJSONArray(i);
+            if (shape.length()==6 && shape.optInt(2)==71) {
+                int x=shape.optInt(1);
+                if (x==108 || x==252) return x;
+            }
+        }
+        return 0;
+    }
+
+    static Bitmap wave(float x,int tint) {
+        Bitmap layer=Bitmap.createBitmap(720,216,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(layer);
+        canvas.scale(2,2);
+        Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        ink.setColor(tint);
+        ink.setStyle(Paint.Style.STROKE);
+        ink.setStrokeWidth(1);
+        ink.setAlpha(110);
+        canvas.drawOval(x-56,62,x+56,80,ink);
+        return layer;
+    }
+
+    // Only the accent layer fades. Data and tap targets never move on the phone.
     static Bitmap light(JSONObject drawing, int tint) {
-        Bitmap layer = Bitmap.createBitmap(180,54,Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(layer);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int color = (tint & 0x00ffffff) | 0x50_000000;
-        int count = 0;
-        JSONArray shapes = drawing.optJSONArray("shapes");
-        for (int i=0; i<shapes.length() && count<8; i++) {
-            JSONArray shape = shapes.optJSONArray(i);
-            if (shape.length()!=4 || shape.optInt(0)>4 || shape.optDouble(3)<1.5) continue;
-            float x=(float)shape.optDouble(1)/2, y=(float)shape.optDouble(2)/2;
-            float radius=5+(float)shape.optDouble(3);
-            paint.setShader(new RadialGradient(x,y,radius,color,color & 0x00ffffff,Shader.TileMode.CLAMP));
-            canvas.drawCircle(x,y,radius,paint);
+        Bitmap layer=Bitmap.createBitmap(540,162,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(layer);
+        canvas.scale(1.5f,1.5f);
+        Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        ink.setColor(tint);
+        ink.setStyle(Paint.Style.STROKE);
+        ink.setStrokeCap(Paint.Cap.ROUND);
+        ink.setStrokeWidth(.85f);
+        String id=drawing.optString("id");
+        JSONArray shapes=drawing.optJSONArray("shapes");
+        int count=0;
+        for (int i=0;i<shapes.length();i++) {
+            JSONArray s=shapes.optJSONArray(i);
+            int n=s.length(), color=s.optInt(0);
+            float x=(float)s.optDouble(1),y=(float)s.optDouble(2),r=(float)s.optDouble(3);
+            ink.setAlpha(85);
+            if (id.equals("zen") && n==4 && color==0) {
+                for (int k=0;k<12;k++) {
+                    canvas.save();
+                    canvas.rotate(k*15,x,y);
+                    canvas.drawLine(x-21,y,x-28,y,ink);
+                    canvas.restore();
+                }
+            } else if (id.equals("orbits") && n==6 && s.optInt(5)==0) {
+                float ry=(float)s.optDouble(4);
+                canvas.drawArc(x-r,y-ry,x+r,y+ry,i*37,24,false,ink);
+            } else if (id.equals("idea") && n==5) {
+                canvas.drawLine(x,y,r,(float)s.optDouble(4),ink);
+            } else if (id.equals("heatmap") && n==6) {
+                canvas.drawCircle(x,y,r+2,ink);
+            } else if (id.equals("tide") && n==10 && color==6) {
+                Path line=new Path();
+                line.moveTo(x,y);
+                line.cubicTo(r,(float)s.optDouble(4),(float)s.optDouble(5),(float)s.optDouble(6),
+                        (float)s.optDouble(7),(float)s.optDouble(8));
+                canvas.drawPath(line,ink);
+            } else if ((id.equals("garden") || id.equals("tree")) && n==15 && i>5) {
+                Path leaf=new Path();
+                leaf.moveTo(x,y);
+                leaf.cubicTo(r,(float)s.optDouble(4),(float)s.optDouble(5),(float)s.optDouble(6),
+                        (float)s.optDouble(7),(float)s.optDouble(8));
+                ink.setAlpha(60);
+                canvas.drawPath(leaf,ink);
+            } else if (id.equals("universe") && n==4 && r==1 && i%4==0) {
+                canvas.drawLine(x-2,y,x+2,y,ink);
+                canvas.drawLine(x,y-2,x,y+2,ink);
+            } else if ((id.equals("graph") || id.equals("week")) && n==4 && (i%2==0 || color==0)) {
+                canvas.drawCircle(x,y,r+2,ink);
+            } else continue;
             count++;
         }
         return count==0 ? null : layer;

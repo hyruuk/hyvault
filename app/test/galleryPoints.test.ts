@@ -59,12 +59,12 @@ it('projects only bounded labels and coordinates without paths, bodies or hidden
 it('matches zen peaks and excludes hidden completions and confidential projects',()=>{
   const items = [project,recent,item('projects/hidden.md',{status:'active',confidential:true})];
   const zen=widgetPoints('zen',items,today,[],new Set(),[],{...defaultWidgetSettings,hidden:['done']});
-  expect(zen.points).toEqual([{x:180,y:72,label:'Garden · 0 done in 14 days'}]);
+  expect(zen.points).toEqual([{x:180,y:72,label:'Garden · 0 open'}]);
   const many=Array.from({length:15},(_,i)=>item('projects/p'+i+'.md',{status:'active'}));
   const peaks=widgetPoints('zen',many,today,[],new Set(),[],defaultWidgetSettings).points;
   expect(peaks).toHaveLength(12);
   expect(peaks.map(p=>p.x)).toEqual(Array.from({length:12},(_,i)=>15+i*30));
-  expect(peaks[0].label).toContain('p0 · p1');
+  expect(peaks[0].label).toBe('p0 · 0 open');
 });
 
 it('parses only valid gallery URLs and decimal indexes',()=>{

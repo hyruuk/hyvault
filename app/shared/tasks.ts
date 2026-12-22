@@ -309,3 +309,17 @@ export function upcoming(items: Item[], today: string, days = 7): AgendaEntry[] 
   }
   return out.sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')) || a.title.localeCompare(b.title));
 }
+
+
+// Match the Projects screen, including scheduled recurrences with a prior done date.
+export function openByProject(tasks: Item[]) {
+  const groups = new Map<string, Item[]>();
+  for (const task of tasks) {
+    const key = task.fm.project;
+    if (task.type !== 'task' || typeof key !== 'string' || needsReview(task) ||
+        ['done','dropped'].includes(statusOf(task))) continue;
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key)!.push(task);
+  }
+  return groups;
+}

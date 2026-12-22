@@ -1,6 +1,6 @@
 import { addDays, datePart, isDate } from './dates';
 import { readingGroups } from './reading';
-import { ideaFor, scene, type Edge } from './scene';
+import { ideaFor, phoneHills, scene, type Edge } from './scene';
 import { slugOf } from './tasks';
 import type { Item } from './types';
 import { visibleOnWidget, type View, type WidgetSettings } from './widget';
@@ -66,16 +66,11 @@ export function scenePoints(view: View, items: Item[], today: string, edges: Edg
           return {project, recent, active, score:recent.length+3*active.length};
         });
       if (view === 'zen') {
-        // The small landscape folds adjacent projects into at most twelve peaks.
-        const n = Math.min(12,projects.length);
         const ridge = shapes.find(s=>s.length>10);
         if (!ridge) break;
-        for (let i=0;i<n;i++) {
-          const bucket = projects.slice(Math.ceil(i*projects.length/n), Math.ceil((i+1)*projects.length/n));
-          const count = bucket.reduce((sum,p)=>sum+p.recent.length,0);
-          mark([0,ridge[i*12+7],ridge[i*12+8]],bucket.map(p=>fileTitle(p.project)).join(' · ')+' · '+count+' done in 14 days',
-            bucket.flatMap(p=>[p.project,...p.recent]));
-        }
+        phoneHills(projects.map(p=>p.project),visible,config).forEach(({project,tasks},i)=>{
+          mark([0,ridge[i*12+7],ridge[i*12+8]],fileTitle(project)+' · '+tasks.length+' open',[project,...tasks]);
+        });
         break;
       }
       if (!garden) projects.sort((a,b) => b.score-a.score);
@@ -112,7 +107,7 @@ export function widgetPoints(view:View,items:Item[],today:string,edges:Edge[],re
 
 // A point number only describes the same item on the same vault day and revision.
 export async function selectionRevision(head:string,day:string) {
-  const input = new TextEncoder().encode('gallery/'+head+'/'+day);
+  const input = new TextEncoder().encode('gallery/open-hills/'+head+'/'+day);
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',input));
   return [...bytes.slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }

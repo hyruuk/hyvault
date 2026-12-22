@@ -49,19 +49,30 @@ function Art({ view, items, today, initial }: { view: View; items: Item[]; today
     const matrix = svg.getScreenCTM();
     if (!matrix) return -1;
     const pos = new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    if (view==='orbits') {
+      const planets=svg.previousElementSibling?.querySelectorAll<SVGGElement>('.planet');
+      if (planets?.length) {
+        const distances=Array.from(planets,g=>{
+          const dot=g.querySelector('circle')!;
+          const pt=new DOMPoint(dot.cx.baseVal.value,dot.cy.baseVal.value).matrixTransform(g.getScreenCTM()!);
+          return Math.hypot(pt.x-event.clientX,pt.y-event.clientY);
+        });
+        return distances.indexOf(Math.min(...distances));
+      }
+    }
     const distances = points.map(p=>Math.hypot(pos.x-p.x,
       ['week','tide','garden','universe','idea'].includes(view) ? 0 : pos.y-p.y));
     return distances.indexOf(Math.min(...distances));
   };
   return <div class="gallery-art" data-view={view}>
     <div class="gallery-picture">
-      <Drawing drawing={drawing} theme="midnight" />
+      <Drawing drawing={drawing} theme="midnight" view={view} selected={hover>=0 ? hover : picked} />
       {points.length>0 && <svg viewBox="0 0 360 108" class="gallery-hit" aria-hidden="true"
         onPointerMove={e=>{ if(e.pointerType!=='touch') hint(nearest(e,e.currentTarget)); }}
         onPointerLeave={()=>hint(-1)}
         onClick={e=>{ const next=nearest(e,e.currentTarget); pick(next===picked ? -1 : next); }}>
         <rect width="360" height="108" fill="transparent"/>
-        {active && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} stroke="#ffd6ba" fill="#ffd6ba18" stroke-width=".85"/>}
+        {active && view!=='orbits' && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} stroke="#ffd6ba" fill="#ffd6ba18" stroke-width=".85"/>}
       </svg>}
     </div>
     <div class="gallery-caption">

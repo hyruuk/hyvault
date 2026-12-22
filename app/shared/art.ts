@@ -143,13 +143,13 @@ export function art(view: View, data: ArtData): number[][] {
         draw(10,x-14+i*2,y,x+14-i*2,y);
       }
       if (seed || data.idea) {
-        const x = sunX>180 ? 90+seed%38 : 232+seed%38;
+        const x = sunX>180 ? 108 : 252;
         // A folded paper boat, turning up again on a quiet lake.
         draw(1,x-27,61, x-9,65, x+9,65, x+27,61, x+13,74, x-13,74, x-27,61);
         draw(4,x-14,62, x-14,62, x,43, x,43, x,43, x,64, x,64);
         draw(7,x+2,46, x+2,46, x+16,62, x+16,62, x+16,62, x+2,64, x+2,64);
-        draw(11,x,76,39,4,0);
-        draw(14,x,77,57,9,0);
+        draw(11,x,71,39,4,0);
+        draw(14,x,71,57,8,0);
       }
       break;
     }

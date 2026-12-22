@@ -1,4 +1,4 @@
-import { needsReview, slugOf, statusOf, titleOf } from '../../shared/tasks';
+import { openByProject, slugOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { Disclosure, Empty, PageHeader } from '../components/ui';
 import { setProjectStatus } from '../lib/actions';
@@ -29,12 +29,7 @@ export function Projects() {
   const s = useStore();
   const items = s.snap!.items;
   const projects = byType(items, 'project').sort((a, b) => titleOf(a).localeCompare(titleOf(b), 'en'));
-  const openCount = new Map<string, number>();
-  for (const t of byType(items, 'task')) {
-    const st = statusOf(t);
-    if (needsReview(t) || st === 'done' || st === 'dropped' || typeof t.fm.project !== 'string') continue;
-    openCount.set(t.fm.project, (openCount.get(t.fm.project) ?? 0) + 1);
-  }
+  const openTasks = openByProject(byType(items, 'task'));
 
   if (!projects.length)
     return (
@@ -53,7 +48,7 @@ export function Projects() {
         const cards = (
           <ul class="cards project-cards">
             {list.map((p) => (
-              <ProjectCard key={p.path} p={p} open={openCount.get(slugOf(p.path)) ?? 0} />
+              <ProjectCard key={p.path} p={p} open={openTasks.get(slugOf(p.path))?.length ?? 0} />
             ))}
           </ul>
         );

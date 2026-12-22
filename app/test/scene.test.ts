@@ -113,3 +113,14 @@ it('counts scheduled tasks once per day and ignores dropped work',async()=>{
   expect(tide).toEqual(single);
   expect(tide).not.toEqual(await draw('tide',[]));
 });
+
+it('counts unscheduled open work in phone hills, excluding hidden or finished tasks',async()=>{
+  const files=[item('projects/shore.md','status: active'), item('tasks/a.md','status: open\nproject: shore')];
+  const hill=await draw('zen',files);
+  const more=await draw('zen',[...files,item('tasks/b.md','status: waiting\nproject: shore')]);
+  const filtered=await draw('zen',[...files,item('tasks/hide.md','status: open\nproject: shore'),
+    item('tasks/end.md','status: done\nproject: shore'),item('tasks/secret.md','status: today\nproject: shore\nprivate: true')]);
+  const y=(s:typeof hill)=>s.shapes.find(p=>p.length>10)![8];
+  expect(y(more)).toBeLessThan(y(hill));
+  expect(y(filtered)).toBe(y(hill));
+});

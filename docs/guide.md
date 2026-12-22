@@ -55,7 +55,7 @@ Use the arrows or menu under the picture. Hover for a hint and select a mark to 
 
 | View | What to look for |
 | --- | --- |
-| Zen horizon | Today's completions lift the sun. Active projects form hills based on the past 14 days. |
+| Zen horizon | Today's completions lift the sun. Each hill represents one active project. Select it to see the open tasks that determine its height. The phone shows up to twelve projects with the most open tasks. |
 | Zen garden | Up to twelve plants grow with their projects' recent completions. |
 | Project orbits | Up to eight active projects. Current tasks and recent completions bring a project closer. |
 | Last 7 days | One marker per day, with today highlighted on the right. |

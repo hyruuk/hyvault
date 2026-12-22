@@ -1,21 +1,15 @@
-import { addDays, datePart, isDate } from '../../shared/dates';
-import { slugOf } from '../../shared/tasks';
+import { openByProject, slugOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { byType } from './data';
 import { sunRise } from './format';
 
-/** One visible completion per task. Recurring tasks only store the latest date. */
-export function projectHills(items: Item[], today: string) {
-  const start = addDays(today, -13);
+export function projectHills(items: Item[]) {
+  const open = openByProject(byType(items,'task'));
   const projects = byType(items, 'project')
     .filter((p) => p.fm.status === 'active')
     .sort((a, b) => a.path.localeCompare(b.path));
-  const completed = byType(items, 'task').filter(({ fm }) =>
-    (fm.status === 'done' || fm.status === 'scheduled') &&
-    isDate(fm.done) && datePart(fm.done) >= start && datePart(fm.done) <= today,
-  ).sort((a, b) => String(b.fm.done).localeCompare(String(a.fm.done)));
   return projects.map((project, i) => {
-    const tasks = completed.filter((t) => t.fm.project === slugOf(project.path));
+    const tasks = open.get(slugOf(project.path)) ?? [];
     const x = (i + 0.5) * 720 / projects.length;
     const y = 94 - 48 * sunRise(tasks.length);
     return { project, tasks, x, y };

@@ -1,0 +1,45 @@
+/* Only the outer groups move. Inner SVG rotations and ink opacity stay intact. */
+.living-art .thread line:last-child { opacity:0; }
+.living-art .wake { opacity:.22; }
+.living-art .wake:last-child { transform:scale(.57); }
+@keyframes water-ring {
+  0% { transform:scale(.23,.12); opacity:0; }
+  16% { opacity:.39; }
+  77% { opacity:.12; }
+  100% { transform:scale(1.05,1); opacity:0; }
+}
+@keyframes paper-boat {
+  0%,100% { transform:rotate(-.8deg); }
+  50% { transform:rotate(.8deg); }
+}
+@keyframes breeze {
+  0%,100% { transform:rotate(-.7deg); }
+  38% { transform:rotate(1.2deg); }
+  70% { transform:rotate(.35deg); }
+}
+@keyframes current { to { transform:translateY(-1.6px); } }
+@keyframes starlight { to { opacity:.32; } }
+@keyframes ink-halo { to { transform:scale(1.13); opacity:.64; } }
+@keyframes orbit-dust { to { transform:rotate(3deg); } }
+@keyframes signal {
+  0% { stroke-dashoffset:16; opacity:0; }
+  25%,65% { opacity:.65; }
+  85%,100% { stroke-dashoffset:-100; opacity:0; }
+}
+@keyframes sun-rays { to { transform:rotate(30deg); } }
+@media (prefers-reduced-motion:no-preference) {
+  .gallery .sun::before {
+    content:""; position:absolute; inset:-25px; border-radius:50%;
+    background:repeating-conic-gradient(#ffdaa685 0deg 1.1deg, transparent 1.5deg 15deg);
+    mask-image:radial-gradient(circle,transparent 23px,black 25px,transparent 41px);
+    animation:sun-rays 32s linear infinite;
+  }
+  .living-art .wake { animation:water-ring 10s cubic-bezier(.27,.44,.55,.88) infinite; }
+  .living-art .boat { animation:paper-boat 8s ease-in-out infinite; }
+  .living-art .limb { animation:breeze 11s ease-in-out infinite; }
+  .living-art .swell { animation:current 5s ease-in-out infinite alternate; }
+  .living-art .reflection, .living-art .star { animation:starlight 4s ease-in-out infinite alternate; }
+  .living-art .aura, .living-art .dew, .living-art .today-ring { animation:ink-halo 5s ease-in-out infinite alternate; }
+  .living-art .galaxy { animation:orbit-dust 13s ease-in-out infinite alternate; }
+  .living-art .thread line:last-child { stroke-dasharray:15 120; animation:signal 12s linear infinite; animation-delay:inherit; }
+}

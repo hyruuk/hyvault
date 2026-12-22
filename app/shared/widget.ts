@@ -7,7 +7,7 @@ export const views = {tasks:'Today', zen:'Zen horizon', graph:'Nodes graph', wee
 export type View = keyof typeof views;
 export const explanations: Record<View,string> = {
   tasks:'Your selected tasks for today.',
-  zen:'The sun rises with today’s completions. Hills follow active projects over 14 days.',
+  zen:'The sun rises with today’s completions. Each hill shows open work for one active project. The phone shows up to twelve projects with the most open tasks.',
   graph:'Up to 26 connected notes from the latest knowledge graph. Larger dots have more links.',
   week:'Daily completions, oldest first. Today is highlighted.',
   garden:'Each plant grows with an active project’s completions over the last 14 days.',

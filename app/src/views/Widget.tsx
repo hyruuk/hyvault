@@ -91,7 +91,7 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
               <path d="M20 11a8 8 0 1 0-2 7M20 5v6h-6"/>
             </svg>
           </div>
-          {drawing && <Drawing drawing={drawing} theme={draft.theme}/>}
+          {drawing && <Drawing drawing={drawing} theme={draft.theme} view={current}/>}
           {titles.map((title,i)=><p key={i}>{title}</p>)}
         </div>
       </div>

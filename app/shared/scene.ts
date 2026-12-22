@@ -2,7 +2,7 @@ import { readingGroups } from './reading';
 import { art } from './art';
 import { addDays, daysBetween, datePart, isDate } from './dates';
 import { pairKey } from './refused';
-import { slugOf } from './tasks';
+import { openByProject, slugOf } from './tasks';
 import type { Item } from './types';
 import { visibleOnWidget, views, type WidgetSettings } from './widget';
 
@@ -75,11 +75,9 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
       shapes:art(view,{projects:loads,themes:sizes,branches,days,upcoming,idea}) };
   }
   const rise = (n:number) => n/(n+3);
-  const n = Math.min(12,projects.length);
-  const heights = Array.from({length:n},()=>0);
-  projects.forEach((p,i) => {
-    heights[Math.floor(i*n/projects.length)] += done.filter(t => t.fm.project === slugOf(p.path)).length;
-  });
+  const peaks = phoneHills(projects,visible,config);
+  const n = peaks.length;
+  const heights = peaks.map(p=>p.tasks.length);
   const x = n > 2 ? Math.round(Math.round(n*.74)*360/n) : 266;
   const y = 73 - Math.round(57*rise(counts[6]));
   if (modern) shapes.push([11,x,y,25],[10,x,y,19]);
@@ -165,4 +163,14 @@ function constellation(items: Item[], edges: Edge[], refused:Set<string>, graphP
     shapes.push([degree>2 ? 0 : degree===2 ? 1 : 4,...p,Math.min(8,3+degree)]);
   });
   return {label:nodes.size ? 'GRAPH  ·  '+nodes.size+' NODES' : 'GRAPH  ·  NO LINKS YET',graph:true,shapes};
+}
+
+
+// The wire format fits twelve full cubic peaks. Never combine unrelated projects.
+export function phoneHills(projects: Item[], visible: Item[], config: WidgetSettings) {
+  const open=openByProject(visible.filter(t=>/^tasks\/[^/.][^/]*\.md$/.test(t.path) &&
+    !config.hidden.includes(slugOf(t.path))));
+  return projects.map(project=>({project,tasks:open.get(slugOf(project.path)) ?? []}))
+    .sort((a,b)=>b.tasks.length-a.tasks.length).slice(0,12)
+    .sort((a,b)=>a.project.path.localeCompare(b.project.path));
 }
