@@ -121,19 +121,28 @@ public class Today extends AppWidgetProvider {
         }
         Gallery.controls(c,card,gallery.length(),accent);
         JSONObject drawing = gallery.optJSONObject(p.getInt("position",0));
-        Bitmap image = Drawing.render(drawing,paper,forest,600);
+        boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
+                && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+        boolean wind = animate && drawing!=null && Drawing.hasPlants(drawing);
+        Bitmap image = Drawing.render(drawing,paper,forest,600,wind ? 1 : 0);
         card.setViewVisibility(R.id.scene,image==null ? View.GONE : View.VISIBLE);
         if (image!=null) {
             RemoteViews panel = card;
-            boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
-                && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+
             image.setDensity(72);
             panel.setTextColor(R.id.label,accent);
             panel.setViewVisibility(R.id.label,heading || drawing.optJSONArray("shapes").length()==0 ? View.VISIBLE : View.GONE);
             panel.setTextViewText(R.id.label,drawing.optString("label"));
             panel.setImageViewBitmap(R.id.drawing,image);
             panel.setContentDescription(R.id.drawing,drawing.optString("label"));
-            Bitmap glow = animate ? Drawing.light(drawing,accent) : null;
+            Bitmap plants = wind ? Drawing.render(drawing,paper,forest,600,2) : null;
+            panel.setViewVisibility(R.id.wind,plants==null ? View.GONE : View.VISIBLE);
+            if (plants!=null) {
+                plants.setDensity(72);
+                panel.setImageViewBitmap(R.id.plants_a,plants);
+                panel.setImageViewBitmap(R.id.plants_b,plants);
+            }
+            Bitmap glow = animate && !wind ? Drawing.light(drawing,accent) : null;
             // Keep the entire static illustration when the launcher suspends animation.
             float boat = animate ? Drawing.boat(drawing) : 0;
             panel.setViewVisibility(R.id.waves_west,boat==108 ? View.VISIBLE : View.GONE);
@@ -165,14 +174,21 @@ public class Today extends AppWidgetProvider {
             nm.cancel(1);
             return;
         }
+        ensureChannel(nm);
+        // Use both collapsed text lines. Never include a title without opt-in.
+        String first = reveal ? rows.get(0) : "hyvault  ·  Today";
+        String text = reveal && rows.size()>1 ? TaskLines.format(rows.subList(1,rows.size()),true,false)
+                : reveal ? "Today" : TaskLines.format(rows,false,false);
+        nm.notify(1, new Notification.Builder(c, "today").setSmallIcon(R.drawable.sun)
+            .setContentTitle(first).setContentText(text)
+            .setStyle(new Notification.BigTextStyle().setBigContentTitle("hyvault  ·  Today").bigText(TaskLines.format(rows,reveal,true)))
+            .setVisibility(reveal ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_PRIVATE)
+            .setShowWhen(false).setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open).build());
+    }
+
+    static void ensureChannel(NotificationManager nm) {
         NotificationChannel channel = new NotificationChannel("today", "Today", NotificationManager.IMPORTANCE_LOW);
         channel.setShowBadge(false);
         nm.createNotificationChannel(channel);
-        String text = TaskLines.format(rows,reveal,false);
-        nm.notify(1, new Notification.Builder(c, "today").setSmallIcon(R.drawable.sun)
-            .setContentTitle("hyvault  ·  Today").setContentText(text)
-            .setStyle(new Notification.BigTextStyle().bigText(TaskLines.format(rows,reveal,true)))
-            .setVisibility(reveal ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_PRIVATE)
-            .setShowWhen(false).setOnlyAlertOnce(true).setOngoing(true).setContentIntent(open).build());
     }
 }

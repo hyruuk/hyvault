@@ -1,6 +1,8 @@
 package org.hyvault.today;
 
 import android.app.Activity;
+import android.app.NotificationManager;
+import android.provider.Settings;
 import android.app.job.JobScheduler;
 import android.content.SharedPreferences;
 import android.content.Intent;
@@ -37,6 +39,29 @@ public class Setup extends Activity {
         return b;
     }
     void message(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
+    private void notificationSettings(boolean channel) {
+        NotificationManager nm=getSystemService(NotificationManager.class);
+        Intent intent=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName());
+        if (channel && nm.areNotificationsEnabled()) {
+            Today.ensureChannel(nm);
+            intent.setAction(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID,"today");
+        }
+        try { startActivity(intent); }
+        catch (android.content.ActivityNotFoundException missing) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:"+getPackageName())));
+        }
+    }
+
+    private void lockHelp() {
+        new android.app.AlertDialog.Builder(this).setTitle("Tasks before unlocking")
+            .setMessage("Allow Today notifications and show their contents on the lock screen. On Motorola, select List under Customize lock screen. Android controls expansion. Swipe down on the notification to see all tasks. Anyone holding your phone can read visible titles.")
+            .setPositiveButton("Notification settings",(d,w)->notificationSettings(true))
+            .setNegativeButton("Later",null).show();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -64,6 +89,11 @@ public class Setup extends Activity {
         EditText secret = field("Widget client secret",true);
         CheckBox lock = option("Show a daily notification", p.getBoolean("lock",false));
         CheckBox reveal = option("Show titles to anyone on the lock screen", p.getBoolean("reveal",false));
+        button("Lock screen notification settings",v->{
+            if (checkSelfPermission(POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{POST_NOTIFICATIONS},2);
+            else lockHelp();
+        });
         CheckBox updates = option("Notify me when a new APK is available", p.getBoolean("updates",true));
         CheckBox live = option("Live sync until stopped or restarted (uses more battery and data)",Live.running);
         button("Save and refresh", v -> {
@@ -80,6 +110,8 @@ public class Setup extends Activity {
                 try { sealed = Refresh.seal(h,client,key); }
                 catch (Exception e) { message("Could not save credentials securely."); return; }
             }
+            boolean guide=lock.isChecked() && (!p.getBoolean("lock",false) ||
+                    reveal.isChecked() && !p.getBoolean("reveal",false));
             stopService(new Intent(this,Live.class));
             p.edit().putBoolean("updates",updates.isChecked()).putString("host",h).putString("sealed",sealed).putBoolean("lock",lock.isChecked())
                 .putBoolean("reveal",reveal.isChecked()).apply();
@@ -90,7 +122,9 @@ public class Setup extends Activity {
             if (!updates.isChecked()) getSystemService(android.app.NotificationManager.class).cancel(3);
             if (live.isChecked()) startForegroundService(new Intent(this,Live.class));
             if ((lock.isChecked() || updates.isChecked() || live.isChecked()) && checkSelfPermission(POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
-                requestPermissions(new String[]{POST_NOTIFICATIONS},1);
+                requestPermissions(new String[]{POST_NOTIFICATIONS},lock.isChecked() ? 2 : 1);
+            else if (guide || (lock.isChecked() && !getSystemService(NotificationManager.class).areNotificationsEnabled()))
+                lockHelp();
             message("Refresh requested. Add hyvault Today from your home screen widgets.");
         });
         button("Disconnect this device", v -> {
@@ -105,6 +139,9 @@ public class Setup extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
-        if (code==1 && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED) Refresh.schedule(this,false);
+        if (results.length==0) return;
+        if (results[0]==PackageManager.PERMISSION_GRANTED && Today.prefs(this).contains("sealed"))
+            Refresh.schedule(this,false);
+        if (code==2) lockHelp();
     }
 }

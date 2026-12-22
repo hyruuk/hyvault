@@ -73,3 +73,10 @@ it('parses only valid gallery URLs and decimal indexes',()=>{
   for(const url of ['#/today/zen?point=1&point=2','#/today/tree?point=-1','#/today/tree?point=1e2',
     '#/today/unknown?point=1','#/today/tasks?point=0','#/today/zen?point=']) expect(linkedPoint(url).point).toBe(-1);
 });
+
+it('keeps the selected day’s links separate from its comparison count',()=>{
+  const earlier=item('tasks/last.md',{status:'done',done:'2026-03-28'});
+  const week=galleryPoints('week',[earlier,recent],today,knowledge);
+  expect(week.points[6].label).toContain('1 done · 1 a week earlier');
+  expect(week.points[6].links).toEqual([recent]);
+});

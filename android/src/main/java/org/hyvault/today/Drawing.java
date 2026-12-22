@@ -6,6 +6,16 @@ import org.json.*;
 final class Drawing {
     // Match shared/scene.ts. Unknown primitives fall back to the task list.
     static Bitmap render(JSONObject drawing, boolean paper, boolean forest, int width) {
+        return render(drawing,paper,forest,width,0);
+    }
+
+    static boolean hasPlants(JSONObject drawing) {
+        JSONArray shapes=drawing.optJSONArray("shapes");
+        return shapes!=null && shapes.length()>6 && "garden".equals(drawing.optString("id"));
+    }
+
+    // Garden commands 0..5 are sky and soil. Keep shadows fixed at the roots.
+    static Bitmap render(JSONObject drawing, boolean paper, boolean forest, int width, int layer) {
         if (drawing == null) return null;
         JSONArray shapes = drawing.optJSONArray("shapes");
         if (shapes == null || shapes.length() > 200) return null;
@@ -21,6 +31,8 @@ final class Drawing {
         try {
             for (int i=0; i<shapes.length(); i++) {
                 JSONArray shape = shapes.getJSONArray(i);
+                boolean plant=i>=6 && shape.length()!=6;
+                if ((layer==1 && plant) || (layer==2 && !plant)) continue;
                 int color = shape.getInt(0);
                 if (color<0 || color>=15) return null;
                 paint.setColor(colors[color%5]);
@@ -81,8 +93,8 @@ final class Drawing {
         ink.setColor(tint);
         ink.setStyle(Paint.Style.STROKE);
         ink.setStrokeWidth(1);
-        ink.setAlpha(110);
-        canvas.drawOval(x-56,62,x+56,80,ink);
+        ink.setAlpha(195);
+        canvas.drawOval(x-56,78,x+56,96,ink);
         return layer;
     }
 
@@ -95,7 +107,7 @@ final class Drawing {
         ink.setColor(tint);
         ink.setStyle(Paint.Style.STROKE);
         ink.setStrokeCap(Paint.Cap.ROUND);
-        ink.setStrokeWidth(.85f);
+        ink.setStrokeWidth(1.25f);
         String id=drawing.optString("id");
         JSONArray shapes=drawing.optJSONArray("shapes");
         int count=0;
@@ -103,17 +115,17 @@ final class Drawing {
             JSONArray s=shapes.optJSONArray(i);
             int n=s.length(), color=s.optInt(0);
             float x=(float)s.optDouble(1),y=(float)s.optDouble(2),r=(float)s.optDouble(3);
-            ink.setAlpha(85);
+            ink.setAlpha(174);
             if (id.equals("zen") && n==4 && color==0) {
                 for (int k=0;k<12;k++) {
                     canvas.save();
                     canvas.rotate(k*15,x,y);
-                    canvas.drawLine(x-21,y,x-28,y,ink);
+                    canvas.drawLine(x-19,y,x-31,y,ink);
                     canvas.restore();
                 }
             } else if (id.equals("orbits") && n==6 && s.optInt(5)==0) {
                 float ry=(float)s.optDouble(4);
-                canvas.drawArc(x-r,y-ry,x+r,y+ry,i*37,24,false,ink);
+                canvas.drawArc(x-r,y-ry,x+r,y+ry,i*37,38,false,ink);
             } else if (id.equals("idea") && n==5) {
                 canvas.drawLine(x,y,r,(float)s.optDouble(4),ink);
             } else if (id.equals("heatmap") && n==6) {
@@ -129,12 +141,12 @@ final class Drawing {
                 leaf.moveTo(x,y);
                 leaf.cubicTo(r,(float)s.optDouble(4),(float)s.optDouble(5),(float)s.optDouble(6),
                         (float)s.optDouble(7),(float)s.optDouble(8));
-                ink.setAlpha(60);
+                ink.setAlpha(140);
                 canvas.drawPath(leaf,ink);
             } else if (id.equals("universe") && n==4 && r==1 && i%4==0) {
                 canvas.drawLine(x-2,y,x+2,y,ink);
                 canvas.drawLine(x,y-2,x,y+2,ink);
-            } else if ((id.equals("graph") || id.equals("week")) && n==4 && (i%2==0 || color==0)) {
+            } else if ((id.equals("graph") || id.equals("week")) && n==4 && (id.equals("week") || i%2==0 || color==0)) {
                 canvas.drawCircle(x,y,r+2,ink);
             } else continue;
             count++;

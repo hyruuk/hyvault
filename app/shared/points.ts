@@ -88,7 +88,8 @@ export function scenePoints(view: View, items: Item[], today: string, edges: Edg
         const links = tide ? tasks.filter(({fm}) => fm.status !== 'done' && fm.status !== 'dropped' &&
           [fm.scheduled,fm.due,fm.status==='waiting' && fm.follow_up].some(d=>isDate(d) && datePart(d)===date))
           : done.filter(t=>datePart(String(t.fm.done))===date);
-        mark(shape,date+' · '+links.length+(tide ? ' planned' : ' done'),links);
+        const compare = view==='week' ? ' · '+done.filter(t=>datePart(String(t.fm.done))===addDays(date,-7)).length+' a week earlier' : '';
+        mark(shape,date+' · '+links.length+(tide ? ' planned' : ' done')+compare,links);
       });
       break;
     }

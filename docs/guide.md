@@ -56,9 +56,9 @@ Use the arrows or menu under the picture. Hover for a hint and select a mark to 
 | View | What to look for |
 | --- | --- |
 | Zen horizon | Today's completions lift the sun. Each hill represents one active project. Select it to see the open tasks that determine its height. The phone shows up to twelve projects with the most open tasks. |
-| Zen garden | Up to twelve plants grow with their projects' recent completions. |
+| Zen garden | Each plant stands for an active project. Its first completion in the past fortnight opens the bud. More completions grow a taller flower. |
 | Project orbits | Up to eight active projects. Current tasks and recent completions bring a project closer. |
-| Last 7 days | One marker per day, with today highlighted on the right. |
+| Week comparison | Seven days of completions in pink, with the preceding seven in a lighter line. Select a day to compare its count and review its tasks. |
 | Activity heatmap | Ninety days of completions, oldest at top left. The ring marks today. |
 | Workload tide | Fourteen days starting today. Multiple dates for the same task on one day count once. |
 | Knowledge growth | Each branch represents a source type in the reading log. Select a tip for its notes. |

@@ -17,7 +17,12 @@
   38% { transform:rotate(1.2deg); }
   70% { transform:rotate(.35deg); }
 }
-@keyframes current { to { transform:translateY(-1.6px); } }
+@keyframes garden-wind {
+  0%,100% { transform:skewX(-2deg); }
+  46% { transform:skewX(3.2deg); }
+  72% { transform:skewX(1.7deg); }
+}
+@keyframes unfold { to { transform:scale(.88,.94) rotate(-5deg); } }
 @keyframes starlight { to { opacity:.32; } }
 @keyframes ink-halo { to { transform:scale(1.13); opacity:.64; } }
 @keyframes orbit-dust { to { transform:rotate(3deg); } }
@@ -37,7 +42,8 @@
   .living-art .wake { animation:water-ring 10s cubic-bezier(.27,.44,.55,.88) infinite; }
   .living-art .boat { animation:paper-boat 8s ease-in-out infinite; }
   .living-art .limb { animation:breeze 11s ease-in-out infinite; }
-  .living-art .swell { animation:current 5s ease-in-out infinite alternate; }
+  .living-art .plant { animation:garden-wind 9s ease-in-out infinite; }
+  .living-art .petals { animation:unfold 4.5s ease-in-out infinite alternate; }
   .living-art .reflection, .living-art .star { animation:starlight 4s ease-in-out infinite alternate; }
   .living-art .aura, .living-art .dew, .living-art .today-ring { animation:ink-halo 5s ease-in-out infinite alternate; }
   .living-art .galaxy { animation:orbit-dust 13s ease-in-out infinite alternate; }

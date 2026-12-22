@@ -124,3 +124,29 @@ it('counts unscheduled open work in phone hills, excluding hidden or finished ta
   expect(y(more)).toBeLessThan(y(hill));
   expect(y(filtered)).toBe(y(hill));
 });
+
+it('keeps the largest animated wake entirely below the waterline on both sides',()=>{
+  for (const idea of [42,150]) {
+    const s=art('idea',{projects:[],themes:[],days:[],upcoming:[],branches:[],idea});
+    const hull=s.find(row=>row.length===15)!;
+    const bottom=(hull[2]+3*hull[10]+3*hull[12]+hull[14])/8;
+    expect(bottom).toBe(86.75);
+    for(const [,x,y] of s.filter(row=>row.length===6)) {
+      expect(x).toBe(hull[1]+27);
+      expect(Math.abs(y-bottom)).toBeLessThan(.5);
+      expect(y-9*1.22).toBeGreaterThan(73);
+    }
+  }
+});
+
+it('compares adjacent weeks on a shared scale without exposing hidden tasks',async()=>{
+  const week=await draw('week',[
+    item('tasks/a.md','status: done\ndone: 2026-04-04'),
+    item('tasks/b.md','status: done\ndone: 2026-03-28'),
+    item('tasks/c.md','status: done\ndone: 2026-03-28'),
+    item('tasks/hide.md','status: done\ndone: 2026-03-28'),
+    item('tasks/old.md','status: done\ndone: 2026-03-21')]);
+  expect(week.label).toContain('1 DONE  ·  2 PREVIOUS');
+  expect(week.shapes.at(-2)![2]).toBeLessThan(week.shapes.at(-1)![2]);
+  expect(week.shapes.filter(row=>row.length===4)).toHaveLength(7);
+});

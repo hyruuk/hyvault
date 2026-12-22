@@ -1,6 +1,6 @@
 <set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false">
-    <scale android:duration="4900" android:interpolator="@android:anim/linear_interpolator"
-        android:pivotX="30%" android:pivotY="65.74%" android:fromXScale="0.72" android:toXScale="1.22"
+    <scale android:duration="3600" android:interpolator="@android:anim/linear_interpolator"
+        android:pivotX="30%" android:pivotY="80.56%" android:fromXScale="0.72" android:toXScale="1.22"
         android:fromYScale="0.72" android:toYScale="1.22"/>
-    <alpha android:duration="4900" android:fromAlpha="1" android:toAlpha="0"/>
+    <alpha android:duration="3600" android:fromAlpha="1" android:toAlpha="0"/>
 </set>

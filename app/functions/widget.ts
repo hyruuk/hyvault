@@ -124,7 +124,7 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const now = Date.now();
     const today = nowIn(timeZone,new Date(now)).date;
     // v7 cycles locally without another vault download.
-    const slot = local ? '/7-hills' : modern ? String(Math.floor(now / 1200000)) : '';
+    const slot = local ? '/7-garden' : modern ? String(Math.floor(now / 1200000)) : '';
     const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,

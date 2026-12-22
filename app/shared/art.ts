@@ -44,18 +44,35 @@ export function art(view: View, data: ArtData): number[][] {
       const plants = data.projects.slice(0,12);
       plants.forEach((value,i) => {
         const x = 180 + (i-(plants.length-1)/2) * Math.min(62,320/plants.length);
-        const tilt = Math.sin(i*17+2)*6;
+        const tilt = Math.sin(i*17+2)*4;
         const height = 14 + rise(value)*52;
         const tip = 89-height;
         const c = i%3 === 1 ? 4 : 1;
         draw(c, x,89, x-tilt,77, x+tilt,tip+10, x+tilt,tip, 1);
-        for (let j=0; j<2+Math.min(value,4); j++) {
-          const t = (j+1)/(3+Math.min(value,4));
-          const width = (j%2 ? 1 : -1)*(14-t*6);
-          leaf(j%2 ? c : c+5, x+tilt*t, 89-height*t, width, -Math.min(11,height*.42));
+        // Attach each leaf to the actual cubic stem.
+        const leaves=2+Math.min(value,2);
+        for (let j=0; j<leaves; j++) {
+          const t = (j+1)/(leaves+1.6), u=1-t;
+          const sx=x+tilt*(-3*u*u*t+3*u*t*t+t*t*t);
+          const sy=89*u*u*u+3*77*u*u*t+3*(tip+10)*u*t*t+tip*t*t*t;
+          leaf(j%2 ? c : c+5, sx,sy,(j%2 ? 1 : -1)*(13-t*5),-Math.min(10,height*.32));
         }
-        if (value) glow(x+tilt,tip,2+rise(value)*2);
-        else draw(6,x+tilt,tip,2);
+        const cx=x+tilt;
+        if (value) {
+          // A flower opens after the first completion. The petals share a centre.
+          for (let k=0;k<5;k++) {
+            const a=k*tau/5-Math.PI/2, r=6+4*rise(value);
+            const dx=r*Math.cos(a), dy=r*Math.sin(a);
+            draw(k%2 ? c : c+5, cx,tip,
+              cx+dx*.6-dy*.54,tip+dy*.6+dx*.54, cx+dx-dy*.28,tip+dy+dx*.28, cx+dx,tip+dy,
+              cx+dx+dy*.28,tip+dy-dx*.28, cx+dx*.6+dy*.54,tip+dy*.6-dx*.54, cx,tip);
+          }
+          draw(10,cx,tip,4);
+          draw(0,cx,tip,2);
+        } else {
+          leaf(6,cx,tip,3,-6);
+          leaf(1,cx,tip,-2,-5);
+        }
         draw(12,x,93,13,2,0);
       });
       break;
@@ -145,11 +162,12 @@ export function art(view: View, data: ArtData): number[][] {
       if (seed || data.idea) {
         const x = sunX>180 ? 108 : 252;
         // A folded paper boat, turning up again on a quiet lake.
-        draw(1,x-27,61, x-9,65, x+9,65, x+27,61, x+13,74, x-13,74, x-27,61);
-        draw(4,x-14,62, x-14,62, x,43, x,43, x,43, x,64, x,64);
-        draw(7,x+2,46, x+2,46, x+16,62, x+16,62, x+16,62, x+2,64, x+2,64);
-        draw(11,x,71,39,4,0);
-        draw(14,x,71,57,8,0);
+        // Hull bottom is at y=86.75. Even the widest wake stays below the horizon.
+        draw(1,x-27,77, x-9,81, x+9,81, x+27,77, x+13,90, x-13,90, x-27,77);
+        draw(4,x-14,78, x-14,78, x,59, x,59, x,59, x,80, x,80);
+        draw(7,x+2,62, x+2,62, x+16,78, x+16,78, x+16,78, x+2,80, x+2,80);
+        draw(11,x,87,39,4,0);
+        draw(14,x,87,57,8,0);
       }
       break;
     }

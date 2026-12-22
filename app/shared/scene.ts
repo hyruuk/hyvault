@@ -30,13 +30,32 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
     return done.filter(t => String(t.fm.done).startsWith(day)).length;
   });
   const shapes: number[][] = [];
-  if (view === 'week') {
-    const peak = Math.max(1,...counts);
-    counts.forEach((n,i) => {
-      const x = 30 + 50*i, y = 93 - Math.round(75*n/peak);
-      shapes.push([3,x,14,x,93],[i === 6 ? 0 : 1,x,y,x,93],[n ? (i === 6 ? 0 : 1) : 2,x,y,n ? 6 : 3]);
+  if (view === 'week' && !modern) {
+    // Pre-v4 renderers only support lines, circles and the original palette.
+    const peak=Math.max(1,...counts);
+    counts.forEach((n,i)=>{
+      const x=30+50*i, y=93-Math.round(75*n/peak);
+      shapes.push([3,x,14,x,93],[i===6 ? 0 : 1,x,y,x,93],[n ? (i===6 ? 0 : 1) : 2,x,y,n ? 6 : 3]);
     });
-    return { label: '7 DAYS  ·  '+counts.reduce((a,b)=>a+b)+' DONE  ·  '+counts[6]+' TODAY', graph:false, shapes };
+    return {label:'7 DAYS  ·  '+counts.reduce((a,b)=>a+b)+' DONE',graph:false,shapes};
+  }
+  if (view === 'week') {
+    const previous=counts.map((_,i)=>done.filter(t=>datePart(String(t.fm.done))===addDays(today,i-13)).length);
+    const peak=Math.max(1,...counts,...previous);
+    const y=(n:number)=>88-Math.round(67*n/peak);
+    const total=(week:number[])=>week.reduce((a,b)=>a+b,0);
+    // Keep both periods on the same scale. Only the current week owns tap targets.
+    for (const series of [previous,counts]) {
+      for (let i=0;i<6;i++) {
+        const x=30+i*50, a=y(series[i]), b=y(series[i+1]);
+        shapes.push([series===counts ? 1 : 9,x,a,x+23,a,x+27,b,x+50,b,1]);
+      }
+    }
+    counts.forEach((n,i)=>{
+      const x=30+i*50;
+      shapes.push([9,x,y(previous[i]),2.5,2.5,0],[i===6 ? 0 : 1,x,y(n),i===6 ? 4 : 2.5]);
+    });
+    return { label:'7 DAYS  ·  '+total(counts)+' DONE  ·  '+total(previous)+' PREVIOUS', graph:false, shapes };
   }
   const projects = visible.filter(i => i.type === 'project' && /^projects\/[^/.][^/]*\.md$/.test(i.path) && i.fm.status === 'active')
     .sort((a,b)=>a.path.localeCompare(b.path));
