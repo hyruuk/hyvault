@@ -63,8 +63,14 @@ jobs:
             bash android/build-local.sh < <(yes)
             mv android/build/outputs/apk/debug/org.hyvault.today.apk hyvault-$version.apk
           done
+          # The same app signed by someone else must be refused.
+          cache=~/.cache/vault-today
+          export JAVA_HOME=$cache/jdk17 PATH="$cache/jdk17/bin:$PATH"
+          keytool -genkeypair -alias other -keyalg RSA -dname CN=other -storetype PKCS12 -keystore other.p12 -storepass only-a-test
+          $cache/sdk/build-tools/34.0.0/apksigner sign --ks other.p12 --ks-pass pass:only-a-test --out stranger.apk hyvault-0.99.0.apk
         env:
           HYVAULT_TEST_GITHUB: http://10.0.2.2:18080
+          HYVAULT_RELEASES: sam/hyvault
       - name: Let the emulator use the processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

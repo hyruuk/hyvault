@@ -55,7 +55,7 @@ public class Vault extends Activity {
     private void load(String page) {
         SharedPreferences p = Today.prefs(this);
         String host = p.getString("host",""), sealed = p.getString("sealed","");
-        if (!Home.alone(host) || sealed.isEmpty()) {
+        if (sealed.isEmpty()) {
             startActivity(new Intent(this,Setup.class));
             finish();
             return;

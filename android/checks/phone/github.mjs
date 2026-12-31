@@ -4,7 +4,7 @@
 //   GET  /test/commits                     newest first, with the text of the files they changed
 //   POST /test/commit {message, files}     a change made somewhere else: {path: text, or null to remove it}
 //   POST /test/state {offline, status}     no answer at all, or this status to everything
-//   POST /test/state {release}             a newer app, a file on this computer, in a release of the vault
+//   POST /test/state {release, version}    a newer app, a file on this computer, in the public release of hyvault
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -24,6 +24,8 @@ const { files, past } = demoVault(read('vault'), read('history'), 'UTC');
 const memory = new MemoryGitHub(files, past);
 // Two more repositories that the key opens: one with a single note, one where nothing was ever saved.
 const [OWNER] = REPO.split('/'), OTHER = `${OWNER}/other-vault`, EMPTY = `${OWNER}/empty-vault`;
+// The public repository of hyvault, as given to build-local.sh: HYVAULT_RELEASES.
+const TOOL = `/repos/${OWNER}/hyvault`;
 const other = new MemoryGitHub(new Map([['notes/fleeting/Only this one.md', '---\ntype: note\nkind: fleeting\ncreated: 2026-05-04\nsource: owner\n---\nAlone here.\n']]), []);
 const state = { offline: false, status: 0, release: '', version: '' };
 
@@ -57,6 +59,7 @@ const archive = async (from, sha) => gzip(buildTar(from.files().map(({ path, dat
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
 async function answer(req, url, body) {
+  const goTo = (path) => new Response(null, { status: 302, headers: { Location: `http://${req.headers.host}${path}` } });
   if (url.pathname === '/test/commits') return json(await commits());
   if (url.pathname === '/test/commit') { const { message, files: changes } = JSON.parse(body); return json(await commit(message, changes)); }
   if (url.pathname === '/test/state') return json(Object.assign(state, JSON.parse(body)));
@@ -68,6 +71,12 @@ async function answer(req, url, body) {
     return new Response(await archive(from === OTHER.split('/')[1] ? other : memory, packed), { headers: { 'Content-Type': 'application/x-gzip' } });
   }
   if (state.status) return json({ message: 'As asked by the test' }, state.status);
+  if (url.pathname.startsWith(TOOL)) {
+    if (req.headers.authorization) return json({ message: 'The key does not belong here' }, 400);
+    if (state.release && url.pathname === `${TOOL}/releases/latest`) return json({ assets: [{ id: 7, name: `hyvault-${state.version}.apk`, state: 'uploaded' }] });
+    if (state.release && url.pathname === `${TOOL}/releases/assets/7`) return goTo('/files/app');
+    return json({ message: 'Not Found' }, 404);
+  }
   if (req.headers.authorization !== `Bearer ${KEY}`) return json({ message: 'Bad credentials' }, 401);
   const home = [REPO, OTHER, EMPTY].map((name) => `/repos/${name}`).find((at) => url.pathname === at || url.pathname.startsWith(`${at}/`));
   if (!home) return json({ message: 'Not Found' }, 404);
@@ -75,10 +84,7 @@ async function answer(req, url, body) {
   if (!rest) return json({ full_name: name, private: true, default_branch: 'main' });
   if (name === EMPTY) return json({ message: 'Git Repository is empty.' }, 409);
   const sha = /^\/tarball\/([0-9a-f]{40})$/.exec(rest)?.[1];
-  const goTo = (path) => new Response(null, { status: 302, headers: { Location: `http://${req.headers.host}${path}` } });
   if (sha) return goTo(`/codeload/${name.split('/')[1]}/${sha}`);
-  if (state.release && rest === '/releases/tags/hyvault-app') return json({ assets: [{ id: 7, name: `hyvault-${state.version}.apk`, state: 'uploaded' }] });
-  if (rest === '/releases/assets/7') return goTo('/files/app');
   return (name === OTHER ? other : memory).fetch(`https://api.github.com${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.accept ?? '*/*' }, ...(body ? { body } : {}) });
 }
 

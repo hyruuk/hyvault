@@ -6,13 +6,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * The only requests that leave the app when it works alone: the vault's own repository, with its key.
+ * The only requests that leave the app: the vault's own repository, with its key, and the public releases of hyvault,
+ * without any key.
  * Plain Java, so that checks/GitHubCheck.java runs without a phone.
  */
 final class GitHub {
     static final String API = "https://api.github.com";
     private final String api, repo, key;
 
+    /** `key` is null for a public repository. */
     GitHub(String api, String repo, String key) {
         this.api = api;
         this.repo = repo;
@@ -90,9 +92,9 @@ final class GitHub {
         return follow("/repos/"+repo+"/tarball/"+sha,"application/vnd.github+json","codeload.github.com");
     }
 
-    /** The release of the vault's repository that holds this app: `build-local.sh --publish`. */
+    /** The latest release of hyvault. */
     Answer release() throws IOException {
-        return follow("/repos/"+repo+"/releases/tags/hyvault-app","application/vnd.github+json");
+        return follow("/repos/"+repo+"/releases/latest","application/vnd.github+json");
     }
 
     /** A file attached to it. */
@@ -103,7 +105,7 @@ final class GitHub {
     /** Large files are kept elsewhere: go there once, without the key. */
     private Answer follow(String path, String accept, String... hosts) throws IOException {
         HttpURLConnection conn = open(new URL(api+path));
-        conn.setRequestProperty("Authorization","Bearer "+key);
+        if (key!=null) conn.setRequestProperty("Authorization","Bearer "+key);
         conn.setRequestProperty("X-GitHub-Api-Version","2022-11-28");
         conn.setRequestProperty("Accept",accept);
         int status = conn.getResponseCode();

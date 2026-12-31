@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Build the personal Android widget on Linux x86_64 without system-wide installs.
+# Build the Android app on Linux x86_64 without system-wide installs, signed with the key of this computer.
+# The published one is made by release.sh.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo "Use Android Studio on this platform."; exit 1; }
-if [[ ${1:-} == --publish ]]; then
-    repo=${2:?"Add the repository of your vault: --publish owner/my-vault"}
-    [[ $(gh repo view "$repo" --json isPrivate --jq .isPrivate) == true ]] || { echo "$repo must be a private repository" >&2; exit 1; }
-fi
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/vault-today"
 mkdir -p "$cache"
 work=$(mktemp -d "$cache/build-XXXXXX")
@@ -78,22 +75,13 @@ cp -r build.gradle settings.gradle src checks pages "$work/android/"
 if [[ $app_id != org.hyvault.today ]]; then
     grep -rl 'org\.hyvault\.today' "$work/android" | xargs sed -i "s/org\.hyvault\.today/$app_id/g"
 fi
-"$cache/gradle-8.9/bin/gradle" --no-daemon -p "$work/android" ${HYVAULT_TEST_GITHUB:+-PgithubApi="$HYVAULT_TEST_GITHUB"} assembleDebug
+"$cache/gradle-8.9/bin/gradle" --no-daemon -p "$work/android" ${HYVAULT_TEST_GITHUB:+-PgithubApi="$HYVAULT_TEST_GITHUB"} ${HYVAULT_RELEASES:+-Preleases="$HYVAULT_RELEASES"} assembleDebug
 mkdir -p "$PWD/build/outputs/apk/debug"
 apk="$PWD/build/outputs/apk/debug/$app_id.apk"
 cp "$(find "$work/android/build/outputs/apk/debug" -name '*-debug.apk' -print -quit)" "$apk"
 test -s "$apk"
 "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
 printf 'APK ready at %s\n' "$apk"
-version=$(sed -n "s/^def appVersion = '\(.*\)'$/\1/p" build.gradle)
-# Keep it in a release of the vault's private repository: the first time it is downloaded from there, then the app updates itself.
-if [[ ${1:-} == --publish ]]; then
-    gh release view hyvault-app -R "$repo" >/dev/null 2>&1 ||
-        gh release create hyvault-app -R "$repo" --title "hyvault for Android" --notes "Open this page on your phone and download the newest file."
-    cp "$apk" "$work/hyvault-$version.apk"
-    gh release upload hyvault-app "$work/hyvault-$version.apk" -R "$repo" --clobber
-    printf 'On your phone: https://github.com/%s/releases/tag/hyvault-app\n' "$repo"
-fi
 if [[ ${1:-} == --install ]]; then
     "$ANDROID_HOME/platform-tools/adb" install -r "$apk"
 fi

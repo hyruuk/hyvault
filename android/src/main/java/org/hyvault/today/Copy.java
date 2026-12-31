@@ -7,8 +7,7 @@ import java.io.*;
 import java.nio.file.*;
 
 /**
- * The vault kept on this phone, in the app's private storage: for its search, and for its pages when the app works alone.
- * A dashboard gives it only when config.yaml has `phone_search: true`.
+ * The vault kept on this phone, in the app's private storage: for its search and its pages.
  */
 final class Copy {
     private static final long MOST = 64L << 20;
@@ -28,8 +27,7 @@ final class Copy {
             readAt = at;
             return read;
         } catch (IOException | RuntimeException | StackOverflowError | OutOfMemoryError broken) {
-            // When the app works alone, its pages read this file too: they say what is wrong with it, or ask for it again.
-            if (!Home.alone(c)) clear(c);
+            // The pages read this file too: they say what is wrong with it, or ask for it again.
             return null;
         }
     }
@@ -42,8 +40,6 @@ final class Copy {
         File[] parts = c.getCacheDir().listFiles((folder,name) -> name.startsWith("vault") && name.endsWith(".part"));
         for (File part : parts==null ? new File[0] : parts) part.delete();
     }
-
-    enum Answer { SAME, NEW, OFF }
 
     private static final Object ONE = new Object();
 
@@ -89,37 +85,18 @@ final class Copy {
         }
     }
 
-    /** Ask for a newer copy. */
-    static Answer update(Context c) throws Exception {
+    /** Ask for a newer copy. True when there was one. */
+    static boolean update(Context c) throws Exception {
         SharedPreferences p = Today.prefs(c);
         String host = p.getString("host",""), sealed = p.getString("sealed",""), since = p.getString("copy","");
-        if (Home.alone(host)) {
-            GitHub github = Home.github(host,sealed);
-            String sha;
-            try (GitHub.Answer head = github.send("GET","/repos/"+Home.repo(host)+"/commits/"+Uri.encode(p.getString("ref","main")),"application/vnd.github.sha",null)) {
-                if (head.status!=200) throw new IOException("GitHub answered "+head.status);
-                sha = head.text(100).trim();
-            }
-            if (sha.equals(since)) return Answer.SAME;
-            archive(c,host,sealed,github,sha).close();
-            return Answer.NEW;
+        GitHub github = Home.github(host,sealed);
+        String sha;
+        try (GitHub.Answer head = github.send("GET","/repos/"+Home.repo(host)+"/commits/"+Uri.encode(p.getString("ref","main")),"application/vnd.github.sha",null)) {
+            if (head.status!=200) throw new IOException("GitHub answered "+head.status);
+            sha = head.text(100).trim();
         }
-        File part = File.createTempFile("vault",".part",c.getCacheDir());
-        try {
-            String commit = Refresh.copy(host,sealed,since,part,MOST);
-            if (commit==null) return Answer.SAME;
-            if (commit.isEmpty()) { clear(c); return Answer.OFF; }
-            Finder found;
-            try (InputStream in = new FileInputStream(part)) { found = Finder.read(in); }
-            synchronized (Copy.class) {
-                // Disconnected, or connected elsewhere, meanwhile.
-                if (!sealed.equals(p.getString("sealed",""))) return Answer.SAME;
-                Files.move(part.toPath(),file(c).toPath(),StandardCopyOption.REPLACE_EXISTING);
-                p.edit().putString("copy",commit).apply();
-                read = found;
-                readAt = commit;
-            }
-            return Answer.NEW;
-        } finally { part.delete(); }
+        if (sha.equals(since)) return false;
+        archive(c,host,sealed,github,sha).close();
+        return true;
     }
 }

@@ -6,5 +6,5 @@
         android:textColor="#E1BDC9" android:textSize="13sp" android:text="TODAY"/>
     <TextView android:id="@+id/locked_tasks" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#FAF5F8" android:textSize="15sp" android:lineSpacingExtra="3dp"
-        android:text="Unlock to open your dashboard"/>
+        android:text="Unlock to open hyvault"/>
 </LinearLayout>

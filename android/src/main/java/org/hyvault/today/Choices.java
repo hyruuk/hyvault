@@ -5,9 +5,9 @@ import java.util.*;
 import org.json.*;
 
 /**
- * The settings of this phone's widget. They stay on the phone: the server
- * learns only what changes the text it sends (shared/phone.ts). On the first
- * sync they start from what was once chosen on the dashboard.
+ * The settings of this phone's widget. They stay on the phone: the feed
+ * is told only what changes its text (shared/phone.ts). On the first sync
+ * they start from the vault's .hyvault/widget.json, if it has one.
  */
 final class Choices {
     /** Pictures, in the order of the dashboard (shared/widget.ts). */
@@ -68,7 +68,7 @@ final class Choices {
         } catch (JSONException impossible) { /* only plain values */ }
     }
 
-    /** The first answer of a server that knows this version holds the settings once chosen there. */
+    /** The first feed holds the settings kept in the vault. */
     static void adopt(SharedPreferences p, JSONObject settings) {
         Choices c = of(p);
         JSONObject first = settings.optJSONObject("first");
@@ -77,7 +77,7 @@ final class Choices {
         c.save(p);
     }
 
-    /** What the server needs. An older server ignores all of it. */
+    /** What the feed needs. */
     static String query(SharedPreferences p) {
         Choices c = of(p);
         if (!c.chosen) return "&own=1";

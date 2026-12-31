@@ -53,7 +53,7 @@ public class Search extends Activity {
         field.setCompoundDrawableTintList(ColorStateList.valueOf(look.accent));
         field.setCompoundDrawablePadding(dp(12));
         field.setOnEditorActionListener((v,action,key) -> {
-            if (key==null || key.getAction()==KeyEvent.ACTION_DOWN) dashboard(field.getText().toString().trim());
+            if (key==null || key.getAction()==KeyEvent.ACTION_DOWN) page(field.getText().toString().trim());
             return true;
         });
         field.addTextChangedListener(new TextWatcher() {
@@ -103,13 +103,9 @@ public class Search extends Activity {
         find();
         network.execute(() -> {
             try {
-                Copy.Answer answer = Copy.update(this);
-                runOnUiThread(() -> {
-                    if (answer==Copy.Answer.OFF) nothing("Press the search key to look on your dashboard.");
-                    else if (answer==Copy.Answer.NEW) find();
-                });
+                if (Copy.update(this)) runOnUiThread(this::find);
             } catch (Exception unreachable) {
-                runOnUiThread(() -> { if (!Today.prefs(this).contains("copy")) nothing(Home.alone(this) ? "GitHub did not answer." : "Your dashboard did not answer."); });
+                runOnUiThread(() -> { if (!Today.prefs(this).contains("copy")) nothing("GitHub did not answer."); });
             }
         });
     }
@@ -154,7 +150,7 @@ public class Search extends Activity {
 
     private void open(String path) { go("today/open?path="+Uri.encode(path)); }
 
-    private void dashboard(String words) { go("search"+(words.isEmpty() ? "" : "?q="+Uri.encode(words))); }
+    private void page(String words) { go("search"+(words.isEmpty() ? "" : "?q="+Uri.encode(words))); }
 
     private void go(String page) {
         if (!Today.prefs(this).contains("host") || isFinishing()) return;

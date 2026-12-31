@@ -33,7 +33,7 @@ public class GitHubCheck {
         server.createContext("/",exchange -> {
             String path = exchange.getRequestURI().toString();
             seen.add(path+" "+exchange.getRequestHeaders().getFirst("Authorization"));
-            if (path.contains("/tarball/")) {
+            if (path.contains("/tarball/") || path.contains("/assets/")) {
                 exchange.getResponseHeaders().add("Location",location[0]);
                 exchange.sendResponseHeaders(302,-1);
             } else {
@@ -54,6 +54,15 @@ public class GitHubCheck {
         try (GitHub.Answer answer = test.send("POST","/repos/sam/vault/git/trees","*/*","{\"é\":1}")) { assert answer.text(100).equals("{\"é\":1}"); }
         try (GitHub.Answer answer = test.send("GET","/repos/sam/vault/contents/missing.md","*/*",null)) { assert answer.status==404; }
         try { test.send("GET","/user","*/*",null); throw new AssertionError(); } catch (SecurityException expected) { /* refused */ }
+        // A release is public: nobody's key goes there. The packed file may only come from GitHub.
+        seen.clear();
+        GitHub open = new GitHub(api,"maker/tool",null);
+        try (GitHub.Answer answer = open.release()) { assert answer.status==200; }
+        location[0] = api+"/packed";
+        try (GitHub.Answer answer = open.asset(7)) { assert answer.text(100).equals("files"); }
+        assert seen.equals(List.of("/repos/maker/tool/releases/latest null","/repos/maker/tool/releases/assets/7 null","/packed null")) : seen;
+        location[0] = "https://example.org/x";
+        try { open.asset(7); throw new AssertionError(); } catch (IOException expected) { /* refused */ }
         server.stop(0);
         System.out.println("GitHub access: OK");
     }
