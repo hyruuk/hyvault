@@ -82,6 +82,11 @@ test('no connection is said as such', async () => {
   assert.equal(res.headers.get('X-Offline'), 'TypeError');
 });
 
+test('a key that the system cannot open any more is not a lost connection', async () => {
+  vault.unseal = () => { throw new Error('no'); };
+  assert.equal((await vault.answer(vault.hold('GET', `${HOME}/commits/main`, ''))).status, 401);
+});
+
 test('the archive is fetched without the key, kept, then read without a connection', async () => {
   const ask = () => vault.answer(vault.hold('GET', `${HOME}/tarball/${SHA}`, ''));
   answers = [new Response(null, { status: 302, headers: { Location: 'https://codeload.github.com/x' } }), new Response('packed')];

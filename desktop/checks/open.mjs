@@ -40,9 +40,11 @@ async function open() {
 }
 async function close() {
   const gone = new Promise((done) => { running.once('exit', done); });
+  // As a person closes it: killed, Windows would not have written yet what opens the key.
+  const cdp = await browser.newBrowserCDPSession().catch(() => undefined);
+  await cdp?.send('Browser.close').catch(() => undefined);
+  await Promise.race([gone, wait(10_000).then(() => running.kill())]);
   await browser.close().catch(() => undefined);
-  running.kill();
-  await Promise.race([gone, wait(10_000)]);
 }
 const go = (hash) => page.evaluate((to) => { location.hash = to; }, hash);
 const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`) });

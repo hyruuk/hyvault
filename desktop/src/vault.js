@@ -124,6 +124,8 @@ export class Vault {
     const held = this.#held.get(id);
     this.#held.delete(id);
     if (!held || !this.connected) return refused();
+    // The system lost what opens the key: the pages ask for another, as when GitHub refuses it.
+    try { this.unseal(this.settings.sealed); } catch { return new Response(null, { status: 401 }); }
     const [method, path, body] = held, { repo, ref } = this.settings;
     const [sha] = method === 'GET' && path.startsWith(`/repos/${repo}/tarball/`) && /^[0-9a-f]{40}$/.exec(path.slice(`/repos/${repo}/tarball/`.length)) || [];
     if (sha) {
