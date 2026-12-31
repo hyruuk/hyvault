@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hyvault</title>
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<main>
+  <h1><svg viewBox="0 0 36 32" width="34" height="30" aria-hidden="true"><path d="M7 20A11 11 0 0 1 29 20Z"/><rect x="4" y="22" width="28" height="2" rx=".8"/><rect x="11" y="26" width="14" height="2" rx=".8"/></svg>hyvault</h1>
+  <form>
+    <label for="repo">Your vault, a private repository on GitHub</label>
+    <input id="repo" placeholder="sam/my-vault" autocomplete="off" spellcheck="false" required>
+    <label for="key">A key for this app</label>
+    <p>GitHub makes it. On the page that opens, choose <b>Only select repositories</b>, pick your vault, then <b>Generate token</b> and copy it.</p>
+    <button type="button" id="make">Make the key on GitHub</button>
+    <input id="key" type="password" placeholder="Paste the key" autocomplete="off" spellcheck="false" aria-label="The key">
+    <p id="where">It stays on this computer, encrypted. It opens this vault and nothing else.</p>
+    <p id="wrong" role="alert"></p>
+    <div class="do"><button id="go" class="main">Open</button><button type="button" id="back" hidden>Back</button><button type="button" id="leave" hidden>Disconnect</button></div>
+  </form>
+  <footer><span id="version"></span><button type="button" id="update" hidden></button></footer>
+</main>
+<script type="module" src="setup.js"></script>
+</body>
+</html>
