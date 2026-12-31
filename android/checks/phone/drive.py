@@ -644,6 +644,30 @@ def closed_in_the_background():
         raise Failed(f'opened again on {js("location.hash")}')
 
 
+@step('pages')
+def letters_stay_in_order():
+    """Typed as a person does, on a busy phone: whatever redraws the text between two letters can move the next one."""
+    busy = [subprocess.Popen(['adb', 'shell', 'timeout 150 yes > /dev/null'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(5)]
+    try:
+        for words in ['the tide leaves small rooms of water and each keeps a little of the night ', 'nobody hears the last boat but the lamp and the heron know when it is home ']:
+            go('#/today')
+            go('#/notes/' + quote('notes/fleeting/The hour nobody owns.md', safe=''))
+            before = len(commits())
+            into_the_text()
+            shell('; '.join(f"input text '{letter.replace(' ', '%s')}'" for letter in words), most=170)
+            time.sleep(3)
+            written = js("document.querySelector('.cm-content').innerText").replace('\u00a0', ' ')
+            if words.strip() not in written:
+                raise Failed(f'{words!r} became {written[:260]!r}')
+            press('.editor-save')
+            saved('The hour nobody owns', before)
+            until("!document.querySelector('.editor-save')")
+    finally:
+        shell('pkill yes')
+        for one in busy:
+            one.kill()
+
+
 # ---------------------------------------------------------------- the widget
 
 def on_widget(pattern, most=30, kind=''):

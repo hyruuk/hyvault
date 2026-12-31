@@ -15,6 +15,11 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.
 - A link in a text opens with a click, without Ctrl. Pictures, tables and attached files stay in sight while you write.
 - A circle is saved as soon as you tick it, and you can go on writing while a text is being saved.
 
+### Fixed
+
+- On some phones with an older Android, a letter could land after the cursor while you were typing.
+- **Save** and **Cancel** could miss a tap when the keyboard closed.
+
 ## 1.1.0 — 2026-12-31
 
 ### Added
