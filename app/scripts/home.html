@@ -29,15 +29,23 @@
 @keyframes float { from { transform: translateY(-2px) rotate(-.8deg); } to { transform: translateY(3px) rotate(.8deg); } }
 @media (prefers-reduced-motion: reduce) { .boat { animation: none; } }
 
-/* who does what: three places, and what goes between them */
-.world { display: grid; grid-template-columns: 1fr 9.5rem 1fr 9.5rem 1fr; margin-top: 1.25rem; }
-.world h2 { margin: 0 0 .5rem; font-size: 1.25rem; } .world p { margin: 0; color: var(--muted); font-size: .975rem; line-height: 1.55; }
-.between { display: grid; align-content: start; gap: 1.1rem; padding: .3rem 1.1rem 0; color: var(--muted); font-size: .8125rem; line-height: 1.3; text-align: center; }
-.between span { position: relative; padding-bottom: .6rem; border-bottom: 1px solid var(--ridge-2); }
-.between span::after { content: ''; position: absolute; bottom: -4px; width: 7px; height: 7px; border: solid var(--ridge); border-width: 1px 1px 0 0; }
-.between .to::after { right: 0; rotate: 45deg; } .between .back::after { left: 0; rotate: -135deg; }
+/* who does what: one river, from you to your assistant and back, through the vault */
+.river { display: block; width: 100%; overflow: visible; font-family: inherit; } .down { display: none; }
+.river .bank, .river .water, .flow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.bank { stroke: var(--ridge-2); stroke-width: 28; } .water { stroke: var(--hill-mid); stroke-width: 25; }
+.flow path { stroke: var(--accent); stroke-width: 2.4; }
+.bridge path { fill: none; stroke: var(--sun-2); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .bridge .talk { stroke-dasharray: .1 7.5; stroke-width: 3.4; } .bridge .air { stroke: var(--bg); stroke-width: 12; stroke-linecap: butt; opacity: .85; }
+.or { fill: var(--text); font-size: 20px; font-weight: 500; text-anchor: middle; } .down .or { font-size: 15px; text-anchor: start; }
+.isle { fill: var(--bg); stroke: var(--ridge); stroke-width: 1.3; }
+.who { fill: var(--text); font-size: 25px; font-weight: 550; letter-spacing: -.02em; text-anchor: middle; } .says text { fill: var(--accent); font-size: 20px; text-anchor: middle; }
+.down .who { font-size: 21px; } .down .isle ~ .who:nth-of-type(1) { font-size: 16.5px; } .down .says text { font-size: 15px; } .says .left { text-anchor: start !important; } .says .right { text-anchor: end !important; }
+.sail { offset-rotate: 0deg; offset-distance: var(--from); animation: sail 48s linear infinite; }
+@keyframes sail { to { offset-distance: calc(var(--from) + 100%); } }
+@media (prefers-reduced-motion: reduce) { .sail { animation: none; } }
+.world { margin-top: clamp(2.5rem, 6vw, 4.5rem); } .world > h2 { text-align: center; } .world > .lead { margin-inline: auto; text-align: center; text-wrap: balance; } .roles { display: grid; grid-template-columns: repeat(3, 29.3%); justify-content: center; margin-top: 1.5rem; text-align: center; }
+.roles h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .roles p { max-width: 17.5rem; margin: 0 auto; padding-inline: .5rem; color: var(--muted); text-wrap: balance; }
 
-section { margin-top: clamp(5rem, 11vw, 8rem); }
+section:not(.world) { margin-top: clamp(5rem, 11vw, 8rem); }
 section > h2 { margin: 0 0 .6rem; font-size: clamp(1.5rem, 2.6vw, 1.95rem); font-weight: 500; letter-spacing: -.02em; }
 section > .lead { max-width: 38em; margin: 0 0 2.5rem; color: var(--muted); }
 
@@ -64,11 +72,11 @@ figure { margin: 0; } figure img { width: 100%; margin: 0; border: 1px solid var
 .end nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
 
 @media (max-width: 56rem) {
-  .world { grid-template-columns: minmax(0, 34rem); }
-  .between { grid-template-columns: 1fr 1fr; padding: 1.5rem 0; text-align: left; }
+  .roles { grid-template-columns: minmax(0, 34rem); gap: 1.75rem; text-align: left; } .roles p { max-width: none; margin: 0; padding: 0; text-wrap: wrap; } .roles h3 { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 .3rem; font-size: 1.2rem; }
   .story, .promises, .pair { grid-template-columns: 1fr; gap: 2.25rem; } .story .thing { min-height: 0; }
   .pieces div { grid-template-columns: 1fr; }
 }
+@media (max-width: 44rem) { .river.across { display: none; } .river.down { display: block; max-width: 25rem; margin-inline: auto; } }
 @media (max-width: 30rem) { .top nav { gap: 1.1rem; } .top nav a:nth-child(3) { display: none; } }
 </style>
 </head>
@@ -91,6 +99,10 @@ figure { margin: 0; } figure img { width: 100%; margin: 0; border: 1px solid var
     <radialGradient id="halo"><stop stop-color="var(--halo)" stop-opacity=".26"/><stop offset=".5" stop-color="var(--halo)" stop-opacity=".06"/><stop offset="1" stop-color="var(--halo)" stop-opacity="0"/></radialGradient>
     <linearGradient id="sun" x2="0" y2="1"><stop stop-color="var(--sun-1)"/><stop offset="1" stop-color="var(--sun-2)"/></linearGradient>
     <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--hill-near)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
+    <symbol id="boat" overflow="visible"><path d="M-47-20L0-14L47-20L23 0H-22Z" fill="#e9aabc"/><path d="M-47-20L0-14L-22 0Z" fill="#ac7994"/><path d="M-28-20L-2-50V-16Z" fill="#c6cced"/><path d="M2-45L27-20L2-16Z" fill="#8a7199"/></symbol>
+    <symbol id="you" viewBox="0 0 120 110"><path d="M6 106C8 76 30 62 56 62S104 76 106 106Z" fill="var(--hill)" stroke="var(--ridge)" stroke-width="1.4"/><path d="M6 106C24 90 40 97 58 92S92 84 106 106Z" fill="var(--hill-mid)" stroke="var(--ridge-2)" stroke-width="1.2"/><circle cx="56" cy="33" r="22" fill="url(#sun)"/><g stroke="var(--ridge)" stroke-width="1.4"><rect x="80" y="44" width="34" height="58" rx="7" fill="var(--bg)"/><g fill="none" stroke="var(--accent)" stroke-linecap="round"><circle cx="89" cy="60" r="3.2"/><circle cx="89" cy="73" r="3.2"/><circle cx="89" cy="86" r="3.2"/><path d="M96 60h11M96 73h8M96 86h10"/></g></g></symbol>
+    <symbol id="vault" viewBox="0 0 120 110"><g stroke-width="1.4" stroke-linejoin="round"><path d="M14 98V34q0-6 6-6h24l9 10h47q6 0 6 6v54Z" fill="var(--hill-mid)" stroke="var(--ridge-2)"/><g fill="var(--bg)" stroke="var(--ridge)"><rect x="26" y="20" width="42" height="56" rx="3" transform="rotate(-7 47 48)"/><rect x="56" y="16" width="42" height="56" rx="3" transform="rotate(6 77 44)"/><rect x="39" y="9" width="42" height="60" rx="3"/></g><path d="M47 21h26M47 30h20M47 39h24" fill="none" stroke="var(--accent)" stroke-linecap="round" stroke-width="1.8"/><path d="M8 58q-1-6 5-6h94q6 0 5 6l-6 40q-1 6-7 6H21q-6 0-7-6Z" fill="var(--hill)" stroke="var(--ridge)"/></g><circle cx="60" cy="74" r="6" fill="url(#sun)"/><path d="M57.500 77h5l2 13h-9Z" fill="var(--sun-2)"/></symbol>
+    <symbol id="assistant" viewBox="0 0 120 110"><path d="M26 8H94q18 0 18 18V64q0 18-18 18H54L32 103V82H26Q8 82 8 64V26Q8 8 26 8Z" fill="var(--hill)" stroke="var(--ridge)" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 62C30 48 46 66 66 58S98 52 112 60V64q0 18-18 18H54L32 103V82H26Q8 82 8 64Z" fill="var(--hill-mid)" stroke="var(--ridge-2)" stroke-width="1.2" stroke-linejoin="round"/><path d="M56 18Q59 42 83 45Q59 48 56 72Q53 48 29 45Q53 42 56 18Z" fill="url(#sun)"/><path d="M88 20Q89 29 98 30Q89 31 88 40Q87 31 78 30Q87 29 88 20Z" fill="var(--accent)"/></symbol>
   </defs>
   <circle cx="985" cy="112" r="230" fill="url(#halo)"/>
   <circle cx="985" cy="112" r="31" fill="url(#sun)"/>
@@ -103,17 +115,37 @@ figure { margin: 0; } figure img { width: 100%; margin: 0; border: 1px solid var
   <path d="M946 226h52m8 0h18m-66 13h46m-50 13h20m9 0h13m-29 13h27" fill="none" stroke="var(--glint)" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>
   <g transform="translate(792 262)">
     <g fill="none" stroke="var(--ridge)"><ellipse rx="92" ry="10" opacity=".25"/><ellipse rx="62" ry="6" opacity=".5"/></g>
-    <g class="boat"><path d="M-47-20L0-14L47-20L23 0H-22Z" fill="#e9aabc"/><path d="M-47-20L0-14L-22 0Z" fill="#ac7994"/><path d="M-28-20L-2-50V-16Z" fill="#c6cced"/><path d="M2-45L27-20L2-16Z" fill="#8a7199"/></g>
+    <g class="boat"><use href="#boat"/></g>
   </g>
 </svg>
 
-<div class="wide world">
-  <div><h2>You</h2><p>On your phone, your computer or in any browser. You think, decide and write.</p></div>
-  <div class="between"><span class="to">a few words</span><span class="back">one to three things for today</span></div>
-  <div><h2>Your vault</h2><p>Plain text files in a private GitHub repository. It is yours, and it outlives this tool.</p></div>
-  <div class="between"><span class="to">everything new</span><span class="back">files, links, questions</span></div>
-  <div><h2>Your assistant</h2><p>The one you already use. It tidies up behind you, tells you, and asks when it is not sure.</p></div>
+<section class="wide world">
+  <h2>One vault, for you and your assistant</h2>
+  <p class="lead">Write in it, or just talk to your assistant: it all lands in the same place. Your assistant keeps it in order, and you both work from it.</p>
+<svg class="river across" viewBox="0 0 1040 412" role="img" aria-label="A river in a loop: a few words go from you to your vault, everything new goes on to your assistant, files, links and questions come back to your vault, and one to three things for today come back to you. A bridge over it joins you and your assistant directly: you can also just talk">
+  <path class="bank" d="M520 205C600 309 710 353 815 353C922 353 1000 288 1000 205C1000 122 922 57 815 57C710 57 600 101 520 205C440 309 330 353 225 353C118 353 40 288 40 205C40 122 118 57 225 57C330 57 440 101 520 205Z"/><path class="water" d="M520 205C600 309 710 353 815 353C922 353 1000 288 1000 205C1000 122 922 57 815 57C710 57 600 101 520 205C440 309 330 353 225 353C118 353 40 288 40 205C40 122 118 57 225 57C330 57 440 101 520 205Z"/>
+  <g class="flow"><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(652 315) rotate(26)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(793 352) rotate(3)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(783 58) rotate(175)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(643 100) rotate(152)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(388 315) rotate(154)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(247 352) rotate(177)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(257 58) rotate(5)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(397 100) rotate(28)"/></g>
+  <path id="up-1" d="M60 112C98 52 156 25 225 25C334 25 428 63 492 121" fill="none"/><path id="up-2" d="M548 121C612 63 706 25 815 25C884 25 942 52 980 112" fill="none"/>
+  <path id="down-1" d="M44 306C86 366 152 399 225 399C334 399 432 360 497 298" fill="none"/><path id="down-2" d="M543 298C608 360 706 399 815 399C888 399 954 366 996 306" fill="none"/>
+  <g class="says"><text><textPath href="#up-1" startOffset="47%">a few words</textPath></text><text><textPath href="#up-2" startOffset="53%">files, links, questions</textPath></text>
+  <text><textPath href="#down-1" startOffset="47%">one to three things for today</textPath></text><text><textPath href="#down-2" startOffset="53%">everything new</textPath></text></g>
+  <g class="sail" style="offset-path: path('M520 205C600 309 710 353 815 353C922 353 1000 288 1000 205C1000 122 922 57 815 57C710 57 600 101 520 205C440 309 330 353 225 353C118 353 40 288 40 205C40 122 118 57 225 57C330 57 440 101 520 205Z'); --from: 79%"><use href="#boat" transform="translate(0 7) scale(.62)"/></g>
+  <circle cx="520" cy="205" r="190" fill="url(#halo)"/><circle class="isle" cx="520" cy="205" r="104"/><use href="#vault" x="458" y="118" width="124" height="113.667"/><text class="who" x="520" y="264">Your vault</text><use href="#you" x="144" y="112" width="142" height="130.167"/><text class="who" x="215" y="280">You</text><use href="#assistant" x="754" y="112" width="142" height="130.167"/><text class="who" x="825" y="280">Your assistant</text><g class="bridge"><path class="air" d="M272 146C330 84 420 50 520 50C620 50 690 84 748 146"/><path class="talk" d="M272 146C330 84 420 50 520 50C620 50 690 84 748 146"/><path d="M-9-6.5L0 0L-9 6.5" transform="translate(272 146) rotate(133)"/><path d="M-9-6.5L0 0L-9 6.5" transform="translate(748 146) rotate(47)"/></g><text class="or" x="520" y="34">or just talk</text>
+</svg>
+<svg class="river down" viewBox="0 0 342 775" role="img" aria-label="A river in a loop: a few words go from you to your vault, everything new goes on to your assistant, files, links and questions come back to your vault, and one to three things for today come back to you. A bridge over it joins you and your assistant directly: you can also just talk">
+  <path class="bank" d="M171 395C125 462 22 505 22 605C22 692 89 753 171 753C253 753 320 692 320 605C320 505 217 462 171 395C125 328 22 285 22 185C22 98 89 37 171 37C253 37 320 98 320 185C320 285 217 328 171 395Z"/><path class="water" d="M171 395C125 462 22 505 22 605C22 692 89 753 171 753C253 753 320 692 320 605C320 505 217 462 171 395C125 328 22 285 22 185C22 98 89 37 171 37C253 37 320 98 320 185C320 285 217 328 171 395Z"/>
+  <g class="flow"><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(51 520) rotate(126)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(287 515) rotate(-128)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(51 270) rotate(-126)"/><path d="M-3.5-6L3.5 0L-3.5 6" transform="translate(287 275) rotate(128)"/></g>
+  <g class="says"><text x="-4" y="338" class="left"><tspan>one to three</tspan><tspan x="-4" dy="19">things for today</tspan></text><text x="346" y="348" class="right">a few words</text>
+  <text x="-4" y="440" class="left"><tspan>everything</tspan><tspan x="-4" dy="19">new</tspan></text><text x="346" y="440" class="right"><tspan>files, links,</tspan><tspan x="346" dy="19">questions</tspan></text></g>
+  <g class="sail" style="offset-path: path('M171 395C125 462 22 505 22 605C22 692 89 753 171 753C253 753 320 692 320 605C320 505 217 462 171 395C125 328 22 285 22 185C22 98 89 37 171 37C253 37 320 98 320 185C320 285 217 328 171 395Z'); --from: 72%"><use href="#boat" transform="translate(0 7) scale(.62)"/></g>
+  <circle cx="171" cy="395" r="130" fill="url(#halo)"/><circle class="isle" cx="171" cy="395" r="60"/><use href="#vault" x="135" y="343" width="72" height="66"/><text class="who" x="171" y="431">Your vault</text><use href="#you" x="106" y="100" width="130" height="119.167"/><text class="who" x="171" y="248">You</text><use href="#assistant" x="106" y="528" width="130" height="119.167"/><text class="who" x="171" y="676">Your assistant</text><g class="bridge"><path class="air" d="M214 262C238 300 250 345 250 395C250 445 242 482 226 518"/><path class="talk" d="M214 262C238 300 250 345 250 395C250 445 242 482 226 518"/><path d="M-9-6.5L0 0L-9 6.5" transform="translate(214 262) rotate(238)"/><path d="M-9-6.5L0 0L-9 6.5" transform="translate(226 518) rotate(114)"/></g><text class="or" x="262" y="400">or just talk</text>
+</svg>
+<div class="roles">
+  <div><h3>You</h3><p>On your phone, your computer or in any browser. You think, decide and write.</p></div>
+  <div><h3>Your vault</h3><p>Plain text files in a private GitHub repository. It is yours, and it outlives this tool.</p></div>
+  <div><h3>Your assistant</h3><p>The one you already use. It tidies up behind you, tells you, and asks when it is not sure.</p></div>
 </div>
+</section>
 
 <section class="wide">
   <h2>You throw it in. It comes back.</h2>
