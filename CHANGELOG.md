@@ -2,6 +2,12 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
+## 1.4.1 — 2026-12-31
+
+### Changed
+
+- The arrow of the widget turns when you tap it, as it does in the app.
+
 ## 1.4.0 — 2026-12-31
 
 ### Changed

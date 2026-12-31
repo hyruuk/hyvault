@@ -25,11 +25,24 @@ public class Today extends AppWidgetProvider {
 
     @Override public void onReceive(Context c, Intent intent) {
         if (REFRESH.equals(intent.getAction())) {
-            if (prefs(c).contains("host")) { Refresh.schedule(c, false); Check.send(c); }
+            if (prefs(c).contains("host")) { turn(c); Refresh.schedule(c, false); Check.send(c); }
             return;
         }
         if (Gallery.handle(c,intent.getAction())) return;
         super.onReceive(c,intent);
+    }
+
+    /** The arrow turns at once: the answer may take a few seconds, and often changes nothing to see. */
+    private static void turn(Context c) {
+        // Asked of the system: this process may have no window, and then does not know the setting.
+        if (android.provider.Settings.Global.getFloat(c.getContentResolver(),android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1)==0) return;
+        AppWidgetManager manager = AppWidgetManager.getInstance(c);
+        for (int id : manager.getAppWidgetIds(new ComponentName(c,Today.class))) {
+            if (isKeyguard(manager.getAppWidgetOptions(id))) continue;
+            RemoteViews arrow = new RemoteViews(c.getPackageName(),R.layout.today);
+            arrow.showNext(R.id.refresh);
+            manager.partiallyUpdateAppWidget(id,arrow);
+        }
     }
 
     private static Bitmap icon(Context context, int resource, int tint) {
@@ -136,7 +149,9 @@ public class Today extends AppWidgetProvider {
         int accent = look.accent;
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
-        card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
+        Bitmap arrow = icon(c,R.drawable.refresh,accent);
+        card.setImageViewBitmap(R.id.arrow_a,arrow);
+        card.setImageViewBitmap(R.id.arrow_b,arrow);
         card.setImageViewBitmap(R.id.search,icon(c,R.drawable.search,accent));
         card.setViewVisibility(R.id.search,host.isEmpty() ? View.GONE : View.VISIBLE);
         card.setOnClickPendingIntent(R.id.search,PendingIntent.getActivity(c,10,new Intent(c,Search.class),PendingIntent.FLAG_IMMUTABLE));

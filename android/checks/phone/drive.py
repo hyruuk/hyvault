@@ -6,6 +6,7 @@ HYVAULT_RELEASES=sam/hyvault: this version, and two older ones that are updated 
 import base64
 import json
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -702,6 +703,32 @@ def widget_wakes_the_app():
     if not pid():
         raise Failed('the app did not run')
     shot('widget-refreshed')
+
+
+@step('widget')
+def the_arrow_turns():
+    """From one picture to the next, on the pixels of the arrow. The light under the finger is too faint to count."""
+    shell('settings put global animator_duration_scale 1')
+    try:
+        put_away()
+        arrow = on_widget('^Refresh widget$')
+        x, y = (arrow.left + arrow.right) // 2, (arrow.top + arrow.bottom) // 2
+        many = range(12)
+        shell(f'cd /data/local/tmp; screencap rest; input tap {x} {y}; ' + '; '.join(f'screencap turn{n}' for n in many) + '; sleep 3; screencap after', most=90)
+        def lit(name):
+            raw = subprocess.run(['adb', 'exec-out', 'cat', f'/data/local/tmp/{name}'], capture_output=True, timeout=60).stdout
+            width, height = struct.unpack('<II', raw[:8])
+            start = len(raw) - width * height * 4
+            return {(i, j) for j in range(arrow.top, arrow.bottom) for i in range(arrow.left, arrow.right) if raw[start + (j * width + i) * 4 + 1] > 110}
+        rest, after, turns = lit('rest'), lit('after'), [lit(f'turn{n}') for n in many]
+        moved = [t for t in turns if len(t ^ rest) > len(rest) / 3]
+        say(f'  {len(moved)} pictures of {len(turns)} with the arrow turned, {len({frozenset(t) for t in moved})} different')
+        if not rest or len({frozenset(t) for t in moved}) < 2:
+            raise Failed('the arrow of the widget did not turn')
+        if len(after ^ rest) > len(rest) / 3:
+            raise Failed('the arrow did not come back to its place')
+    finally:
+        shell('rm -f /data/local/tmp/rest /data/local/tmp/after /data/local/tmp/turn*; settings put global animator_duration_scale 0')
 
 
 @step('widget')
