@@ -7,6 +7,7 @@
 
 import DOMPurify from 'dompurify';
 import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
+import { isPicture, pictureIn } from '../../shared/paths';
 import { parseWikilink } from './links';
 
 /** A resolved link: a label, and an href when it can be followed. */
@@ -24,6 +25,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 
 // the resolver of the render in progress (marked renders synchronously)
 let current: Resolver = () => undefined;
+let file = '';
 
 interface WikiToken extends Tokens.Generic {
   inner: string;
@@ -42,6 +44,8 @@ const wikilink: TokenizerAndRendererExtension = {
   renderer(token) {
     const t = token as WikiToken;
     const l = parseWikilink(t.inner, t.embed);
+    // `![[attachments/…/photo.jpg]]`: a bare file name says nothing about its folder
+    if (l.embed && l.target.includes('/') && isPicture(l.target)) return `<img src="/${escapeHtml(encodeURI(l.target))}" alt="${escapeHtml(l.alias ?? '')}">`;
     if (l.embed) return `<span class="embed">${clip}${escapeHtml(l.alias ?? l.target)}</span>`;
     const info = current(l.target);
     const target: LinkTarget = typeof info === 'string' ? { label: info } : (info ?? {});
@@ -90,6 +94,17 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     if (kept) node.setAttribute('class', kept);
     else node.removeAttribute('class');
   }
+  if (node.tagName === 'IMG') {
+    node.removeAttribute('data-picture');
+    const src = node.getAttribute('src') ?? '';
+    if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(src)) return;
+    // Kept in the vault: the page reads it by itself (lib/photo.ts).
+    const path = pictureIn(file, src);
+    node.removeAttribute('src');
+    node.removeAttribute('srcset');
+    if (path) node.setAttribute('data-picture', path);
+    return;
+  }
   if (node.tagName !== 'A') return;
   const href = node.getAttribute('href') ?? '';
   if (/^https?:/i.test(href)) {
@@ -119,10 +134,11 @@ const URI_OK = /^(?:(?:(?:f|ht)tps?|mailto|tel|zotero):|[^a-z]|[a-z+.-]+(?:[^a-z
 
 /**
  * `resolve` turns a wikilink target into a label (e.g. task slug → title) or
- * a {label, href, missing} link.
+ * a {label, href, missing} link. `path` is the file the text comes from.
  */
-export function renderMarkdown(text: string, resolve: Resolver = () => undefined): string {
+export function renderMarkdown(text: string, resolve: Resolver = () => undefined, path = ''): string {
   current = resolve;
+  file = path;
   try {
     const html = md.parse(text, { async: false }) as string;
     return DOMPurify.sanitize(html, {

@@ -7,11 +7,12 @@ import type { Item } from '../../shared/types';
 import { AskFile } from '../components/AskFile';
 import { Backlinks } from '../components/Backlinks';
 import { Related } from '../components/Related';
+import { PhotoButton } from '../components/PhotoButton';
 import { Markdown, ThemeDot, useDark } from '../components/ui';
 import { themeColor } from '../lib/color';
 import { Editor, useEditor } from '../components/Workspace';
 import { fileHref, linkResolver, noteIndex, projectsBySlug, projectTitle } from '../lib/data';
-import { tickStep } from '../lib/actions';
+import { addPhoto, tickStep } from '../lib/actions';
 import { fullDate } from '../lib/format';
 import { readKnowledge, themesOfNote } from '../lib/knowledge';
 import { KIND_ONE, kindOf, noteTitleOf, subfolderOf, tagsOf } from '../lib/links';
@@ -77,6 +78,7 @@ export function NoteReader({ path }: { path: string }) {
                   Develop
                 </button>
               )}
+              <PhotoButton onPhoto={(picture) => addPhoto(note, picture)} />
               <button type="button" class="btn btn-sm note-edit-btn" onClick={edit} title="Edit (e)" aria-keyshortcuts="e">
                 Edit
               </button>
@@ -183,7 +185,7 @@ function Body({ note, items, onEdit }: { note: Item; items: Item[]; onEdit: () =
   };
   return (
     <div onClick={onClick}>
-      <Markdown text={note.body} resolve={resolve} class="note-body" onStep={(index, done) => tickStep(note, index, done)} />
+      <Markdown text={note.body} path={note.path} resolve={resolve} class="note-body" onStep={(index, done) => tickStep(note, index, done)} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { OWNER_ID, AGENT_ID } from '../roles';
 
 import { mergeLinks, unlockedBy, wouldLoop } from '../../shared/chains';
 import { applyPatch, serializeFile, type FrontmatterPatch } from '../../shared/frontmatter';
-import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
+import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, picturePath, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
 import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, pinPatch, revivePatch, slugOf, titleOf, unpickPatch, unpinPatch, waitingPatch } from '../../shared/tasks';
 import { setStep } from '../../shared/steps';
 import type { Item } from '../../shared/types';
@@ -13,6 +13,7 @@ import { clock, commitChanges, configValue, createItem, getState, localItem, pat
 import { existingLiterature, literatureNote, literatureTitle, type Paper } from './knowledge';
 import { fileTitle, incoming, taskHref } from './data';
 import { appendLink, appendParagraph, noteTitleOf } from './links';
+import { remember } from './photo';
 import { shortTitle } from './text';
 
 const words = () => wordsOf(configValue('language', 'en'));
@@ -309,6 +310,30 @@ export async function createNote(kind: string, title: string, text: string, tags
 /** Save an edited body; `baseSha` = the version the editor started from. */
 export function saveFileBody(item: Item, body: string, baseSha: string) {
   return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, baseSha);
+}
+
+const newPicture = () => {
+  const c = clock();
+  const seconds = String(new Date().getSeconds()).padStart(2, '0');
+  return picturePath(c.date, `${c.time}:${seconds}`, Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
+};
+export const photoLine = (path: string) => `![Photo](/${path})`;
+
+/** A photo at the end of a file, both in one commit. */
+export function addPhoto(item: Item, picture: string): Promise<boolean> {
+  const now = getState().snap?.items.find((i) => i.path === item.path) ?? item;
+  const path = newPicture(), fm = { updated: clock().now };
+  const body = `${now.body.trimEnd()}\n\n${photoLine(path)}\n`.trimStart();
+  remember(path, picture);
+  return commitChanges([{ path, picture }, { path: item.path, fm, body, latestSha: true }], `add a photo to ${item.type} ${q(fileTitle(item))}`,
+    (items) => items.map((i) => (i.path === item.path ? { ...i, fm: applyPatch(i.fm, fm), body } : i)));
+}
+
+/** A photo for a text that is being written: saved first, then named in the text. */
+export async function keepPhoto(item: Item, picture: string): Promise<string | undefined> {
+  const path = newPicture();
+  remember(path, picture);
+  return await commitChanges([{ path, picture }], `photo for ${item.type} ${q(fileTitle(item))}`, (items) => items) ? photoLine(path) : undefined;
 }
 
 /** Tick a step of a task, a note or a project, or take the tick back. */

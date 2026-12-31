@@ -46,7 +46,7 @@ it('saves in memory and never calls outside', async () => {
   const task = (await snapshot()).items.find((i) => i.path === 'tasks/return-the-tide-gauge.md')!;
   const commit = (sha: string) => post('/api/commit', { changes: [{ path: task.path, sha, fm: { status: 'done' } }], message: 'done task', ref: 'main' });
   expect((await commit(task.sha)).status).toBe(200);
-  expect((await commit(task.sha)).status).toBe(409);
+  expect((await commit('a'.repeat(40))).status).toBe(409);
   expect((await snapshot()).items.find((i) => i.path === task.path)!.fm.status).toBe('done');
   expect((await post('/api/nothing', {})).status).toBe(404);
   expect(outside).not.toHaveBeenCalled();
@@ -76,7 +76,7 @@ it('captures a thought and edits a note', async () => {
   const note = (await snapshot()).items.find((i) => i.path.startsWith('notes/'))!;
   const edit = { path: note.path, sha: note.sha, body: 'Written again.\n', message: 'edit' };
   expect((await post('/api/write', edit)).status).toBe(200);
-  expect((await post('/api/write', edit)).status).toBe(409);
+  expect((await post('/api/write', { ...edit, sha: 'a'.repeat(40) })).status).toBe(409);
   const { items } = await snapshot();
   expect(items.find((i) => i.path === note.path)!.body).toBe('Written again.\n');
   expect(items.some((i) => i.path === capture.path)).toBe(true);

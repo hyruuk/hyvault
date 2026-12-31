@@ -12,6 +12,8 @@ export interface Env {
   GITHUB_TOKEN?: string;
   VAULT_REPO?: string;
   VAULT_REF?: string;
+  /** another way to the vault: the app gives its own */
+  gh?: GitHub;
 }
 
 /** The subset of the Pages Functions context the handlers use. */
@@ -29,6 +31,7 @@ export function repoOf(env: Env): string {
 export const refOf = (env: Env) => env.VAULT_REF || 'main';
 
 export function github(env: Env, fetchFn?: ConstructorParameters<typeof GitHub>[2]): GitHub {
+  if (env.gh) return env.gh;
   if (!env.GITHUB_TOKEN) throw new HttpError(500, 'no_token', 'GITHUB_TOKEN is not set');
   return new GitHub(env.GITHUB_TOKEN, repoOf(env), fetchFn,
     env.HYVAULT_AGENT ? { recipient: env.HYVAULT_AGENT, timeZone: env.HYVAULT_TIMEZONE } : undefined);

@@ -5,16 +5,18 @@ import * as alerts from '../../functions/api/alerts';
 import * as changes from '../../functions/api/changes';
 import * as commit from '../../functions/api/commit';
 import * as create from '../../functions/api/create';
+import * as picture from '../../functions/api/picture';
 import * as refuse from '../../functions/api/refuse';
 import * as undo from '../../functions/api/undo';
 import * as write from '../../functions/api/write';
-import { GitHub, HttpError } from '../../functions/lib/github';
-import { appMessage, fail, json, type Ctx, type Env } from '../../functions/lib/http';
+import { fromBase64, fromUtf8, gitBlobSha, utf8 } from '../../functions/lib/bytes';
+import { GitHub, HttpError, prepare, type RepoFile } from '../../functions/lib/github';
+import { fail, json, type Ctx, type Env } from '../../functions/lib/http';
 import { snapshotFromFiles } from '../../functions/lib/snapshot';
 import { gunzip, parseTar, stripTop } from '../../functions/lib/tar';
-import { serializeFile } from '../../shared/frontmatter';
-import type { CreateRequest, WriteResponse } from '../../shared/types';
+import type { Change, WriteResponse } from '../../shared/types';
 import { namesOf, type Names } from './names';
+import { PhonePictures, type Pictures } from './pictures';
 import { about, type Shell } from './shell';
 import { Waiting } from './waiting';
 
@@ -28,20 +30,67 @@ const REASONS: Record<string, string> = {
 };
 
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
-const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, refuse, undo, write };
+const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, picture, refuse, undo, write };
+/** What can be done without a connection. */
+const OFFLINE = new Set(['commit', 'create', 'picture', 'write']);
 type File = { path: string; data: Uint8Array };
+
+/** The vault as it is on this phone, changes that wait included. What is written here waits too. */
+class Kept extends GitHub {
+  constructor(private alone: Alone, private files: File[], private tried: boolean) { super('', alone.repo); }
+
+  private text(path: string) {
+    const file = this.files.find((f) => f.path === path);
+    return this.alone.waiting.over(path, file && fromUtf8(file.data));
+  }
+
+  override async getFile(path: string): Promise<RepoFile | null> {
+    const text = this.text(path);
+    return text === undefined ? null : { path, text, sha: await gitBlobSha(text) };
+  }
+
+  override async blob(sha: string): Promise<string | null> {
+    const waiting = await this.alone.waiting.known(sha);
+    if (waiting !== undefined) return waiting;
+    for (const { path, data } of this.files) if (path.endsWith('.md') && await gitBlobSha(data) === sha) return fromUtf8(data);
+    return null;
+  }
+
+  override async putFile(path: string, text: string, message: string, _branch: string, sha?: string) {
+    const { files } = await this.commitChanges([{ path, content: text, sha }], message);
+    return { commit: '', sha: files[0].sha! };
+  }
+
+  override async commitChanges(changes: Change[], message: string) {
+    const { texts, files, merged } = await prepare(changes, (path) => this.getFile(path), (sha) => this.blob(sha));
+    const photos = changes.flatMap(({ path, picture }) => (picture === undefined ? [] : [{ path, bytes: fromBase64(picture) }]));
+    for (const { path, bytes } of photos) await this.alone.pictures.put(path, bytes, true);
+    this.alone.waiting.add(message, [...photos.map(({ path }) => ({ path, picture: true as const })), ...texts], this.tried);
+    return { commit: '', files, ...(merged.length ? { merged } : {}) };
+  }
+}
+
+/** GitHub, and the texts that only this phone had. */
+class Reached extends GitHub {
+  constructor(private alone: Alone, ...rest: ConstructorParameters<typeof GitHub>) { super(...rest); }
+  override async blob(sha: string) { return await this.alone.waiting.known(sha) ?? super.blob(sha); }
+}
 
 export class Alone {
   private read?: { sha: string; files: Promise<File[]> };
   /** How many requests did not reach GitHub. */
   lost = 0;
+  /** One of them may have changed the vault all the same. */
+  private unsure = false;
   /** To read. A change goes through `writer`, which also tells the assistant. */
   readonly gh: GitHub;
-  private waiting: Waiting;
+  readonly waiting: Waiting;
+  readonly pictures: Pictures;
 
-  constructor(private shell: Shell, private real: typeof fetch) {
+  constructor(private shell: Shell, private real: typeof fetch, pictures?: Pictures) {
     this.gh = new GitHub('kept by the app', this.repo, this.send);
-    this.waiting = new Waiting(this.repo);
+    this.pictures = pictures ?? new PhonePictures(this.repo);
+    this.waiting = new Waiting(this.repo, this.pictures);
   }
 
   get repo() { return about(this.shell).repo; }
@@ -58,6 +107,7 @@ export class Alone {
     } catch { /* as if offline */ }
     if (res && !res.headers.has('X-Offline')) return res;
     this.lost++;
+    if (method === 'PATCH' || method === 'PUT') this.unsure = true;
     throw new TypeError('offline');
   };
 
@@ -85,7 +135,7 @@ export class Alone {
   private agent({ agent, timezone }: Names) { return agent ? { recipient: agent, timeZone: timezone } : undefined; }
 
   async writer(): Promise<GitHub> {
-    return new GitHub('kept by the app', this.repo, this.send, this.agent(await this.names()));
+    return new Reached(this, 'kept by the app', this.repo, this.send, this.agent(await this.names()));
   }
 
   /** The copy kept here at once, then what GitHub has when the page asks for it. */
@@ -94,42 +144,71 @@ export class Alone {
     const saved = !fresh && kept !== '';
     if (!saved && await this.sendWaiting()) this.shell.changed();
     const sha = saved ? kept : await this.gh.resolveRef(ref);
-    const snap = await snapshotFromFiles(await this.files(sha), { repo, ref, sha });
-    const there = new Set(snap.items.map((i) => i.path));
-    snap.items.push(...(await this.waiting.items()).filter((i) => !there.has(i.path)));
-    return json({ ...snap, ...(saved ? { saved } : {}) });
+    const files = new Map((await this.files(sha)).map((f) => [f.path, f]));
+    for (const path of this.waiting.paths()) {
+      const file = files.get(path), text = this.waiting.over(path, file && fromUtf8(file.data));
+      if (text === undefined) files.delete(path);
+      else files.set(path, { path, data: utf8(text) });
+    }
+    const snap = await snapshotFromFiles([...files.values()], { repo, ref, sha });
+    const waiting = this.waiting.list().length, both = saved ? [] : this.waiting.both();
+    const stuck = waiting && this.waiting.stuck ? this.explain(this.waiting.stuck, this.lost) ?? this.waiting.stuck.message : undefined;
+    return json({ ...snap, ...(saved ? { saved } : {}), ...(waiting ? { waiting } : {}), ...(stuck ? { stuck } : {}), ...(both.length ? { both } : {}) });
   }
 
-  /** What was captured offline. A failure never hides the vault: it is tried again at the next refresh. */
+  /** What was written offline. A failure never hides the vault: it is tried again at the next refresh. */
   async sendWaiting(): Promise<boolean> {
     if (!this.waiting.list().length) return false;
-    try {
-      await this.waiting.send(await this.writer(), this.ref);
-      return true;
-    } catch { return false; }
+    const send = async () => {
+      try { return await this.waiting.send(await this.writer(), this.ref); } catch { return false; }
+    };
+    // The widget's page may do the same meanwhile.
+    const locks = globalThis.navigator?.locks;
+    return locks ? await locks.request('hyvault.waiting', send) : send();
   }
 
-  /** A capture or a message that did not leave stays here, as if it were saved. */
-  private async keep(body: BodyInit | null | undefined): Promise<Response | undefined> {
-    const { path, fm, body: text, message } = JSON.parse(String(body)) as CreateRequest;
-    if (!/^(inbox|handoff)\/[^/]+\.md$/.test(path)) return undefined;
-    this.waiting.add({ path, text: serializeFile(fm, text ?? ''), message: appMessage(message) });
-    const [item] = (await this.waiting.items()).slice(-1);
-    return json({ commit: '', files: [{ path, sha: item.sha, fm: item.fm, body: item.body }] } satisfies WriteResponse, 201);
+  /** Photos opened before are kept: the archive leaves them out. */
+  private async picture(url: URL, ask: () => Promise<Response>): Promise<Response> {
+    const path = url.searchParams.get('path') ?? '';
+    const kept = await this.pictures.get(path).catch(() => undefined);
+    if (kept) return new Response(kept as BodyInit);
+    const res = await ask();
+    if (!res.ok) return res;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    await this.pictures.put(path, bytes, false).catch(() => undefined); // no room left: shown all the same
+    return new Response(bytes as BodyInit);
   }
 
   private async handle(url: URL, init: RequestInit): Promise<Response> {
     const name = url.pathname.slice('/api/'.length);
     if (name === 'snapshot') return this.snapshot(url.searchParams.get('fresh') === '1');
-    const handler = init.method === 'POST' ? routes[name]?.onRequestPost : routes[name]?.onRequestGet;
+    const post = init.method === 'POST';
+    const handler = post ? routes[name]?.onRequestPost : routes[name]?.onRequestGet;
     if (!handler) return json({ error: 'not_found' }, 404);
-    // What waits goes first, so that it can be filed or answered.
-    if (init.method === 'POST' && await this.sendWaiting()) this.shell.changed();
     const { agent, timezone } = await this.names();
-    const env: Env = { GITHUB_TOKEN: 'kept by the app', VAULT_REPO: this.repo, VAULT_REF: this.ref, HYVAULT_TIMEZONE: timezone, ...(agent ? { HYVAULT_AGENT: agent } : {}) };
-    const res = await handler({ env, request: new Request(url, { method: init.method, headers: init.headers, body: init.body }) });
-    if (init.method === 'POST' && res.ok) this.shell.changed();
-    return res;
+    const run = (gh: GitHub) => {
+      const env: Env = { gh, VAULT_REPO: this.repo, VAULT_REF: this.ref, HYVAULT_TIMEZONE: timezone, ...(agent ? { HYVAULT_AGENT: agent } : {}) };
+      return Promise.resolve(handler({ env, request: new Request(url, { method: init.method, headers: init.headers, body: init.body }) }));
+    };
+    const writer = await this.writer();
+    if (name === 'picture') return this.picture(url, () => run(writer));
+    if (!post) return run(writer);
+
+    // What waits goes first, so that a change follows the ones before it.
+    const before = this.lost;
+    this.unsure = false;
+    if (await this.sendWaiting()) this.shell.changed();
+    if (this.lost === before) {
+      const res = await run(writer);
+      if (res.ok) this.shell.changed();
+      if (res.status < 500 || this.lost === before) return res;
+    }
+    const { sha } = about(this.shell);
+    if (!OFFLINE.has(name) || !sha) throw new TypeError('offline');
+    const res = await run(new Kept(this, await this.files(sha), this.unsure));
+    if (!res.ok) return res;
+    this.shell.changed(); // asks for the widget's next refresh, which waits for a connection
+    return json({ ...await res.json() as WriteResponse, waiting: true }, res.status);
   }
 
   /** What to tell the owner when GitHub does not give the vault, when there is something to tell. */
@@ -147,8 +226,6 @@ export class Alone {
     const before = this.lost;
     const res = await this.handle(url, init).catch(fail);
     if (res.status >= 500 && this.lost > before) {
-      const kept = url.pathname === '/api/create' && await this.keep(init.body);
-      if (kept) return kept;
       throw new TypeError('offline');
     }
     if (res.ok) return res;

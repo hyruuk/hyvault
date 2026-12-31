@@ -20,6 +20,8 @@ export class MemoryGitHub {
   private commits: Commit[] = [];
   private trees = new Map<string, Files>();
   private made = 0;
+  /** photos, by their sha: a file holds `picture:<sha>` */
+  private pictures = new Map<string, string>();
 
   constructor(files: Files, past: Past[]) {
     // from the files of today back to the first one
@@ -55,9 +57,14 @@ export class MemoryGitHub {
 
     if (init.method === 'POST' && path === '/git/trees') {
       const tree: Files = new Map(this.head.files);
-      for (const f of body.tree as Array<{ path: string; content?: string }>) tree.set(f.path, f.content ?? null);
+      for (const f of body.tree as Array<{ path: string; content?: string; sha?: string | null }>) tree.set(f.path, f.content ?? (f.sha ? `picture:${f.sha}` : null));
       const sha = this.id();
       this.trees.set(sha, tree);
+      return answer({ sha });
+    }
+    if (init.method === 'POST' && path === '/git/blobs') {
+      const sha = this.id();
+      this.pictures.set(sha, body.content);
       return answer({ sha });
     }
     if (init.method === 'POST' && path === '/git/commits') {
@@ -88,10 +95,17 @@ export class MemoryGitHub {
       if (String(new Headers(init.headers).get('Accept')).endsWith('.sha')) return new Response(commit.sha);
       return answer(await this.changed(commit));
     }
+    if (path.startsWith('/git/trees/')) return answer({ tree: [...this.head.files].flatMap(([p, text]) => (text === null ? [] : [{ path: p, type: 'blob' }])) });
+    if (path.startsWith('/git/blobs/')) {
+      for (const { files } of this.commits) for (const text of files.values())
+        if (text !== null && await gitBlobSha(text) === last) return answer({ content: toBase64(utf8(text)), encoding: 'base64' });
+      return answer({}, 404);
+    }
     if (path.startsWith('/contents/')) {
       const file = path.slice('/contents/'.length);
       const text = this.find(searchParams.get('ref') ?? 'main')?.files.get(file);
       if (text === undefined || text === null) return answer({}, 404);
+      if (text.startsWith('picture:')) return new Response(fromBase64(this.pictures.get(text.slice(8))!) as BodyInit);
       return answer({ type: 'file', path: file, sha: await gitBlobSha(text), encoding: 'base64', content: toBase64(utf8(text)) });
     }
     return answer({}, 404);

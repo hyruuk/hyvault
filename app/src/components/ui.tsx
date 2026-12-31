@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { countSteps } from '../../shared/steps';
 import { renderMarkdown, type Resolver } from '../lib/markdown';
+import { pictureUrl } from '../lib/photo';
 import type { Toast } from '../store';
 import { useTheme } from '../theme';
 
@@ -18,6 +19,7 @@ const PATHS = {
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   steps: 'M6 3.7a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2M6 15.1a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2M12.5 6.3H20M12.5 17.7H20',
   quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
+  camera: 'M4 8h3l1.7-2.500h6.600L17 8h3v11H4zM12 10a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.700l1-1',
   undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
@@ -89,10 +91,18 @@ export function Empty({ children }: { children: ComponentChildren }) {
   return <p class="empty">{children}</p>;
 }
 
-/** With `onStep`, the `- [ ]` lines of the text can be ticked. */
-export function Markdown({ text, resolve, class: cls = '', onStep }: { text: string; resolve?: Resolver; class?: string; onStep?: (index: number, done: boolean) => void }) {
+/** With `onStep`, the `- [ ]` lines of the text can be ticked. `path`: the file of the text, to find the pictures beside it. */
+export function Markdown({ text, resolve, class: cls = '', onStep, path }: { text: string; resolve?: Resolver; class?: string; path?: string; onStep?: (index: number, done: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const html = renderMarkdown(text, resolve);
+  const html = renderMarkdown(text, resolve, path);
+  useLayoutEffect(() => {
+    for (const img of ref.current?.querySelectorAll<HTMLImageElement>('img[data-picture]:not([src])') ?? []) {
+      pictureUrl(img.dataset.picture!).then((url) => { img.src = url; }, () => {
+        img.classList.add('is-missing');
+        img.alt = 'This photo opens with a connection.';
+      });
+    }
+  });
   useLayoutEffect(() => {
     const boxes = [...(ref.current?.querySelectorAll<HTMLInputElement>('li input[type=checkbox]') ?? [])];
     // a spelling read differently here and in the file stays read-only

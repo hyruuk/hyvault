@@ -20,6 +20,12 @@ export interface Snapshot {
   sha: string;
   /** the copy kept by the app, not yet compared with GitHub */
   saved?: boolean;
+  /** how many changes made in the app have not reached GitHub yet */
+  waiting?: number;
+  /** why GitHub refuses one of them, when it is not the connection */
+  stuck?: string;
+  /** files where two versions of a passage were kept since the last time */
+  both?: string[];
   fetchedAt: string;
   items: Item[];
   /** knowledge/*.json by base name (related, themes, graph, papers…) */
@@ -50,10 +56,11 @@ export interface CreateRequest {
  * One change of a multi-file commit. Either `content` (full text, null =
  * delete) or a patch (`fm` and/or `body`) applied to the current file.
  * `sha` = blob sha the client expects; for a new file (content set, no sha)
- * the path must not exist yet.
+ * the path must not exist yet. `picture` is a new photo, a JPEG in base64.
  */
 export interface Change {
   path: string;
+  picture?: string;
   content?: string | null;
   fm?: FrontmatterPatch;
   body?: string;
@@ -77,6 +84,10 @@ export interface FileResult {
 export interface WriteResponse {
   commit: string;
   files: FileResult[];
+  /** files that had also changed elsewhere: both changes are in them. `both`: two versions of a passage follow each other */
+  merged?: Array<{ path: string; both: boolean }>;
+  /** kept by the app until it reaches GitHub */
+  waiting?: boolean;
 }
 
 export interface ApiErrorBody {

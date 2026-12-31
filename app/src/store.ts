@@ -12,6 +12,8 @@ import { guessType } from '../shared/paths';
 import { addPair, addPaper } from '../shared/refused';
 import type { Change, Item, Snapshot, WriteResponse } from '../shared/types';
 import { api, ApiError, loaded } from './api';
+import { fileHref, fileTitle } from './lib/data';
+import { shortTitle } from './lib/text';
 
 export interface Toast {
   id: number;
@@ -24,6 +26,8 @@ export interface State {
   snap: Snapshot | null;
   loading: boolean;
   error: string | null;
+  /** the last refresh did not reach the vault */
+  offline?: boolean;
   needsLogin?: boolean;
   pending: number;
   toasts: Toast[];
@@ -106,7 +110,15 @@ function putBack(paths: string[]) {
   }
 }
 
+/** Nothing was lost, but the owner may want to choose. */
+function tellBoth(path: string) {
+  const item = find(path);
+  if (item) toast(`“${shortTitle(fileTitle(item))}” also changed elsewhere. Both versions are in it.`, 9000, { href: fileHref(item), label: 'Read' });
+}
+
 function applyResult(res: WriteResponse) {
+  // what waited before goes first: once a change has left, nothing does
+  if (state.snap && !state.snap.stuck) set({ snap: { ...state.snap, waiting: res.waiting ? (state.snap.waiting ?? 0) + 1 : 0 } });
   setItems((items) => {
     let out = items;
     for (const f of res.files) {
@@ -121,6 +133,7 @@ function applyResult(res: WriteResponse) {
     }
     return out;
   });
+  for (const { path, both } of res.merged ?? []) if (both) tellBoth(path);
 }
 
 async function load(fresh: boolean, afterWrite = false) {
@@ -135,11 +148,12 @@ async function load(fresh: boolean, afterWrite = false) {
     staleShas.clear();
     before.clear();
     loaded.ref = snap.ref;
-    set({ snap, loading: false, error: null, needsLogin: false, lastSync: Date.now() });
+    set({ snap, loading: false, error: null, offline: false, needsLogin: false, lastSync: Date.now() });
+    for (const path of snap.both ?? []) tellBoth(path);
     return true;
   } catch (e) {
     const msg = e instanceof ApiError ? e.message : String(e);
-    set({ loading: false, error: msg, needsLogin: e instanceof ApiError && e.code === 'access' });
+    set({ loading: false, error: msg, offline: e instanceof ApiError && e.code === 'offline', needsLogin: e instanceof ApiError && e.code === 'access' });
     return false;
   }
 }

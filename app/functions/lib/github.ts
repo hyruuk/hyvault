@@ -4,8 +4,9 @@ import { signalForDay, type AgentSignal } from './signal';
 import { fromBase64, fromUtf8, gitBlobSha, toBase64, utf8 } from './bytes';
 import { parseFile, patchFile } from '../../shared/frontmatter';
 import type { ChangedFile } from '../../shared/changes';
-import { isContentPath } from '../../shared/paths';
-import type { Change, FileResult } from '../../shared/types';
+import { mergeFile } from '../../shared/merge';
+import { isContentPath, PICTURES_RULE } from '../../shared/paths';
+import type { Change, FileResult, WriteResponse } from '../../shared/types';
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -27,6 +28,51 @@ export interface RepoFile {
   path: string;
   sha: string;
   text: string;
+}
+
+type TreeEntry = { path: string; mode: '100644'; type: 'blob'; content?: string; sha?: string | null };
+
+interface Prepared {
+  /** what to write: `text` null removes the file. `from`: what it held before */
+  texts: Array<{ path: string; text: string | null; from?: string }>;
+  files: FileResult[];
+  merged: Array<{ path: string; both: boolean }>;
+}
+
+/**
+ * What a list of changes gives, on top of the files that `read` finds. A file
+ * that is not the one a change was made from is a conflict, unless `blob` can
+ * find that older text: then both changes are put together.
+ */
+export async function prepare(changes: Change[], read: (path: string) => Promise<RepoFile | null>,
+  blob?: (sha: string) => Promise<string | null>): Promise<Prepared> {
+  const out: Prepared = { texts: [], files: [], merged: [] };
+  for (const ch of changes) {
+    if (ch.picture !== undefined) continue;
+    const cur = await read(ch.path);
+    const moved = ch.sha !== undefined && cur?.sha !== ch.sha;
+    if (ch.content === null) {
+      if (moved) throw conflict(`${ch.path} changed elsewhere`);
+      if (!cur) throw conflict(`${ch.path} is already gone`);
+      out.texts.push({ path: ch.path, text: null, from: cur.text });
+      out.files.push({ path: ch.path, sha: null });
+      continue;
+    }
+    const start = moved && cur && blob ? await blob(ch.sha!) : null;
+    if (moved && start === null) throw conflict(`${ch.path} changed elsewhere`);
+    if (ch.content !== undefined && ch.sha === undefined && cur) throw conflict(`${ch.path} already exists`);
+    if (ch.content === undefined && !cur) throw conflict(`${ch.path} is gone`);
+    let text = ch.content ?? patchFile(start ?? cur!.text, ch.fm ?? {}, ch.body);
+    if (start !== null) {
+      const { text: together, both } = mergeFile(start, text, cur!.text);
+      text = together;
+      out.merged.push({ path: ch.path, both });
+    }
+    const { fm, body } = parseFile(text);
+    out.texts.push({ path: ch.path, text, from: cur?.text });
+    out.files.push({ path: ch.path, sha: await gitBlobSha(text), fm, body });
+  }
+  return out;
 }
 
 export class GitHub {
@@ -138,6 +184,29 @@ export class GitHub {
     return { path, sha: j.sha, text: fromUtf8(bytes) };
   }
 
+  /** An earlier text of a file, from its blob sha. */
+  async blob(sha: string): Promise<string | null> {
+    if (!/^[0-9a-f]{40}$/.test(sha)) return null;
+    const res = await this.request('GET', `/repos/${this.repo}/git/blobs/${sha}`);
+    if (res.status === 404 || res.status === 422) return null;
+    if (!res.ok) throw await this.error(res, 'read an earlier version');
+    return fromUtf8(fromBase64(((await res.json()) as { content: string }).content));
+  }
+
+  /** A picture of the vault, as it is. */
+  async picture(path: string, ref: string): Promise<Uint8Array | null> {
+    const res = await this.request('GET', `/repos/${this.repo}/contents/${encodePath(path)}?ref=${encodeURIComponent(ref)}`, undefined, 'application/vnd.github.raw+json');
+    if (res.status === 404) return null;
+    if (!res.ok) throw await this.error(res, `read ${path}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
+  /** The files of a commit, by name only. */
+  async paths(ref: string): Promise<string[]> {
+    const list = await this.json<{ tree: Array<{ path: string; type: string }> }>('GET', `/repos/${this.repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+    return list.tree.filter((f) => f.type === 'blob').map((f) => f.path);
+  }
+
   /** Create (no sha) or update (sha = current blob) a file in one commit. */
   async putFile(path: string, text: string, message: string, branch: string, sha?: string): Promise<{ commit: string; sha: string }> {
     // A single atomic Git update prevents alerts for failed or conflicting writes.
@@ -160,37 +229,26 @@ export class GitHub {
 
   /**
    * Several changes in one commit through the git data API. Expected shas are
-   * checked against the branch head; a moved head is retried once.
+   * checked against the branch head; a moved head is retried once. With
+   * `merge`, a file that changed elsewhere gets both changes.
    */
-  async commitChanges(changes: Change[], message: string, branch: string): Promise<{ commit: string; files: FileResult[] }> {
+  async commitChanges(changes: Change[], message: string, branch: string, merge = false): Promise<Omit<WriteResponse, 'waiting'>> {
+    const pictures: TreeEntry[] = [];
     for (let attempt = 0; ; attempt++) {
       const ref = await this.json<{ object: { sha: string } }>('GET', `/repos/${this.repo}/git/ref/heads/${encodeURIComponent(branch)}`);
       const head = ref.object.sha;
       const base = await this.json<{ tree: { sha: string } }>('GET', `/repos/${this.repo}/git/commits/${head}`);
 
-      const tree: Array<{ path: string; mode: '100644'; type: 'blob'; content?: string; sha?: null }> = [];
-      const files: FileResult[] = [];
-      for (const ch of changes) {
-        const cur = await this.getFile(ch.path, head);
-        if (ch.sha !== undefined && cur?.sha !== ch.sha) throw conflict(`${ch.path} changed elsewhere`);
-        if (ch.content === null) {
-          if (!cur) throw conflict(`${ch.path} is already gone`);
-          tree.push({ path: ch.path, mode: '100644', type: 'blob', sha: null });
-          files.push({ path: ch.path, sha: null });
-          continue;
-        }
-        let text: string;
-        if (ch.content !== undefined) {
-          if (ch.sha === undefined && cur) throw conflict(`${ch.path} already exists`);
-          text = ch.content;
-        } else {
-          if (!cur) throw conflict(`${ch.path} is gone`);
-          text = patchFile(cur.text, ch.fm ?? {}, ch.body);
-        }
-        tree.push({ path: ch.path, mode: '100644', type: 'blob', content: text });
-        const { fm, body } = parseFile(text);
-        files.push({ path: ch.path, sha: await gitBlobSha(text), fm, body });
+      const { texts, files, merged } = await prepare(changes, (path) => this.getFile(path, head), merge ? (sha) => this.blob(sha) : undefined);
+      const tree: TreeEntry[] = texts.map(({ path, text }) => ({ path, mode: '100644', type: 'blob', ...(text === null ? { sha: null } : { content: text }) }));
+      const photos = changes.filter((ch) => ch.picture !== undefined);
+      if (photos.length && !await this.getFile(PICTURES_RULE.path, head)) tree.push({ ...PICTURES_RULE, mode: '100644', type: 'blob' });
+      // Sent once, even when the branch moves meanwhile. Until a commit names them they are nowhere.
+      for (const { path, picture } of photos.slice(pictures.length)) {
+        const { sha } = await this.json<{ sha: string }>('POST', `/repos/${this.repo}/git/blobs`, { content: picture, encoding: 'base64' });
+        pictures.push({ path, mode: '100644', type: 'blob', sha });
       }
+      tree.push(...pictures);
 
       if (this.agent) {
         const signal = signalForDay(this.agent);
@@ -202,7 +260,7 @@ export class GitHub {
       const newTree = await this.json<{ sha: string }>('POST', `/repos/${this.repo}/git/trees`, { base_tree: base.tree.sha, tree });
       const commit = await this.json<{ sha: string }>('POST', `/repos/${this.repo}/git/commits`, { message, tree: newTree.sha, parents: [head] });
       const res = await this.request('PATCH', `/repos/${this.repo}/git/refs/heads/${encodeURIComponent(branch)}`, { sha: commit.sha, force: false });
-      if (res.ok) return { commit: commit.sha, files };
+      if (res.ok) return { commit: commit.sha, files, ...(merged.length ? { merged } : {}) };
       if ((res.status === 422 || res.status === 409) && attempt === 0) continue; // head moved: re-check and retry
       if (res.status === 422 || res.status === 409) throw conflict('the branch moved during the commit');
       throw await this.error(res, 'update ref');

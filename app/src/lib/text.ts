@@ -3,6 +3,7 @@
 /** Plain-text excerpt of Markdown, for previews. */
 export function excerpt(md: string, max = 200): string {
   const text = md
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '')
     .replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, t, a) => a || t)
     .replace(/[#>*_`~]+/g, '')

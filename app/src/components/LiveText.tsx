@@ -24,6 +24,8 @@ export interface LiveTextProps {
   onInput: (text: string) => void;
   onSave: () => void;
   onCancel: () => void;
+  /** Filled with a way to add a line where the cursor is. */
+  insert?: { current: ((text: string) => void) | null };
   /** Shown next to the formatting buttons. */
   children?: ComponentChildren;
 }
@@ -148,7 +150,13 @@ export default function LiveText(props: LiveTextProps) {
     const v = new EditorView({ state, parent: host.current! });
     view.current = v;
     if (p.autoFocus) v.focus();
-    return () => { v.destroy(); view.current = null; };
+    if (p.insert) p.insert.current = (line) => {
+      // on lines of its own, after the one being written
+      const at = v.state.doc.lineAt(v.state.selection.main.head);
+      const text = `${at.text.trim() ? '\n\n' : ''}${line}\n\n`;
+      v.dispatch({ changes: { from: at.to, insert: text }, selection: { anchor: at.to + text.length }, scrollIntoView: true, userEvent: 'input' });
+    };
+    return () => { v.destroy(); view.current = null; if (p.insert) p.insert.current = null; };
   }, []);
 
   useEffect(() => {

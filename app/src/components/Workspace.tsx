@@ -3,8 +3,9 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { about } from '../alone/shell';
 import type { Item } from '../../shared/types';
 import { fileHref, fileTitle } from '../lib/data';
-import { saveFileBody } from '../lib/actions';
+import { keepPhoto, saveFileBody } from '../lib/actions';
 import { getState, toast } from '../store';
+import { PhotoButton } from './PhotoButton';
 import { Icon } from './ui';
 import { Writer } from './Writer';
 
@@ -155,23 +156,31 @@ export function Editor({ item }: { item: Item }) {
     update(item.path, { ...draft, busy: true });
     if (await saveFileBody(item, text, base)) {
       update(item.path);
-      toast('Saved to GitHub.');
+      toast(getState().snap?.waiting ? 'Saved on this phone. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
       return;
     }
     const fresh = getState().snap?.items.find((i) => i.path === item.path);
     update(item.path, fresh && fresh.sha !== base ? { ...draft, base: fresh.sha, conflict: true } : draft);
+  };
+  const insert = useRef<((text: string) => void) | null>(null);
+  const photo = async (picture: string) => {
+    const line = await keepPhoto(item, picture);
+    if (!line) return;
+    if (insert.current) insert.current(line);
+    else update(item.path, { ...draft, text: `${text.trimEnd()}\n\n${line}\n`.trimStart() });
   };
   const cancel = () => {
     if (!busy && (!dirty(draft) || confirm('Discard changes?'))) update(item.path);
   };
   return (
     <form class="note-editor" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      {conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to replace that version or cancel to read it.</p>}
-      <Writer text={text} source={item} busy={busy} autoFocus label={item.type === 'task' ? 'Task description' : 'Text'}
+      {conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to put both together, or cancel to read it.</p>}
+      <Writer text={text} source={item} busy={busy} autoFocus insert={insert} label={item.type === 'task' ? 'Task description' : 'Text'}
         onInput={(next) => update(item.path, { ...draft, text: next })} onSave={() => void save()} onCancel={cancel}>
         <div class="form-actions editor-actions">
-          <button class="btn btn-accent" disabled={busy} title="Save (Ctrl+S)">{busy ? 'Saving…' : conflict ? 'Replace on GitHub' : 'Save'}</button>
+          <button class="btn btn-accent" disabled={busy} title="Save (Ctrl+S)">{busy ? 'Saving…' : 'Save'}</button>
           <button type="button" class="btn btn-quiet" onClick={cancel} disabled={busy} title="Cancel (Esc)">Cancel</button>
+          <PhotoButton quiet onPhoto={photo} disabled={busy} />
         </div>
       </Writer>
     </form>

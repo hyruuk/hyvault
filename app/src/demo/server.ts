@@ -5,6 +5,7 @@ import * as alerts from '../../functions/api/alerts';
 import * as changes from '../../functions/api/changes';
 import * as commit from '../../functions/api/commit';
 import * as create from '../../functions/api/create';
+import * as picture from '../../functions/api/picture';
 import * as refuse from '../../functions/api/refuse';
 import * as undo from '../../functions/api/undo';
 import * as write from '../../functions/api/write';
@@ -13,7 +14,7 @@ import { snapshotFromFiles } from '../../functions/lib/snapshot';
 import type { MemoryGitHub } from './github';
 
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
-const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, refuse, undo, write };
+const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, picture, refuse, undo, write };
 
 /** A `fetch` that answers the calls of the dashboard and of its handlers. */
 export function demoFetch(github: MemoryGitHub, otherwise: typeof fetch): typeof fetch {

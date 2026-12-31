@@ -44,6 +44,34 @@ export function isKnowledgePath(path: string): boolean {
   return /^knowledge\/[^/]+\.json$/.test(path);
 }
 
+/** Photos have a folder of their own, by year. */
+export const PICTURES = 'attachments';
+/** Keeps them out of the archive that a dashboard or an app downloads after each change: they are read one by one. */
+export const PICTURES_RULE = { path: `${PICTURES}/.gitattributes`, content: '* export-ignore\n' };
+
+/** A photo that the app may add. */
+export const isNewPicture = (path: string) => /^attachments\/\d{4}\/\d{8}-\d{6}-[a-z0-9]{4}\.jpg$/.test(path);
+/** A picture kept anywhere in the vault. */
+export const isPicture = (path: string) => !!cleanPath(path) && /\.(?:jpe?g|png|webp|gif)$/i.test(path);
+
+/** `date` YYYY-MM-DD, `time` HH:MM:SS, and a few letters for two photos of the same second. */
+export function picturePath(date: string, time: string, letters: string): string {
+  return `${PICTURES}/${date.slice(0, 4)}/${date.replace(/-/g, '')}-${time.replace(/:/g, '')}-${letters}.jpg`;
+}
+
+/** Where a picture named in a file is: from the top of the vault (`/attachments/…`), or beside the file. */
+export function pictureIn(file: string, src: string): string | null {
+  let name: string;
+  try { name = decodeURIComponent(src.split(/[?#]/)[0]); } catch { return null; }
+  const parts = name.startsWith('/') ? [] : file.split('/').slice(0, -1);
+  for (const part of name.replace(/^\//, '').split('/')) {
+    if (part === '..') { if (!parts.length) return null; parts.pop(); }
+    else if (part !== '.') parts.push(part);
+  }
+  const path = parts.join('/');
+  return isPicture(path) ? path : null;
+}
+
 export function guessType(path: string): string {
   return TYPE_BY_FOLDER[path.split('/')[0]] ?? 'unknown';
 }

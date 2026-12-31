@@ -100,7 +100,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
           </p>
         )}
         <ChainSteps task={task} items={items} today={today} />
-        {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} resolve={linkResolver(items, task)} class="sheet-body" onStep={st === 'done' || st === 'dropped' ? undefined : (i, done) => void tickStep(task, i, done)} />}
+        {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} path={task.path} resolve={linkResolver(items, task)} class="sheet-body" onStep={st === 'done' || st === 'dropped' ? undefined : (i, done) => void tickStep(task, i, done)} />}
         <div class="sheet-actions">
           {!editing && <button type="button" class="btn btn-sm" onClick={edit}>Edit description</button>}
           <button type="button" ref={askButton} class="btn btn-sm" aria-expanded={asking} onClick={() => {

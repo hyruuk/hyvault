@@ -165,6 +165,8 @@ export function App() {
     };
     const onVisible = () => document.visibilityState === 'visible' && onFocus();
     addEventListener('focus', onFocus);
+    const onLine = () => void refresh(true);
+    addEventListener('online', onLine);
     document.addEventListener('visibilitychange', onVisible);
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
@@ -188,6 +190,7 @@ export function App() {
     addEventListener('keydown', onKey);
     return () => {
       removeEventListener('focus', onFocus);
+      removeEventListener('online', onLine);
       document.removeEventListener('visibilitychange', onVisible);
       removeEventListener('keydown', onKey);
     };
@@ -231,7 +234,7 @@ export function App() {
             <span class={s.loading || s.pending ? 'spin' : ''}>
               <Icon name="refresh" size={16} />
             </span>
-            <span class="sync-label">{s.pending ? 'Saving…' : s.loading ? 'Refreshing…' : s.error ? 'Retry' : 'Up to date'}</span>
+            <span class="sync-label">{s.pending ? 'Saving…' : s.loading ? 'Refreshing…' : s.offline && globalThis.hyvault ? 'Offline' : s.error ? 'Retry' : s.snap?.waiting ? 'Not sent yet' : 'Up to date'}</span>
           </button>
           <button type="button" class="btn btn-quiet btn-icon" onClick={() => setSettings(true)} aria-label="Settings" title="Settings">
             <Icon name="settings" size={18} />
@@ -264,7 +267,9 @@ export function App() {
             </div>
           ) : (
             <>
-              {s.error && <p class="notice notice-soft">Could not refresh. {s.error} {login}</p>}
+              {s.offline && globalThis.hyvault ? <p class="notice notice-soft">Offline. What you change is kept here and sent with the next connection.</p>
+                : s.error && <p class="notice notice-soft">Could not refresh. {s.error} {login}</p>}
+              {!s.error && s.snap.stuck && <p class="notice notice-soft">A change made on this phone could not be sent yet. {s.snap.stuck}</p>}
               {route === 'today' && <Today />}
               {route === 'inbox' && <Inbox />}
               {route === 'tasks' && <Tasks sub={sub} />}
