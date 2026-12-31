@@ -19,7 +19,7 @@
 - **Throw things in.** A few words are enough, typed, dictated or said to your assistant.
 - **It tends, you think.** It files, links and suggests on its own, tells you, and asks when it is not sure. Your permanent notes stay yours alone. [What it may do](docs/agents.md#what-it-may-do).
 - **Everything can be undone**, with one button.
-- **Calm.** One to three things for today, and no count of what is late.
+- **Calm.** One to three things for today. What has been waiting comes back gently, until you decide.
 - **Yours.** Plain files in your own repository. They open in any editor, and outlive this tool.
 
 The assistant is the one you already use, as long as it can read and write a Git repository. hyvault works without one too.

@@ -144,7 +144,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
 
 /**
  * “À trier”: old tasks, oldest first, five then “voir les autres”. No
- * count, no age. A row that leaves (kept, later, compost, deleted, merged,
+ * count; each row says how long it has been there. A row that leaves (kept, later, compost, deleted, merged,
  * done) hands the focus to the next one, or to the page title when none is left.
  */
 function Triage({ tasks, today, projects, obsidian = false }: { obsidian?: boolean; tasks: Item[]; today: string; projects: Map<string, Item> }) {
@@ -178,7 +178,7 @@ function Triage({ tasks, today, projects, obsidian = false }: { obsidian?: boole
       </h2>
       <p class="triage-note">{obsidian
         ? 'Open a title for context or use Ask to discuss it without leaving review. Decisions save automatically.'
-        : 'Revisit older tasks. Keep, postpone or compost them.'}</p>
+        : 'These have been waiting. Do them, postpone them, or let them go.'}</p>
       <ul class="tasks" ref={list}>
         {shown.map((t, i) => {
           const p = typeof t.fm.project === 'string' ? projects.get(t.fm.project) : undefined;

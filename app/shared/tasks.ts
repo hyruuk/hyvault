@@ -216,9 +216,12 @@ export function ageDays(it: Item, today: string): number | undefined {
   return t === undefined ? undefined : Math.max(0, daysBetween(t, today));
 }
 
+/** Waiting for a decision: untouched for a while, or since its deadline went by. “Keep” touches it. */
 export function isStale(it: Item, today: string, staleAfterDays = 30): boolean {
   const a = ageDays(it, today);
-  return !needsReview(it) && !isPinned(it) && a !== undefined && a >= staleAfterDays && (statusOf(it) === 'open' || statusOf(it) === 'waiting');
+  const due = str(it.fm.due);
+  const gone = isDate(due) && datePart(due) < today && datePart(touchedOn(it) ?? due) <= datePart(due);
+  return !needsReview(it) && !isPinned(it) && ((a !== undefined && a >= staleAfterDays) || gone) && (statusOf(it) === 'open' || statusOf(it) === 'waiting');
 }
 
 /** `weekly_review.stale_after_days` of config.yaml (a positive number), else 30. */
@@ -231,7 +234,7 @@ export function staleAfterDays(config: unknown): number {
 
 /**
  * « À trier »: open or waiting tasks untouched (`updated`, else `created`)
- * for at least `days` days, oldest first (then by title).
+ * for at least `days` days, or since their deadline went by; oldest first (then by title).
  */
 export function staleTasks(items: Item[], today: string, days = 30): Item[] {
   return items

@@ -6,16 +6,16 @@ description: Sort the week's notes, tidy and reorganize tasks, and look at old t
 
 # Do the weekly review
 
-Goal: notes and tasks stay clear with ten minutes of the owner's time. You prepare, they decide.
+Goal: notes and tasks stay clear with ten minutes of the owner's time, and nothing gets buried by accident. You prepare, they decide.
 
-Before you start, read `AGENTS.md`, `config.yaml`, and “Question” in `.hyvault/rules.md`.
+Before you start, read `AGENTS.md`, `config.yaml`, and “What waits comes back” and “Question” in `.hyvault/rules.md`.
 
 ## Prepare
 
-Gather at most twelve questions, in this order. What does not fit waits for next week, and you do not say how much is left. Leave out what is marked `review: obsidian`.
+Gather at most twelve questions, in this order. What does not fit waits for next week. If older tasks are left, say so in a few words and offer to go on, without a number. Leave out what is marked `review: obsidian`.
 
-1. **Old tasks**, six at most: `open` or `waiting`, untouched for `weekly_review.stale_after_days` (30 by default; `updated`, else `created`). First those whose title speaks of a day gone by, then the oldest. Not the pinned ones, nor the steps locked by `after`.
-   `choices: [Keep, In a month, Waiting for someone, Let it go]`
+1. **Old tasks**, six at most: `open` or `waiting`, untouched for `weekly_review.stale_after_days` (30 by default; `updated`, else `created`), or whose `due` has passed. First those with a date gone by, in `due` or in the title, then the oldest. Say since when each has been there. Not the pinned ones, nor the steps locked by `after`.
+   `choices: [Keep, In a month, Waiting for someone, Already done, Let it go]`
 2. **Quiet projects**, three at most: `active`, with no change to the project or its tasks for as long. Never `permanent` or `side` ones.
    `choices: [Still active, Pause, Done]`
 3. **Tasks that could be easier**, two at most: one to split, to put in order or to group (skill `organize-tasks`). Start with a project the owner worked on this week.
@@ -27,7 +27,7 @@ A quiet week has few questions. Do not fill up to twelve.
 ## Ask
 
 - With the owner there: start with one good thing that moved this week, then one question at a time, short answers welcome ("yes", "drop it", "in two weeks").
-- Otherwise: write the first five as questions for the dashboard, one message each, and no more than five open at once, older ones included. They answer when they like. Do not send a reminder.
+- Otherwise: write the first five as questions for the dashboard, one message each, and no more than five open at once, older ones included. They answer when they like. Do not press: a task left without an answer comes back in a later review.
 
 ## Apply
 
@@ -41,7 +41,7 @@ A quiet week has few questions. Do not fill up to twelve.
 | Done | `status: done` |
 | Still active | `updated` of the project set to now |
 | Yes to a new shape for a task, or a place for a note | what the skill says |
-| No answer | nothing |
+| No answer | nothing: the task comes back in two weeks or more |
 
 One commit per decision, so that each can be undone alone.
 
@@ -49,6 +49,6 @@ One commit per decision, so that each can be undone alone.
 
 1. **Connect the notes** changed since the last review (skill `link-notes`).
 2. **Look at what the owner undid or corrected** this week. If there is a rule behind it, offer the sentence to add to `AGENTS.md`.
-3. **Write `briefs/YYYYMMDD-weekly.md`** (`kind: weekly`) in a few lines: what was decided, what you did on your own, what moved forward. No count of what is late.
+3. **Write `briefs/YYYYMMDD-weekly.md`** (`kind: weekly`) in a few lines: what was decided, what you did on your own, what moved forward. No tally of what did not.
 
 Letting something go is a normal answer: offer it lightly.

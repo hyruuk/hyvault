@@ -37,6 +37,16 @@ it('keeps pinned tasks out of suggestions, the backlog and the review of old tas
   expect([pinned('a', old), task('c', old)].map((t) => isStale(t, today))).toEqual([false, true]);
 });
 
+it('brings a task back as soon as its deadline has gone by, until something is decided', () => {
+  const gone = (fm: Record<string, unknown>) => isStale(task('a', { created: '2030-04-01', ...fm }), '2030-04-11');
+  expect(gone({ due: '2030-04-10' })).toBe(true);
+  expect(gone({ due: '2030-04-11' })).toBe(false);
+  expect(gone({ due: '2030-04-10', updated: '2030-04-11T09:00' })).toBe(false); // kept
+  expect(gone({ due: '2030-04-10', status: 'done' })).toBe(false);
+  expect(gone({ due: '2030-04-10', status: 'scheduled', scheduled: '2030-05-01' })).toBe(false);
+  expect(gone({ due: '2030-04-10', pinned: true })).toBe(false);
+});
+
 it('unpins to the normal state, and “not today” unpins too', () => {
   const t = after(task('a'), pinPatch(now));
   expect(isTodayTask(t, today)).toBe(true);

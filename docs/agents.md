@@ -11,7 +11,8 @@ It takes the initiative, tells you what it did, and asks when it is not sure. Ea
 | **Links and themes** | Links, tags, creates a theme, merges two notes that say the same | When it is only a guess | Offers again what you refused |
 | **Tasks** | Suggests one to three for the day | Setting one aside, moving a deadline, splitting, reordering | Finishes a task for you |
 | **Deleting** | A capture once filed, a duplicate once merged | Anything else | Deletes a task or a note without your yes |
-| **Interrupting you** | A real deadline | | Reminds you of a question you left open |
+| **What has been waiting** | Brings it back, a little at a time | What becomes of it | Lets a task go for you, or reproaches you for it |
+| **Interrupting you** | A real deadline | | Presses you for an answer |
 
 After about three weeks away, you get an overview of what is open, and nothing is dropped.
 
@@ -33,7 +34,7 @@ By default it may read the whole vault. A rule is an instruction, not a lock: wh
 
 | When | Say, or schedule | What happens |
 | --- | --- | --- |
-| Every morning | "Do my morning brief" | Yesterday's list is put away. One to three tasks are suggested, and you pick. |
+| Every morning | "Do my morning brief" | Yesterday's list is put away. One to three tasks are suggested, and you pick. One that has been waiting comes back. |
 | Once a week | "Let's do my weekly review" | At most twelve short questions: old tasks, tasks that could be easier, quiet projects, the notes of the week. |
 | Any time | "File my inbox" | Captures become tasks, notes or journal entries. |
 

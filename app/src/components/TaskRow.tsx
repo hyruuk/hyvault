@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { chainStep, stepBefore } from '../../shared/chains';
 import { addDays } from '../../shared/dates';
-import { isPinned, pointsToPastDay, titleOf } from '../../shared/tasks';
+import { ageDays, ageLabel, isPinned, needsReview, pointsToPastDay, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask, waitTask } from '../lib/actions';
 import { getState, toast } from '../store';
@@ -41,6 +41,7 @@ function meta(t: Item, variant: TaskVariant, today: string, projectTitle?: strin
   }
   if (fm.due && variant !== 'done' && variant !== 'compost') out.push(`due ${relDay(fm.due, today)}`);
   if (variant === 'later' && fm.scheduled) out.push(`returns ${relDay(fm.scheduled, today)}`);
+  if (variant === 'triage' && !needsReview(t) && ageDays(t, today)) out.push(`here ${ageLabel(ageDays(t, today))}`);
   if (fm.recurrence && variant !== 'done') out.push(recurrenceLabel(fm.recurrence));
   return out;
 }

@@ -2,6 +2,17 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
+## Next
+
+### Changed
+
+- **What has been waiting comes back.** Your assistant shows one old task in the morning brief, and up to six in the weekly review, as a fact and without reproach. You do it, postpone it, mark it done or let it go. [What it may do](docs/agents.md#what-it-may-do) says so too.
+- **Review**, in Tasks, says how long each task has been there.
+
+### Fixed
+
+- A task whose deadline had gone by left Today, and only came back after 30 days. It goes to **Review** the next day.
+
 ## 1.3.0 — 2026-12-31
 
 ### Added
