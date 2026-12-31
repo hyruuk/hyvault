@@ -22,7 +22,7 @@ Every note system asks for the same thing in the end: upkeep. File, tag, link, s
 
 ### What is inside
 
-1. **A format**: how a vault is laid out, one file per item, with [rules written for agents](cli/src/hyvault/files/rules.md) and a schema for each type. A check on each push names what does not follow it.
+1. **A format**: how a vault is laid out, one file per item, with [rules written for agents](cli/src/hyvault/files/rules.md), [skills](docs/agents.md#skills) for the common jobs and a schema for each type. A check on each push names what does not follow it.
 2. **Upkeep**: a [command line](docs/cli.md) and a nightly job that find related notes, themes and papers, on your computer.
 3. **Places to meet**: a web app and an Android widget. You tick, search, read and write there. Your assistant uses them too, to ask you a question with ready answers and to show what it changed.
 

@@ -82,6 +82,22 @@ def test_the_examples_of_the_rules_pass_the_check(vault):
     assert seen == set(formats.TYPES) and check.run(vault).issues == []
 
 
+def test_skills_are_complete_and_reach_the_vault(vault):
+    put(vault, "config.yaml", "owner_id: ada\nagent_id: robin-2\n")
+    formats.sync(vault)
+    folder, source = vault / ".hyvault/skills", REPO / "cli/src/hyvault/files/skills"
+    names = sorted(formats.SKILLS)
+    assert names == sorted(p.name for p in source.iterdir()) == sorted(p.name for p in folder.iterdir())
+    rules = (vault / ".hyvault/rules.md").read_text()
+    for name in names:
+        text = (folder / name / "SKILL.md").read_text()
+        meta, body = core.parse(text)
+        assert meta["name"] == name and set(meta) == {"name", "description"} and len(meta["description"]) <= 1024
+        assert f"(skills/{name}/SKILL.md)" in rules and "{{" not in text and "AGENTS.md" in body
+        assert set(re.findall(r"(?:skills?|with) `([a-z]+-[a-z-]+)`", body)) <= set(names)
+    assert check.run(vault).issues == []
+
+
 def test_every_format_has_its_type():
     for kind in formats.TYPES:
         schema = formats.validator(kind, "owner", "agent").schema

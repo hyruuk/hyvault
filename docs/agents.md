@@ -18,9 +18,32 @@ Write the same names in the vault's `config.yaml`, as `owner_id` and `agent_id`,
 | --- | --- |
 | `.hyvault/rules.md` | Folders, file names, every format with an example, general rules. [Read it here](../cli/src/hyvault/files/rules.md). Replaced at each update. |
 | `.hyvault/schemas/` | The JSON schema of each type, for programs. Replaced at each update. |
+| `.hyvault/skills/` | How to do the common jobs, step by step. See [Skills](#skills). Replaced at each update. |
 | `AGENTS.md` | Your own rules. hyvault never changes it after creating it. |
 
 Tell your assistant to read `AGENTS.md` first. `hyvault check` refuses a file that does not follow the formats. `hyvault setup github` runs the same check on each push and leaves the assistant a message when something is wrong.
+
+### Skills
+
+A skill is a page of instructions for one job. An assistant reads it when the job comes up, so its other instructions stay short.
+
+| Skill | When |
+| --- | --- |
+| [file-captures](../cli/src/hyvault/files/skills/file-captures/SKILL.md) | You say "note this", or captures wait in the inbox |
+| [fill-in-task](../cli/src/hyvault/files/skills/fill-in-task/SKILL.md) | A task is created, or about to be suggested |
+| [link-notes](../cli/src/hyvault/files/skills/link-notes/SKILL.md) | A note is new, or the related notes were computed again |
+| [morning-brief](../cli/src/hyvault/files/skills/morning-brief/SKILL.md) | Every morning |
+| [weekly-review](../cli/src/hyvault/files/skills/weekly-review/SKILL.md) | Once a week, for about ten minutes |
+
+They are plain Markdown files, linked from the rules, so any assistant that reads the repository can follow them. hyvault does not start them: ask your assistant, or schedule it. For example, every morning: "In my vault, read `AGENTS.md` and follow `.hyvault/skills/morning-brief/SKILL.md`."
+
+Each one is a `SKILL.md` with a `name` and a `description`, the layout that several coding agents load on their own from a folder of theirs. For Claude Code, link that folder once, from the root of your vault:
+
+```sh
+mkdir -p .claude && ln -s ../.hyvault/skills .claude/skills
+```
+
+To do a job your way, write it in `AGENTS.md`: it wins over the skill. Keep skills of your own outside `.hyvault/`.
 
 ### What the dashboard does with them
 

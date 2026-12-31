@@ -14,6 +14,7 @@ from .settings import Settings, load
 
 FILES = files("hyvault") / "files"
 TYPES = ("brief", "capture", "handoff", "journal", "note", "project", "task", "watch")
+SKILLS = ("file-captures", "fill-in-task", "link-notes", "morning-brief", "weekly-review")
 FOLDER = ".hyvault"
 
 
@@ -47,10 +48,11 @@ def written_version(root: Path) -> str | None:
 
 
 def sync(root: Path) -> list[Path]:
-    """Write .hyvault/rules.md, .hyvault/schemas/ and .hyvault/version. The files that changed."""
+    """Write the rules, skills, schemas and version in .hyvault/. The files that changed."""
     settings = load(root)
     wanted = {"rules.md": fill("rules.md", settings), "version": __version__ + "\n"}
     wanted |= {f"schemas/{k}.schema.json": schema(k, settings.owner, settings.agent) for k in TYPES}
+    wanted |= {f"skills/{s}/SKILL.md": fill(f"skills/{s}/SKILL.md", settings) for s in SKILLS}
     changed = []
     for name, text in wanted.items():
         path = root / FOLDER / name

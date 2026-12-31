@@ -35,7 +35,7 @@ To update an installation that `publish.py` has already set up, describe it once
 
 ```json
 {
-  "version": "0.16.0",
+  "version": "0.17.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -50,17 +50,17 @@ To update an installation that `publish.py` has already set up, describe it once
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.16.0
+git fetch --tags && git checkout v0.17.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
   python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 ```
 
-Then update the command line and the rules kept in your vault. `hyvault sync` commits them.
+Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.16.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.17.0#subdirectory=cli"
 hyvault sync
 ```
 

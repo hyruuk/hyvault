@@ -296,6 +296,18 @@ What to look for, and how.
 
 `knowledge/related.json` lists notes close in meaning, `themes.json` the themes, `papers.json` suggested papers. Never offer again a pair or a paper listed in `knowledge/refused.json`. When you add links to a note, put them at its end, one per line, and leave its text as it is. `map/` has pages for browsing: do not file, link or search there.
 
+## Skills
+
+How to do the common jobs, step by step. Read the one you need before you start. This file and `AGENTS.md` win when they differ.
+
+| Job | Skill |
+|---|---|
+| file what the owner says, or what waits in `inbox/` | [file-captures](skills/file-captures/SKILL.md) |
+| give a task its context and steps | [fill-in-task](skills/fill-in-task/SKILL.md) |
+| add tags and links, bring out themes and doubles | [link-notes](skills/link-notes/SKILL.md) |
+| prepare the day | [morning-brief](skills/morning-brief/SKILL.md) |
+| go through old tasks and quiet projects | [weekly-review](skills/weekly-review/SKILL.md) |
+
 ## Command line
 
 With `hyvault` installed, each write is checked, committed as `code@<host>: …` and pushed.

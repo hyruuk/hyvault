@@ -2,6 +2,14 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.17.0 — 2026-12-31
+
+The phone app is unchanged. Run `hyvault sync` to receive the skills.
+
+### Added
+
+- Five [skills for the assistant](docs/agents.md#skills), kept in the vault: file captures, fill in a task, link notes, write the morning brief, do the weekly review. Any agent that reads the repository can follow them.
+
 ## 0.16.0 — 2026-12-31
 
 Install the phone app again. Remove `widget_version` from your installation file.

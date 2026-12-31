@@ -403,12 +403,12 @@ def use(path: Annotated[Path, typer.Argument(help="Your vault.")]):
 @app.command()
 @handled
 def sync(ctx: typer.Context, no_commit: NoCommit = False, no_push: NoPush = False):
-    """Copy this version's rules and formats to .hyvault/, where agents read them. Run it after each update."""
+    """Copy this version's rules, skills and formats to .hyvault/, where agents read them. Run it after each update."""
     root = _root(ctx)
     changed = formats.sync(root)
     typer.echo(f"{formats.FOLDER}/: hyvault {__version__}, {len(changed)} files updated")
     if changed and not no_commit:
-        git.commit(root, changed, f"{core.me()}: rules and formats of hyvault {__version__}", push=not no_push)
+        git.commit(root, changed, f"{core.me()}: rules, skills and formats of hyvault {__version__}", push=not no_push)
         typer.echo("committed" if no_push else "committed and pushed")
 
 

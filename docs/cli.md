@@ -28,7 +28,7 @@ In an existing vault, run `hyvault sync` once. Commands use the vault you are in
 | `hyvault handoff list`, `send`, `reply` | Messages between you, the assistant and coding agents |
 | `hyvault lit DOI`, `CITEKEY` or `TITLE WORDS` | A reading note from your local Zotero library. A DOI missing there is looked up on OpenAlex. |
 | `hyvault check` | Formats, folders, file names, and a search for secrets in every file |
-| `hyvault sync` | Copy this version's rules and formats to `.hyvault/` |
+| `hyvault sync` | Copy this version's rules, skills and formats to `.hyvault/` |
 
 Each write is checked first, then committed alone as `code@<computer>: …`, rebased and pushed. Use `--no-push` to commit only and `--no-commit` to write only. `hyvault COMMAND --help` lists the options.
 
