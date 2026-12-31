@@ -1,6 +1,18 @@
 # Changelog
 
-Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
+Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
+
+## 1.0.0 — 2026-12-31
+
+The first stable version. It works as 0.23.0 does, and the phone app did not change.
+
+- **[A format](cli/src/hyvault/files/rules.md)** for tasks, notes, projects, a journal and messages, in plain Markdown. From now on a valid file stays valid, or is [converted for you](docs/operations.md#format-of-the-files).
+- **An assistant of your choice**, with [rules on what it may do](docs/contract.md), [nine skills](docs/agents.md#skills) and a [first conversation](docs/start.md) to set things up. Everything it changes can be undone.
+- **A dashboard**, on your computer or online behind your own sign-in, to see, write, search and answer. [Try the demo](https://hyruuk.github.io/hyvault/).
+- **An Android widget** with today's tasks, reminders, a search field and ten pictures of your work.
+- **A [command line](docs/cli.md)** and a nightly job that find related notes, themes and papers on your computer.
+
+Known limits: the dashboard needs a connection, files cannot be renamed or moved from it, there is no widget for iPhone, and you build the phone app yourself.
 
 ## 0.23.0 — 2026-12-31
 

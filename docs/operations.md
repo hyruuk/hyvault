@@ -23,8 +23,9 @@ Run the local server only on loopback. Keep LOCAL_DEV out of production. The aut
 
 The software and your data live in two repositories. This one holds the tool, with no personal data. Your private data repository holds your files and one installation file that says which version you run. Develop changes here, tag a version, then update your installation to that tag.
 
-Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
+Versions follow `MAJOR.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
 
+- **Major**: something you must do by hand, such as changing a setting or a command. The changelog says what. Your files are always [converted for you](#format-of-the-files).
 - **Minor**: new features.
 - **Patch**: fixes and small adjustments.
 - **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Android's own number is computed from it.
@@ -37,7 +38,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 
 ```json
 {
-  "version": "0.23.0",
+  "version": "1.0.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -52,7 +53,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 `online.py check` adds the identifiers of the sign-in. Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.23.0
+git fetch --tags && git checkout v1.0.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -62,7 +63,7 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.23.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v1.0.0#subdirectory=cli"
 hyvault sync
 ```
 

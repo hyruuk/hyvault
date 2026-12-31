@@ -1,6 +1,6 @@
 {
   "name": "vault-app",
-  "version": "0.23.0",
+  "version": "1.0.0",
   "license": "MIT",
   "description": "hyvault web app (Vite + Preact) and API (Cloudflare Pages Functions over the GitHub API)",
   "scripts": {
