@@ -11,7 +11,7 @@ public final class TaskLinesCheck {
         assert TaskLines.format(List.of("One"),true,true).equals("•  One");
         assert TaskLines.format(List.of(),true,true).equals("Nothing picked");
         for (boolean expanded : List.of(true,false)) {
-            assert TaskLines.format(tasks,false,expanded).equals("Unlock to open your dashboard");
+            assert TaskLines.format(tasks,false,expanded).equals("Unlock to open hyvault");
         }
     }
 }

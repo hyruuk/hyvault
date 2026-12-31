@@ -2,7 +2,7 @@ import { buildTar, gzip } from './helpers';
 import { expect, it, vi } from 'vitest';
 import { generateKeyPair, SignJWT } from 'jose';
 import { allowed } from '../functions/lib/access';
-import { onRequest, titles, widgetTitles } from '../functions/widget';
+import { titles, widgetTitles } from '../functions/lib/feed';
 import { memoryDay, buildMemory } from '../src/lib/memory';
 import type { Item } from '../shared/types';
 
@@ -11,34 +11,31 @@ vi.mock('jose', async importOriginal => ({
   ...await importOriginal<typeof import('jose')>(),
   createRemoteJWKSet: () => async () => pair.publicKey,
 }));
-const settings = { team: 'example', host: 'v.example.org', email: 'a@example.org', dashboardAud: 'web', widgetAud: 'phone', widgetClient: 'device.access' };
+const settings = { team: 'example', host: 'v.example.org', email: 'a@example.org', dashboardAud: 'web' };
 const env = { VAULT_ACCESS: JSON.stringify(settings) };
 const origin = 'https://v.example.org';
 async function signed(phone: boolean, aud: string, expiry = '1h') {
   const jwt = await new SignJWT({ type: 'app', ...(phone ? { common_name: 'device.access' } : { email: settings.email }) })
     .setProtectedHeader({ alg: 'RS256' }).setIssuer('https://example.cloudflareaccess.com')
     .setIssuedAt().setExpirationTime(expiry).setAudience([aud]).sign(pair.privateKey);
-  return new Request(origin + (phone ? '/widget' : '/api/snapshot'), { headers: { 'Cf-Access-Jwt-Assertion': jwt } });
+  return new Request(origin + '/api/snapshot', { headers: { 'Cf-Access-Jwt-Assertion': jwt } });
 }
 
-it('isolates widget access from all dashboard data', async () => {
+it('lets only its owner in, never a service token', async () => {
   const web = await signed(false, 'web');
-  const phone = await signed(true, 'phone');
   expect(await allowed(web, env)).toBe(true);
-  expect(await allowed(phone, env, true)).toBe(true);
-  expect(await allowed(phone, env)).toBe(false);
-  expect(await allowed(phone, { VAULT_ACCESS: JSON.stringify({...settings, widgetClient:'other.access'}) }, true)).toBe(false);
-  expect(await allowed(web, env, true)).toBe(false);
+  // Set up until 1.0.0, with a token for the phone: it opens nothing, and the owner still gets in.
+  const old = { VAULT_ACCESS: JSON.stringify({...settings, widgetAud:'phone', widgetClient:'device.access'}) };
+  expect(await allowed(web, old)).toBe(true);
+  expect(await allowed(await signed(true, 'phone'), old)).toBe(false);
   expect(await allowed(await signed(true, 'web'), env)).toBe(false);
-  expect(await allowed(await signed(false, 'phone'), env, true)).toBe(false);
+  expect(await allowed(await signed(false, 'phone'), env)).toBe(false);
   expect(await allowed(await signed(false, 'web', '0s'), env)).toBe(false);
   expect(await allowed(web, {})).toBe(false);
   expect(await allowed(web, { VAULT_ACCESS: JSON.stringify({...settings, email: 'b@example.org'}) })).toBe(false);
   expect(await allowed(new Request('https://preview.example.org', web), env)).toBe(false);
   expect(await allowed(new Request('http://localhost'), {})).toBe(false);
   expect(await allowed(new Request(origin), {LOCAL_DEV:'1'})).toBe(false);
-  expect((await onRequest({request: new Request(origin + '/widget'), env})).status).toBe(403);
-  expect((await onRequest({request: new Request(origin + '/widget', {method:'POST'}), env})).status).toBe(403);
 });
 
 function task(title: string, extra = {}): Item {

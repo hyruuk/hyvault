@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { widgetData } from '../functions/widget';
+import { widgetData } from '../functions/lib/feed';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 import { defaultWidgetSettings, parseWidgetSettings } from '../shared/widget';
 import { buildTar, gzip } from './helpers';

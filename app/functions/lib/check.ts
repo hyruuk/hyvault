@@ -1,5 +1,5 @@
-// POST /widget {id, day}: the box ticked on the phone. The phone's credentials
-// can do this one thing: finish a task that may appear on the widget.
+// {id, day}: the box ticked on the widget. It finishes a task that may appear
+// there, and nothing else.
 
 import { parseFile } from '../../shared/frontmatter';
 import { addDays, daysBetween, isDate, nowIn } from '../../shared/dates';

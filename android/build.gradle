@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' version '8.7.3' }
-def widgetHost = providers.gradleProperty('widgetHost').getOrElse('')
-if (widgetHost && !(widgetHost ==~ /[a-z0-9.-]+/)) throw new GradleException('Expected an HTTPS hostname')
+// The public repository whose releases update this app. Empty in an app that someone builds for themselves: it is
+// signed with their own key, so only they can update it. release.sh sets it.
+def releases = providers.gradleProperty('releases').getOrElse('')
+if (releases && !(releases ==~ '[A-Za-z0-9-]+/[A-Za-z0-9_.-]+')) throw new GradleException('Expected the releases as owner/repository')
 // The hyvault version in which this app last changed. Android also wants a
 // number that only grows: 1.2.3 gives 10203.
 def appVersion = '1.0.0'
@@ -17,11 +19,11 @@ android {
         minSdk 33
         targetSdk 35
         versionCode major * 10000 + minor * 100 + patch
-        buildConfigField 'String', 'WIDGET_HOST', '"' + widgetHost + '"'
+        buildConfigField 'String', 'RELEASES', '"' + releases + '"'
         buildConfigField 'String', 'GITHUB_API', '"' + githubApi + '"'
         versionName appVersion
     }
-    // Signed with the key of this computer, but closed to debugging tools: they could read the key of the vault.
+    // Signed with the key of this computer (release.sh signs again), but closed to debugging tools: they could read the key of the vault.
     buildTypes { debug { debuggable githubApi.startsWith('http:') } }
     lint { checkReleaseBuilds false; checkOnly 'NewApi' }
     // The pages, built by `npm run app` in the app folder.

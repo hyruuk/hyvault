@@ -1,6 +1,6 @@
 import { wordsOf } from '../shared/words';
 import { expect, it } from 'vitest';
-import { widgetData } from '../functions/widget';
+import { widgetData } from '../functions/lib/feed';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 import { applyPatch } from '../shared/frontmatter';
 import { ideaFor, scene } from '../shared/scene';

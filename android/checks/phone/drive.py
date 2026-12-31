@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The app on a phone, used as its owner would, against github.mjs: `python3 drive.py pages|widget hyvault-*.apk FOLDER`.
 
-Needs one emulator, app/node_modules, and three APKs built with HYVAULT_TEST_GITHUB=http://10.0.2.2:18080: this version,
-and two older ones that are updated to it. A step that fails is noted, with a picture, and the next ones go on. FOLDER gets the pictures and the logs."""
+Needs one emulator, app/node_modules, and three APKs built with HYVAULT_TEST_GITHUB=http://10.0.2.2:18080 and
+HYVAULT_RELEASES=sam/hyvault: this version, and two older ones that are updated to it. Next to them, stranger.apk is the second one, signed by someone else. A step that fails is noted, with a picture, and the next ones go on. FOLDER gets the pictures and the logs."""
+import base64
 import json
 import re
 import subprocess
@@ -179,6 +180,27 @@ def form(repo, secret):
 
 # ---------------------------------------------------------------- opening the vault
 
+def kept():
+    return shell(f'run-as {APP} cat shared_prefs/today.xml')
+
+
+@step('pages')
+def updated_from_a_dashboard():
+    """Until 1.0.0 the app could be connected to a dashboard online. It asks for GitHub instead, and keeps the choices."""
+    saved = '''<map><string name="host">vault-example.pages.dev</string><string name="sealed">QUJD.QUJD</string><int name="latest" value="99999" />
+        <string name="status"></string><string name="choices">{&quot;theme&quot;:&quot;dark&quot;,&quot;limit&quot;:7}</string></map>'''
+    shell(f"echo {base64.b64encode(saved.encode()).decode()} | base64 -d | run-as {APP} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/today.xml'")
+    launch()
+    see('works without your dashboard')
+    see('Open your vault')
+    time.sleep(1)
+    shot('was-on-a-dashboard')
+    wait('the old keys erased', lambda: 'pages.dev' not in kept() and 'QUJD' not in kept())
+    if on_screen('Install the update'):
+        raise Failed('the update of the dashboard is still offered')
+    stop()
+
+
 @step()
 def first_start():
     launch()
@@ -217,6 +239,8 @@ def the_right_key():
     settled()
     time.sleep(1)
     shot('vault-opened')
+    if part == 'pages' and '&quot;limit&quot;:7' not in kept():
+        raise Failed('what was chosen for the widget is lost')
 
 
 # ---------------------------------------------------------------- the pages
@@ -705,9 +729,9 @@ def set_live(on):
     wait('the live sync' if on else 'the end of the live sync', lambda: ('hyvault-sync' in shell(f'ps -T -p {pid().split()[0]}')) == on, 40)
 
 
-def offer(app):
-    """The release of the vault holds this version, and the phone has seen it."""
-    github('state', {'release': str(app.resolve()), 'version': re.search(r'[0-9.]+(?=[.]apk)', app.name)[0]})
+def offer(app, name=''):
+    """The latest release of hyvault holds this version, and the phone has seen it."""
+    github('state', {'release': str(app.resolve()), 'version': re.search(r'[0-9.]+(?=[.]apk)', name or app.name)[0]})
     app_settings()
     scroll_to('^Refresh now$', 'Button').tap()
     time.sleep(3)
@@ -735,6 +759,15 @@ def install():
     until("document.querySelector('main').textContent.includes('Choose a cover')", 'the vault, still connected')
     home()
     on_widget('Choose a cover')
+
+
+@step('widget')
+def an_update_by_someone_else():
+    offer(newer.with_name('stranger.apk'), newer.name)
+    see('^Install the update$', 'Button').tap()
+    wait('a refusal', lambda: any('not signed by the maker' in text for text in toast()), 60, .2)
+    shot('update-by-someone-else')
+    in_front('.Setup')
 
 
 @step('widget')

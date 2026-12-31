@@ -20,6 +20,7 @@ shots/
 app/shots/
 *.aab
 *.p12
+*.password
 *.zip
 *.log
 *.db

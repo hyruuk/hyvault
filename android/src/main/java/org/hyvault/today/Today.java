@@ -4,7 +4,6 @@ import android.app.*;
 import android.appwidget.*;
 import android.content.*;
 import android.content.res.ColorStateList;
-import android.net.Uri;
 import android.text.SpannableString;
 import android.text.style.StrikethroughSpan;
 import android.graphics.*;
@@ -16,7 +15,11 @@ import android.widget.RemoteViews;
 import java.util.*;
 
 public class Today extends AppWidgetProvider {
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("today", 0); }
+    static SharedPreferences prefs(Context c) {
+        SharedPreferences p = c.getSharedPreferences("today", 0);
+        Home.leaveDashboard(c,p);
+        return p;
+    }
 
     private static final String REFRESH = "hyvault.widget.REFRESH";
 
@@ -64,15 +67,10 @@ public class Today extends AppWidgetProvider {
     /** The open settings screen, which shows the widget as it is. */
     static java.util.function.Consumer<RemoteViews> watcher;
 
-    /** The last sync found a newer app on the dashboard. */
+    /** A newer app was published. */
     static boolean outdated(SharedPreferences p) { return p.getInt("latest",0) > BuildConfig.VERSION_CODE; }
 
-    /** Install it. A dashboard gives it in the browser, signed in: the phone's keys only open the widget's data. */
-    static Intent download(Context c) {
-        SharedPreferences p = prefs(c);
-        if (Home.alone(c)) return new Intent(c,Update.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+p.getString("host","")+"/hyvault.apk"));
-    }
+    static Intent download(Context c) { return new Intent(c,Update.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
 
     static void publish(Context c, Refresh.Result data) {
         // Asked before a setting changed: ask again rather than show it.

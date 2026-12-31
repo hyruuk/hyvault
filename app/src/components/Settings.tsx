@@ -39,15 +39,13 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <section>
           <h3>Colours</h3>
           <div class="seg" role="group" aria-label="Colours">{choice('dark', 'Dark')}{choice('light', 'Light')}</div>
-          <p class="muted small">{APP ? 'For these pages. The widget has its own.' : 'For this browser. The phone widget has its own.'}</p>
+          <p class="muted small">{APP ? 'For these pages. The widget has its own.' : 'For this browser. The phone app has its own.'}</p>
         </section>
         <section>
-          <h3>{APP ? 'Widget and connection' : 'Phone widget'}</h3>
-          <p class="muted small">{APP ? 'The widget, the lock screen, and the key of this app.' : 'Everything about the widget is set in its app, on the phone.'}</p>
+          <h3>{APP ? 'Widget and connection' : 'Phone app'}</h3>
+          <p class="muted small">{APP ? 'The widget, the lock screen, and the key of this app.' : 'It opens the same vault by itself, straight from GitHub, with a widget for today.'}</p>
           {APP && <button type="button" class="btn btn-sm" onClick={() => globalThis.hyvault?.settings()}>Open</button>}
-          {import.meta.env.MODE !== 'demo' && !APP && (import.meta.env.VITE_PHONE_APP
-            ? <a class="btn btn-sm" href="/hyvault.apk" download>Install or update the app</a>
-            : <a class="btn btn-sm" href="https://github.com/hyruuk/hyvault/blob/main/docs/phone.md" target="_blank" rel="noopener noreferrer">How to install the app</a>)}
+          {import.meta.env.MODE !== 'demo' && !APP && <a class="btn btn-sm" href="https://github.com/hyruuk/hyvault/blob/main/docs/phone.md" target="_blank" rel="noopener noreferrer">How to install the app</a>}
         </section>
         <section class="settings-keys">
           <h3>Keys</h3>

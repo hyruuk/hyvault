@@ -61,7 +61,7 @@ public class Live extends Service {
                             Today.show(this,List.of(),"Sync unavailable");
                     });
                 }
-                delay = e instanceof Refresh.LiveDisabled ? 300000 : retry;
+                delay = retry;
                 since = "";
                 retry = Math.min(300000,retry*2);
             }

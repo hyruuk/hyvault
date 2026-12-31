@@ -34,7 +34,7 @@ class Version(unittest.TestCase):
         lock = json.loads((root / 'app/package-lock.json').read_text())
         self.assertEqual((lock['version'], lock['packages']['']['version']), (version, version))
         self.assertIn(f'\nversion = "{version}"\n', (root / 'cli/pyproject.toml').read_text())
-        self.assertEqual(re.search(r'^## (\S+)', (root / 'CHANGELOG.md').read_text(), re.M)[1], version)
+        self.assertEqual(re.search(r'^## (\d\S*)', (root / 'CHANGELOG.md').read_text(), re.M)[1], version)
 
     def test_phone_app_version(self):
         """The phone app keeps the version in which it last changed."""
