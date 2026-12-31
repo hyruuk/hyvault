@@ -6,7 +6,8 @@ import { REF } from './refs';
 import type { View, WidgetSettings } from './widget';
 
 export interface PhoneSettings {
-  limit: 1 | 2 | 3;
+  /** 1 to 10 */
+  limit: number;
   /** reminders and suggestions under today's tasks */
   notes: boolean;
   /** names in the hints of the pictures */
@@ -23,9 +24,9 @@ export function phoneSettings(query: URLSearchParams): PhoneSettings | null | un
   const notes = flag('notes');
   const names = flag('names');
   const hide = (query.get('hide') ?? '').split(',').filter(Boolean);
-  if (!/^[123]$/.test(limit) || notes === undefined || names === undefined ||
+  if (!/^([1-9]|10)$/.test(limit) || notes === undefined || names === undefined ||
     hide.length > 50 || hide.some((ref) => !REF.test(ref) || !ref.startsWith('t'))) return null;
-  return { limit: Number(limit) as 1 | 2 | 3, notes, names, hide };
+  return { limit: Number(limit), notes, names, hide };
 }
 
 /** What a phone starts with: the settings once chosen on the dashboard, if there are any. */

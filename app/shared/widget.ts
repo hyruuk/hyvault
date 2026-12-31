@@ -15,7 +15,7 @@ export const explanations: Record<View,string> = {
   heatmap:'90 days of completions, from top left to bottom right. Today is circled.',
   orbits:'Active projects orbit closer when they have more tasks today or more recent completions.',
   tide:'The next 14 days, starting today. Waves rise with scheduled tasks, deadlines and follow-ups.',
-  idea:'A daily note to revisit, favouring older notes related to today’s tasks. Open Today to read it.',
+  idea:'A daily note to revisit, favouring older notes related to today’s tasks. Tap the bubble to read it.',
   tree:'Each branch is a type of reading or event. Explore its notes or add a new source.',
 };
 export interface Rotation { minutes: number; views: View[] }
@@ -32,7 +32,7 @@ export interface WidgetSettings {
   showLabels?: boolean;
   /** reminders under today's tasks (shared/sticky.ts); absent in older files = off */
   sticky?: boolean;
-  limit: 1 | 2 | 3;
+  limit: number;
   pinned: string[];
   hidden: string[];
 }

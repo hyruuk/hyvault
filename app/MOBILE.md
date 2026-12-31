@@ -18,7 +18,7 @@ Run `bash android/build-local.sh` from the repository root on Linux x86_64. This
 
 Install the APK on your device and open **hyvault**. Enter the address of your dashboard, then the client ID and secret of the phone's service token. Then **Place it on the home screen**, or long-press the home screen and choose Widgets.
 
-Everything about the widget is set in that app: dark or light colours, spacing, which pictures to show and how often they change, one to three tasks for today, reminders and ideas under them, tasks to hide on this phone, the lock screen and sync. The top of the screen shows the widget as it is. A choice is kept as soon as you make it.
+Everything about the widget is set in that app: dark or light colours, spacing, which pictures to show and how often they change, one to ten tasks for today, reminders and ideas under them, tasks to hide on this phone, the lock screen and sync. The top of the screen shows the widget as it is. A choice is kept as soon as you make it.
 
 ![The phone app, in dark and light, with example data](../docs/images/phone.png)
 
@@ -32,7 +32,19 @@ To host the installer on the private dashboard, export `HYVAULT_APK` as the abso
 
 On Today, use the arrows or menu under the landscape. Rotate sets an interval and selection for this browser. Hover or tap a mark to explore its notes, tasks or projects. The Explore menu also works with a keyboard. Reduced motion disables automatic playback and animation.
 
-On Android, resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Tap an element for a brief hint. Double-tap the same element within 550 ms to open its details on the web. Double-tap the header for Today. A grid selects the nearest point, so small or overlapping nodes can be hard to distinguish. If the vault changes before you open a link, refresh the widget and try again. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. Highlights and the expanding wake depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
+On Android, resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Double-tap the header for Today. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. Highlights and the expanding wake depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
+
+One tap on a mark opens what it stands for. Its name shows while the page loads.
+
+| Picture | Opens |
+| --- | --- |
+| Zen horizon, Zen garden, Project orbits | The project |
+| Nodes graph, Idea resurfacing | The note |
+| Knowledge universe | The theme |
+| Knowledge growth | The notes of that branch, or its only note |
+| Week comparison, Activity heatmap, Workload tide | The tasks of that day, or its only task |
+
+A day without tasks only shows its date. Beside the drawing, a tap shows the name of the picture. A grid selects the nearest mark, so small or overlapping nodes can be hard to distinguish. The phone knows a mark by a reference, like a task, so a tap still works after the vault has changed.
 
 In the phone app, under **Pictures**, tap a name to add it or leave it out, and choose how often they change: never, 20 minutes, 1 hour, 6 hours or 1 day. The browser's own timer is independent.
 
@@ -50,7 +62,7 @@ This is the only thing the phone's credentials can change: finish a task that ma
 
 Under today's tasks, the widget lists your assistant's own note, then what is due soon, what matters and what you could do. This sends the titles of tasks you have not picked: turn off **Reminders and ideas** in the phone app to stop it, or hide a single task there. [How the lines are chosen](../docs/agents.md#sticky-note-for-the-phone).
 
-Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle.
+Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap, and the bubble of the boat stays empty.
 
 ### Phone privacy
 
@@ -58,7 +70,7 @@ Turn on **Today's tasks as a notification** for a compact reminder. Titles are h
 
 If your device offers a lock screen widget picker and identifies itself as a keyguard host, hyvault provides a compact task-only layout. Check what is visible while locked before using real data. Other hosts may show the full home layout. See [Android host availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html). On the [Moto G Stylus 5G 2024 with Android 15](https://help.motorola.com/hc/3518/15/pdf/help-moto-g-stylus-5g-2024-15-na-en-us.pdf#page=227), open Settings → Home & lock screen → Lock screen → Customize lock screen. Tap the notification preview and choose List. Check Privacy if titles are hidden.
 
-On v6 and later, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Turn off **Names in the pictures** in the phone app to receive numbered hints instead. Existing task title and lock screen preferences are independent.
+On v6 and later, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. The boat writes the title of its note in a bubble, in plain view on your home screen. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Turn off **Names in the pictures** in the phone app to receive numbered hints and an empty bubble instead. Existing task title and lock screen preferences are independent.
 
 ### Reading log
 

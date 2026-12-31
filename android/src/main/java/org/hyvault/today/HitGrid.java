@@ -7,7 +7,7 @@ import org.json.*;
 import java.util.Set;
 
 final class HitGrid {
-    private static final int COLS = 18;
+    private static final int COLS = 18, FAR = 45;
     private static final int[] ROWS = {R.id.hit_row_0,R.id.hit_row_1,R.id.hit_row_2,R.id.hit_row_3,R.id.hit_row_4};
     private static final int[] CELLS = {
         R.id.hit_0,R.id.hit_1,R.id.hit_2,R.id.hit_3,R.id.hit_4,R.id.hit_5,
@@ -76,7 +76,12 @@ final class HitGrid {
                     label = point.optString("label",summary);
                 }
             }
-            bindTap(c,panel,CELLS[i],tap(id,index,label).putExtra("r",revision.matches("[0-9a-f]{16}") ? revision : ""));
+            // Beside the drawing, a tap is not meant for the nearest mark.
+            if (!inset && rows>1 && best>FAR*FAR) { index = -1; label = summary; }
+            Intent tap = tap(id,index,label).putExtra("r",revision.matches("[0-9a-f]{16}") ? revision : "");
+            String ref = index<0 ? "" : points.optJSONObject(index).optString("ref");
+            if (Checks.isRef(ref)) tap.putExtra("ref",ref);
+            bindTap(c,panel,CELLS[i],tap);
         }
     }
 }

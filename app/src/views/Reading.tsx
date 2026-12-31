@@ -5,11 +5,13 @@ import { PageHeader } from '../components/ui';
 import { zettelId } from '../lib/actions';
 import { noteWhen } from '../lib/format';
 import { noteDate, noteHref, noteTitleOf } from '../lib/links';
+import type { Item } from '../../shared/types';
 import { clock, createItem, pathTaken, toast, useStore } from '../store';
 import './reading.css';
 
-export function Reading() {
-  const groups = readingGroups(useStore().snap!.items);
+/** `only`: one type of source, a branch of the tree. */
+export function Reading({ only = '' }: { only?: string }) {
+  const groups = readingGroups(useStore().snap!.items).filter(({ id }) => !only || id === only);
   const [kind, setKind] = useState<keyof typeof sources>('paper');
   const [structured, setStructured] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,6 +74,11 @@ export function Reading() {
     } finally { setBusy(false); }
   };
 
+  if (only) return <div class="reading-log">
+    <a class="back" href="#/notes/reading">← Reading log</a>
+    <PageHeader title={Object.hasOwn(sources, only) ? sources[only as keyof typeof sources] : 'Readings'} lead="One branch of your tree, newest first." />
+    {groups[0] ? <Entries notes={groups[0].notes} /> : <p>Nothing here yet.</p>}
+  </div>;
   return <div class="reading-log">
     <PageHeader title="Reading log" lead="A place for what you read, hear and want to remember.">
       <a class="btn btn-sm" href="#/today/tree">Knowledge growth ↗</a>
@@ -110,11 +117,15 @@ export function Reading() {
     </form>
     {groups.map(({label,notes})=><section key={label}>
       <h2>{label} <small>{notes.length}</small></h2>
-      {notes.map(note=><a class="reading-entry" key={note.path} href={noteHref(note.path)}>
-        <span>{String(note.fm.title || noteTitleOf(note))}</span>
-        <small>{noteWhen(noteDate(note),clock().date)}</small>
-      </a>)}
+      <Entries notes={notes} />
     </section>)}
     {!groups.length && <p>Your first note will grow a branch on the tree.</p>}
   </div>;
+}
+
+function Entries({ notes }: { notes: Item[] }) {
+  return <>{notes.map(note=><a class="reading-entry" key={note.path} href={noteHref(note.path)}>
+    <span>{String(note.fm.title || noteTitleOf(note))}</span>
+    <small>{noteWhen(noteDate(note),clock().date)}</small>
+  </a>)}</>;
 }

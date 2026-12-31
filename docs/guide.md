@@ -63,7 +63,7 @@ Use the arrows or menu under the picture. Hover for a hint and select a mark to 
 | Knowledge growth | Each branch represents a source type in the reading log. Select a tip for its notes. |
 | Knowledge universe | Up to eight galaxies show the largest generated themes. |
 | Nodes graph | A sample of up to 26 connected notes from the generated graph. Larger dots have more connections. |
-| Idea resurfacing | A paper boat brings back a note. A dated suggestion takes priority, then matching projects, tags and older material. |
+| Idea resurfacing | A paper boat has caught a note in a bubble. Tap the bubble to read it. A dated suggestion takes priority, then matching projects, tags and older material. |
 
 For a specific note on a given day, add a field such as `resurface: '2030-04-15'` to its YAML header. Completion charts use the latest recorded completion per task. Recurring work therefore contributes at most once to each chart.
 

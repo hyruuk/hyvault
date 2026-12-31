@@ -14,6 +14,7 @@ import { Projects } from './views/Projects';
 import { Tasks } from './views/Tasks';
 import { Search } from './views/Search';
 import { ThemePage } from './views/Theme';
+import { Day } from './views/Day';
 import { Today } from './views/Today';
 import { Assistant } from './views/Assistant';
 
@@ -27,7 +28,8 @@ export const ROUTES = [
   { id: 'graph', label: 'Graph', key: '7' },
   { id: 'memory', label: 'Memory', key: '8' },
   { id: 'search', label: 'Search', key: '/' },
-  // pages reached from another one: always with a theme or a file
+  // pages reached from another one: always with a day, a theme or a file
+  { id: 'days', label: 'Day', key: '' },
   { id: 'themes', label: 'Theme', key: '' },
   { id: 'files', label: 'File', key: '' },
 ] as const;
@@ -38,7 +40,7 @@ const GROUPS: { label: string; icon: 'home' | 'tasks' | 'notes'; views: RouteId[
   { label: 'Tasks', icon: 'tasks', views: ['tasks', 'projects', 'inbox'] },
   { label: 'Notes', icon: 'notes', views: ['notes', 'graph', 'memory'] },
 ];
-const PARENT: Partial<Record<RouteId, RouteId>> = { themes: 'notes' };
+const PARENT: Partial<Record<RouteId, RouteId>> = { themes: 'notes', days: 'tasks' };
 type Marks = Partial<Record<RouteId, boolean>>;
 
 /** The three sections, at the top on a wide screen and at the bottom on a phone. */
@@ -113,8 +115,8 @@ function SubLinks({ route: page, marks }: { route: RouteId; marks: Marks }) {
 
 /** Views that moved: an old link or bookmark still opens the right page. */
 const OLD_ROUTES: Record<string, RouteId> = { messages: 'assistant', watches: 'assistant', widget: 'today' };
-/** Lists that are now part of another page; one theme or one file keeps its own. */
-const OLD_LISTS: Partial<Record<RouteId, RouteId>> = { themes: 'notes', files: 'search' };
+/** Lists that are now part of another page; one day, one theme or one file keeps its own. */
+const OLD_LISTS: Partial<Record<RouteId, RouteId>> = { themes: 'notes', files: 'search', days: 'tasks' };
 
 /** `#/notes/<path>` → {id: 'notes', sub: '<path>'} (sub still URI-encoded). */
 function currentRoute(): { id: RouteId; sub: string } {
@@ -194,7 +196,7 @@ export function App() {
   useEffect(() => {
     const r = ROUTES.find((x) => x.id === route)!;
     // a note, a task, a theme or a file puts its own title
-    if (!sub || route === 'today' || route === 'graph' || route === 'memory') document.title = `${r.label} · hyvault`;
+    if (!sub || route === 'today' || route === 'days' || route === 'graph' || route === 'memory') document.title = `${r.label} · hyvault`;
   }, [route, sub]);
 
   const items = s.snap?.items ?? [];
@@ -273,6 +275,7 @@ export function App() {
               {route === 'files' && <File sub={sub} items={items} />}
               {route === 'notes' && <Notes sub={sub} />}
               {route === 'graph' && <Graph sub={sub} />}
+              {route === 'days' && <Day sub={sub} />}
               {route === 'themes' && <ThemePage sub={sub} />}
             </>
           )}

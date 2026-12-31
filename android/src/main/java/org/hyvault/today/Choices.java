@@ -18,7 +18,7 @@ final class Choices {
             "tide","Workload tide","idea","Idea resurfacing"};
         for (int i=0;i<all.length;i+=2) PICTURES.put(all[i],all[i+1]);
     }
-    static final int MOST_HIDDEN = 50;
+    static final int MOST_HIDDEN = 50, MOST_TASKS = 10;
 
     boolean light, compact, heading=true, notes=true, names=true;
     int limit=3, minutes;
@@ -50,7 +50,7 @@ final class Choices {
         heading = from.optBoolean("heading",true);
         notes = from.optBoolean("notes",true);
         names = from.optBoolean("names",true);
-        limit = Math.max(1,Math.min(3,from.optInt("limit",3)));
+        limit = Math.max(1,Math.min(MOST_TASKS,from.optInt("limit",3)));
         minutes = Math.max(0,Math.min(1440,from.optInt("minutes")));
         JSONArray views = from.optJSONArray("views");
         Set<String> known = new LinkedHashSet<>();

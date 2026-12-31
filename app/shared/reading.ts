@@ -28,6 +28,7 @@ export function readingGroups(items:Item[]) {
     groups.get(readingType(item))!.push(item);
   }
   return [...groups].filter(([,notes])=>notes.length).map(([id,notes])=>({
+    id,
     label:sources[id],
     notes:notes.sort((a,b)=>String(b.fm.created ?? '').localeCompare(String(a.fm.created ?? '')) || a.path.localeCompare(b.path)),
   }));

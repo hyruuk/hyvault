@@ -51,7 +51,7 @@ const FILTER_KINDS = ['fleeting', 'permanent', 'literature', 'draft', 'reference
 const isPersonal = (n: Item) => kindOf(n) === 'personal';
 
 export function Notes({ sub }: { sub: string }) {
-  if (sub === "reading") return <Reading />;
+  if (sub === "reading" || sub.startsWith("reading/")) return <Reading key={sub} only={sub.slice(8)} />;
   if (sub) return <NoteReader key={sub} path={safeDecode(sub)} />;
   return <NotesList />;
 }

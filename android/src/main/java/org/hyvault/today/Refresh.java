@@ -93,7 +93,7 @@ public class Refresh extends JobService {
             JSONObject payload = new JSONObject(new String(data, StandardCharsets.UTF_8));
             JSONArray titles = payload.getJSONArray("titles");
             List<String> rows = new ArrayList<>();
-            for (int i=0;i<Math.min(3,titles.length());i++) {
+            for (int i=0;i<Math.min(Choices.MOST_TASKS,titles.length());i++) {
                 String title = titles.getString(i);
                 rows.add(title);
             }

@@ -12,6 +12,7 @@
   0%,100% { transform:rotate(-.8deg); }
   50% { transform:rotate(.8deg); }
 }
+@keyframes bob { to { transform:translateY(-1.5px); } }
 @keyframes breeze {
   0%,100% { transform:rotate(-.7deg); }
   38% { transform:rotate(1.2deg); }
@@ -41,6 +42,7 @@
   }
   .living-art .wake { animation:water-ring 10s cubic-bezier(.27,.44,.55,.88) infinite; }
   .living-art .boat { animation:paper-boat 8s ease-in-out infinite; }
+  .living-art .bubble { animation:bob 5s ease-in-out infinite alternate; }
   .living-art .limb { animation:breeze 11s ease-in-out infinite; }
   .living-art .plant { animation:garden-wind 9s ease-in-out infinite; }
   .living-art .petals { animation:unfold 4.5s ease-in-out infinite alternate; }

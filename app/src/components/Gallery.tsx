@@ -1,4 +1,4 @@
-import { selectionRevision } from '../../shared/points';
+import { bubbleLines, selectionRevision } from '../../shared/points';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { galleryPoints, linkedPoint } from './galleryPoints';
 import type { Item } from '../../shared/types';
@@ -66,13 +66,13 @@ function Art({ view, items, today, initial }: { view: View; items: Item[]; today
   };
   return <div class="gallery-art" data-view={view}>
     <div class="gallery-picture">
-      <Drawing drawing={drawing} theme={theme} view={view} selected={hover>=0 ? hover : picked} />
+      <Drawing drawing={drawing} theme={theme} view={view} selected={hover>=0 ? hover : picked} bubble={note && bubbleLines(fileTitle(note))} />
       {points.length>0 && <svg viewBox="0 0 360 108" class="gallery-hit" aria-hidden="true"
         onPointerMove={e=>{ if(e.pointerType!=='touch') hint(nearest(e,e.currentTarget)); }}
         onPointerLeave={()=>hint(-1)}
-        onClick={e=>{ const next=nearest(e,e.currentTarget); pick(next===picked ? -1 : next); }}>
+        onClick={e=>{ if (note) { location.hash=fileHref(note); return; } const next=nearest(e,e.currentTarget); pick(next===picked ? -1 : next); }}>
         <rect width="360" height="108" fill="transparent"/>
-        {active && view!=='orbits' && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} class="lamp" stroke-width=".85"/>}
+        {active && view!=='orbits' && !note && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} class="lamp" stroke-width=".85"/>}
       </svg>}
     </div>
     <div class="gallery-caption">
@@ -80,7 +80,7 @@ function Art({ view, items, today, initial }: { view: View; items: Item[]; today
         : route && route !== 'today' && route !== 'idea'
           ? <a href={`#/${route}`}>{drawing.label} ↗</a> : drawing.label)}</span>
       {view==='tree' && <a href="#/notes/reading">Reading notes ↗</a>}
-      {points.length>0 && <select aria-label={'Explore '+views[view]} value={detail ? picked : -1}
+      {points.length>0 && !note && <select aria-label={'Explore '+views[view]} value={detail ? picked : -1}
         onChange={e=>pick(Number(e.currentTarget.value))}>
         <option value={-1}>Explore</option>
         {points.map((p,i)=><option value={i} key={i}>{p.label}</option>)}

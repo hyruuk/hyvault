@@ -10,7 +10,7 @@ import android.widget.Toast;
 import java.util.Set;
 
 // A mutable collection template accepts only a local scene name and point, or
-// the reference of a line. Never use a fill-in URL. The tap history contains no titles or labels.
+// the reference of a line or a mark. Never use a fill-in URL. The tap history contains no titles or labels.
 public class OpenView extends Activity {
     private static final Set<String> VIEWS = Set.of("zen","week","graph","garden","orbits",
             "heatmap","universe","tree","tide","idea","sticky");
@@ -28,7 +28,14 @@ public class OpenView extends Activity {
             finish();
             return;
         }
+        // A line, or a mark of a picture, opens on one tap. Its name shows while the page loads.
         if (Checks.isRef(ref) && !host.isEmpty()) {
+            if (hint!=null) hint.cancel();
+            String name = getIntent().getStringExtra("label");
+            if (name!=null && !name.isBlank()) {
+                hint = Toast.makeText(getApplicationContext(),name,Toast.LENGTH_SHORT);
+                hint.show();
+            }
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://" + host + "/#/today/open?id=" + ref)));
             finish();
             return;

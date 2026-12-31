@@ -77,16 +77,17 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const render = (id:View) => scene(candidates,{...config,view:id},today,edges,refused,
     Array.isArray(rawThemes) ? rawThemes : [],modern);
   const themes = Array.isArray(rawThemes) ? rawThemes.filter(t=>typeof t?.id === 'string' && t.id.trim())
-    .map(t=>({label:typeof t.label==='string' && t.label.trim() ? t.label : 'Theme',
+    .map(t=>({id:t.id as string,label:typeof t.label==='string' && t.label.trim() ? t.label : 'Theme',
       notes:Array.isArray(t.notes) ? t.notes.filter((p:unknown)=>typeof p==='string') : []})) : [];
-  const gallery = swipe ? stack.map(id=>{
+  const gallery = swipe ? await Promise.all(stack.map(async id=>{
     if (!interactive) return {id,...render(id)!};
-    const {drawing,points} = widgetPoints(id,candidates,today,edges,refused,themes,{...config,hidden:[]});
+    const {drawing,points,refs,bubble} = await widgetPoints(id,candidates,today,edges,refused,themes,{...config,hidden:[]});
+    const names = config.showLabels!==false;
     // Never serialize the browser's links, paths, or note bodies.
-    return {id,r,...drawing!,points:points.map(({x,y,label},i)=>({
-      x,y,label:config.showLabels===false ? views[id]+' · '+(i+1) : label,
+    return {id,r,...drawing!,...(checks && names && bubble ? {bubble} : {}),points:points.map(({x,y,label},i)=>({
+      x,y,label:names ? label : views[id]+' · '+(i+1),...(checks && refs[i] ? {ref:refs[i]} : {}),
     }))};
-  }) : undefined;
+  })) : undefined;
   const drawing = interactive ? undefined : gallery ? gallery[0] : render(view);
   const { theme, layout, showHeader } = config;
   const titles = selectWidgetTitles(candidates,config,today);

@@ -2,6 +2,22 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.18.0 — 2026-12-31
+
+Install the phone app again.
+
+### Added
+
+- In the widget, one tap on a mark of a picture opens what it stands for: a note, a project, a theme, a type of reading or a day. [What each picture opens](app/MOBILE.md#visualizations-and-rotation).
+- A page for each day, with its finished and planned tasks, and a page for each type of reading.
+- The paper boat catches a bubble with the name of the note it brings back. Tap it to read the note.
+- Up to ten tasks for today on the widget, instead of three.
+
+### Fixed
+
+- The phone app no longer jumps to its top for a moment when you change a setting.
+- The ripples around the boat move again on the phone.
+
 ## 0.17.0 — 2026-12-31
 
 The phone app is unchanged. Run `hyvault sync` to receive the skills.

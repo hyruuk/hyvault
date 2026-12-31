@@ -24,6 +24,10 @@ function layers(view: View, shapes: number[][]) {
     } else if (view==='idea' && s.length===15) {
       kind='boat';
       while (shapes[i]?.length===15) i++;
+      if (shapes[i]?.length===10) i++; // the rod
+    } else if (view==='idea' && s.length===27) {
+      kind='bubble';
+      while (shapes[i]?.length===10) i++;
     } else if (view==='idea' && s.length===6) kind='wake';
     else if (view==='idea' && s.length===5) kind='reflection';
     else if (view==='tide' && s.length===10) {
@@ -72,8 +76,10 @@ function TideLine({segments,ink}:{segments:number[][];ink:string}) {
   return <path ref={ref} d={path()} stroke={ink} stroke-width="1" opacity={color>=10 ? .29 : color>=5 ? .52 : 1} fill="none"/>;
 }
 
-export function Drawing({drawing,theme,view,selected=-1}: {
-  drawing:Scene; theme:keyof typeof palettes; view:View; selected?:number
+export function Drawing({drawing,theme,view,selected=-1,bubble=[]}: {
+  drawing:Scene; theme:keyof typeof palettes; view:View; selected?:number;
+  /** the lines written in the bubble of the boat */
+  bubble?:string[]
 }) {
   const root=useRef<SVGSVGElement>(null);
   const shapes=drawing.shapes;
@@ -138,6 +144,15 @@ export function Drawing({drawing,theme,view,selected=-1}: {
           {bloom<end && <g class="petals" style={{transformOrigin:cx+'px '+cy+'px',animationDelay:-x*.019+'s'}}>
             {marks.slice(bloom,end)}
           </g>}
+        </g>;
+      }
+      if (kind==='bubble') {
+        const s=shapes[start], cx=(s[1]+s[13])/2;
+        return <g key={start} class={kind}>
+          {marks.slice(start,end)}
+          <text x={cx} text-anchor="middle" font-size="10.5" fill={palettes[theme][theme==='dark' ? 0 : 4]}>
+            {bubble.map((line,i)=><tspan key={i} x={cx} y={s[2]+3.7+(i-(bubble.length-1)/2)*12.5}>{line}</tspan>)}
+          </text>
         </g>;
       }
       const pivot=kind==='boat' ? [x+27,86.75] : kind==='wake' ? [x,86.75] : [x,y];

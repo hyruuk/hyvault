@@ -66,8 +66,28 @@ final class Drawing {
                     canvas.drawPath(path,paint);
                 } else return null;
             }
+            JSONArray lines = drawing.optJSONArray("bubble");
+            for (int i=0; lines!=null && layer==0 && i<shapes.length(); i++) {
+                JSONArray s = shapes.getJSONArray(i);
+                if (s.length()==27) write(canvas,lines,(float)(s.getDouble(1)+s.getDouble(13))/2,(float)s.getDouble(2),light ? colors[4] : colors[0]);
+            }
         } catch (JSONException invalid) { return null; }
         return bitmap;
+    }
+
+    /** The name of the note, in the bubble that the boat has caught. */
+    private static void write(Canvas canvas, JSONArray lines, float x, float y, int ink) {
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        text.setColor(ink);
+        text.setTextAlign(Paint.Align.CENTER);
+        int count = Math.min(2,lines.length());
+        for (int i=0;i<count;i++) {
+            String line = lines.optString(i);
+            text.setTextSize(10.5f);
+            float wide = text.measureText(line);
+            if (wide>112) text.setTextSize(10.5f*112/wide);
+            canvas.drawText(line,x,y+3.7f+(i-(count-1)/2f)*12.5f,text);
+        }
     }
 
     // Pivot coordinates match the waterline in shared/art.ts. Skip unknown layouts.
@@ -76,7 +96,7 @@ final class Drawing {
         JSONArray shapes=drawing.optJSONArray("shapes");
         for (int i=0;i<shapes.length();i++) {
             JSONArray shape=shapes.optJSONArray(i);
-            if (shape.length()==6 && shape.optInt(2)==71) {
+            if (shape.length()==6 && shape.optInt(2)==87) {
                 int x=shape.optInt(1);
                 if (x==108 || x==252) return x;
             }

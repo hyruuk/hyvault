@@ -37,6 +37,9 @@ public class Setup extends Activity {
     private LinearLayout page, card;
     private FrameLayout preview;
     private TextView state;
+    /** The widget inside the preview, drawn over rather than replaced. */
+    private View shown;
+    private int layout;
     private boolean connecting;
 
     // ---------------------------------------------------------------- pieces
@@ -144,6 +147,38 @@ public class Setup extends Activity {
         card.addView(bar,row(dp(8)));
     }
 
+    /** A number from 1 to `most`. */
+    private void count(String what, int from, int most, IntConsumer change) {
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(text(what,14,look.ink),new LinearLayout.LayoutParams(0,-2,1));
+        TextView value = text(String.valueOf(from),16,look.ink);
+        value.setGravity(Gravity.CENTER);
+        value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        int[] now = {from};
+        Button[] ends = new Button[2];
+        for (int i=0;i<2;i++) {
+            int step = i==0 ? -1 : 1;
+            ends[i] = button(line,i==0 ? "–" : "+",false,() -> {
+                now[0] = Math.max(1,Math.min(most,now[0]+step));
+                value.setText(String.valueOf(now[0]));
+                ends[0].setEnabled(now[0]>1);
+                ends[1].setEnabled(now[0]<most);
+                for (Button b : ends) b.setAlpha(b.isEnabled() ? 1 : .35f);
+                change.accept(now[0]);
+            });
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(48),dp(48));
+            ends[i].setPadding(0,0,0,0);
+            ends[i].setTextSize(18);
+            ends[i].setLayoutParams(size);
+            ends[i].setContentDescription(what+(i==0 ? ": fewer" : ": more"));
+            ends[i].setEnabled(i==0 ? from>1 : from<most);
+            ends[i].setAlpha(ends[i].isEnabled() ? 1 : .35f);
+            if (i==0) line.addView(value,new LinearLayout.LayoutParams(dp(40),-2));
+        }
+        card.addView(line,row(dp(12)));
+    }
+
     private TextView option(String name, boolean on) {
         TextView t = text(name,13,on ? look.onAccent : look.ink);
         t.setGravity(Gravity.CENTER);
@@ -209,11 +244,17 @@ public class Setup extends Activity {
         if (!choices.chosen && Choices.of(p).chosen) { draw(); }
         state.setText(status());
         if (preview==null) return;
+        if (shown!=null && layout==widget.getLayoutId()) {
+            try { widget.reapply(this,shown); return; }
+            catch (RuntimeException different) { /* start again below */ }
+        }
         preview.removeAllViews();
         // Lists of a widget are only filled inside a widget host.
         AppWidgetHostView host = new AppWidgetHostView(this);
         host.setPadding(0,0,0,0);
-        host.addView(widget.apply(this,host));
+        shown = widget.apply(this,host);
+        layout = widget.getLayoutId();
+        host.addView(shown);
         preview.addView(host,new FrameLayout.LayoutParams(-1,-1));
     }
 
@@ -227,18 +268,23 @@ public class Setup extends Activity {
     }
 
     private void draw() {
-        int at = scroll==null ? 0 : scroll.getScrollY();
         choices = Choices.of(p);
         look = Look.of(choices.light);
         boolean connected = p.contains("sealed");
 
-        scroll = new ScrollView(this);
+        // Only what is inside changes: a new screen would show its top for a moment.
+        if (scroll==null) {
+            scroll = new ScrollView(this);
+            scroll.setOnApplyWindowInsetsListener((v,insets) -> {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                return WindowInsets.CONSUMED;
+            });
+            setContentView(scroll);
+        }
         scroll.setBackgroundColor(look.page);
-        scroll.setOnApplyWindowInsetsListener((v,insets) -> {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
-            v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-            return WindowInsets.CONSUMED;
-        });
+        if (preview!=null) ((ViewGroup)preview.getParent()).removeView(preview);
+        scroll.removeAllViews();
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18),dp(20),dp(18),dp(36));
@@ -260,9 +306,9 @@ public class Setup extends Activity {
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(state,row(dp(6)));
 
-        preview = null;
-        if (connected) {
-            preview = new FrameLayout(this);
+        if (!connected) { preview = null; shown = null; }
+        else {
+            if (preview==null) preview = new FrameLayout(this);
             LinearLayout.LayoutParams size = row(dp(16));
             size.height = dp(400);
             page.addView(preview,size);
@@ -285,12 +331,10 @@ public class Setup extends Activity {
         version.setGravity(Gravity.CENTER);
         page.addView(version,row(dp(20)));
 
-        setContentView(scroll);
         getWindow().getDecorView().setBackgroundColor(look.page);
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         WindowInsetsController bars = getWindow().getInsetsController();
         if (bars!=null) bars.setSystemBarsAppearance(look.light ? light : 0,light);
-        scroll.post(() -> scroll.scrollTo(0,at));
     }
 
     /** Keep a choice. `ask` when the server has to send something else. */
@@ -351,11 +395,10 @@ public class Setup extends Activity {
 
     private void tasks() {
         section("Tasks",null);
-        label("Tasks picked for today, at most");
-        pick("Tasks picked for today",new String[]{"1","2","3"},choices.limit-1,i -> keep(c -> c.limit = i+1,true,false,true));
+        count("Tasks picked for today, at most",choices.limit,Choices.MOST_TASKS,n -> keep(c -> c.limit = n,true,false,false));
         toggle("Reminders and ideas","Under today's tasks: your assistant's reminders, what is due, what matters, what you could do",
             choices.notes,on -> keep(c -> c.notes = on,true,false,false));
-        toggle("Names in the pictures","Projects, notes and themes, when you tap a picture",choices.names,on -> keep(c -> c.names = on,true,false,false));
+        toggle("Names in the pictures","Projects, notes and themes, when you tap a picture and in the bubble of the boat",choices.names,on -> keep(c -> c.names = on,true,false,false));
         button(card,choices.hidden.isEmpty() ? "Hide a task on this phone" : "Tasks hidden on this phone",false,this::hide);
     }
 

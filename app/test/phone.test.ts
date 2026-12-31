@@ -53,8 +53,25 @@ it('makes a new revision when a setting changes, and refuses what it cannot read
   const one = (await get('&own=1&limit=3&notes=1&names=1')).data.revision;
   expect((await get('&own=1&limit=2&notes=1&names=1')).data.revision).not.toBe(one);
   expect((await get('&own=1&limit=3&notes=1&names=1&since=' + one)).status).toBe(204);
-  for (const bad of ['limit=4&notes=1&names=1', 'limit=3&notes=yes&names=1', 'limit=3&notes=1', 'limit=3&notes=1&names=1&hide=beta', 'limit=3&notes=1&names=1&hide=n' + '0'.repeat(16)]) {
+  for (const bad of ['limit=0&notes=1&names=1', 'limit=11&notes=1&names=1', 'limit=3.5&notes=1&names=1', 'limit=3&notes=yes&names=1', 'limit=3&notes=1', 'limit=3&notes=1&names=1&hide=beta', 'limit=3&notes=1&names=1&hide=n' + '0'.repeat(16)]) {
     expect((await get('&own=1&' + bad)).status, bad).toBe(400);
     expect(phoneSettings(new URLSearchParams(bad))).toBeNull();
   }
+});
+
+it('shows up to ten tasks, and lets each mark open something without naming a file', async () => {
+  const many = Array.from({ length: 12 }, (_, i) => task('t' + String(i).padStart(2, '0')));
+  const bytes = await gzip(buildTar([...many, project, { path: 'repo/notes/fleeting/Low tide.md', content: '---\ntype: note\nkind: fleeting\n---\nBODY' }]));
+  const gh = { resolveRef: async () => 'b'.repeat(40), tarball: async () => bytes };
+  const ask = async (query: string) => (await feed(new Request('https://example.org/widget?v=7&sticky=1&check=1&own=1' + query), gh, 'main', 12, async () => {})).json();
+  const mine = await ask('&limit=10&notes=1&names=1');
+  expect(mine.titles).toHaveLength(10);
+  const picture = (data: typeof mine, id: string) => data.settings.gallery.find((s: { id: string }) => s.id === id);
+  expect(picture(mine, 'idea').bubble).toEqual(['Low tide']);
+  expect(picture(mine, 'idea').points[0].ref).toBe(await itemRef({ path: 'notes/fleeting/Low tide.md', type: 'note' }));
+  expect(picture(mine, 'garden').points[0].ref).toBe(await itemRef({ path: 'projects/garden.md', type: 'project' }));
+  const quiet = await ask('&limit=1&notes=1&names=0');
+  expect(picture(quiet, 'idea').bubble).toBeUndefined();
+  expect(picture(quiet, 'idea').points[0].ref).toBeTruthy();
+  expect(JSON.stringify(quiet)).not.toMatch(/Low tide|\.md|BODY/);
 });

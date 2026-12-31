@@ -195,12 +195,14 @@ public class Today extends AppWidgetProvider {
         boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
                 && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
         boolean wind = animate && drawing!=null && Drawing.hasPlants(drawing);
-        Bitmap image = Drawing.render(drawing,look.light,600,wind ? 1 : 0);
+        // Words need more pixels than lines.
+        int width = drawing!=null && drawing.has("bubble") ? 1200 : 600;
+        Bitmap image = Drawing.render(drawing,look.light,width,wind ? 1 : 0);
         card.setViewVisibility(R.id.scene,image==null ? View.GONE : View.VISIBLE);
         if (image!=null) {
             RemoteViews panel = card;
 
-            image.setDensity(72);
+            image.setDensity(72*width/600);
             panel.setTextColor(R.id.label,accent);
             panel.setViewVisibility(R.id.label,heading || drawing.optJSONArray("shapes").length()==0 ? View.VISIBLE : View.GONE);
             panel.setTextViewText(R.id.label,drawing.optString("label"));
