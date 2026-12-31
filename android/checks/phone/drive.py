@@ -607,10 +607,11 @@ def open_from_the_widget():
         time.sleep(1.5)
         if not js("document.querySelector('dialog.sheet[open] .sheet-title')?.textContent.trim() === 'Choose a cover for the spring issue'"):
             raise Failed('the task did not stay open')
-    another_page_then(put_away)
-    shot('opened-from-the-widget')
-    key('BACK')
-    until("!document.querySelector('dialog[open]')")
+    for close in home, put_away:
+        another_page_then(close)
+        shot('opened-from-the-widget')
+        key('BACK')
+        until("!document.querySelector('dialog[open]')", f'the task closed, after {close.__name__}')
 
     def only_the_pages():
         home()
