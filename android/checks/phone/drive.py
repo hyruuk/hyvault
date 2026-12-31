@@ -1,0 +1,744 @@
+#!/usr/bin/env python3
+"""The app on a phone, used as its owner would, against github.mjs: `python3 drive.py pages|widget OLD.apk APP.apk FOLDER`.
+
+Needs one emulator, two APKs built with HYVAULT_TEST_GITHUB=http://10.0.2.2:18080, the first with a lower version, and
+app/node_modules. A step that fails is noted, with a picture, and the next ones go on. FOLDER gets the pictures and the logs."""
+import json
+import re
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
+from pathlib import Path
+from urllib.parse import quote
+
+from device import (APP, Failed, adb, focus, in_front, js, key, keyboard, nodes, on_screen, picture, pid, pixel, press, scroll_to,
+                    see, shell, size, swipe, tap, toast, until, wait, web_view, write)
+
+HERE = Path(__file__).resolve().parent
+SERVER, REPO, KEY = 18080, 'sam/my-vault', 'github_pat_ONLY_FOR_THE_TEST_ON_A_PHONE'
+DARK, LIGHT = '#100e12', '#f8f3eb'
+part, old, new, out = sys.argv[1], *map(Path, sys.argv[2:5])
+steps, results, shots = [], [], 0
+
+
+def step(*parts):
+    """A step of both parts, or of one. Without the vault open, the others make no sense."""
+    def add(does):
+        if not parts or part in parts:
+            steps.append(does)
+        return does
+    return add
+
+
+def shot(name):
+    global shots
+    shots += 1
+    (out / f'{shots:02}-{name}.png').write_bytes(picture())
+
+
+def github(path, data=None):
+    with urllib.request.urlopen(f'http://localhost:{SERVER}/test/{path}', data and json.dumps(data).encode(), timeout=20) as answer:
+        return json.load(answer)
+
+
+def commits():
+    return github('commits')
+
+
+def saved(message, since, most=40):
+    """The commit with this message, made after `since` commits. What it changed."""
+    return wait(f'the commit {message!r}', lambda: next((c for c in commits()[:max(0, len(commits()) - since)] if message in c['message']), None), most)
+
+
+def today():
+    return time.strftime('%Y-%m-%d', time.gmtime())
+
+
+def task(title, **more):
+    fields = {'type': 'task', 'title': title, 'status': 'today', 'picked': today(), 'created': today(), 'source': 'owner', **more}
+    return '---\n' + ''.join(f'{k}: {v}\n' for k, v in fields.items()) + '---\n'
+
+
+# ---------------------------------------------------------------- the app
+
+def launch():
+    shell(f'am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/.Setup')
+
+
+def stop():
+    shell(f'am force-stop {APP}')
+
+
+def settled():
+    until("!!document.querySelector('main h1') && !document.querySelector('.loading, main [aria-busy=true]') && document.fonts.status === 'loaded'", 'the page')
+
+
+def vault():
+    for _ in range(4):
+        if '.Vault' in focus()[0]:
+            break
+        if '.Setup' in focus()[0]:
+            key('BACK')
+        else:
+            launch()
+        time.sleep(1)
+    in_front('.Vault')
+    settled()
+
+
+def go(page):
+    vault()
+    js("document.querySelectorAll('dialog[open]').forEach((d) => d.dispatchEvent(new Event('cancel', { cancelable: true })))")
+    js(f'location.hash = {json.dumps(page)}')
+    until(f'location.hash.startsWith({json.dumps(page)}) && !document.querySelector("dialog.modal[open]")')
+    settled()
+    fits()
+
+
+def fits():
+    wide = js('document.documentElement.scrollWidth - document.documentElement.clientWidth')
+    if wide > 1:
+        raise Failed(f'the page is {wide} px wider than the screen')
+
+
+def home():
+    key('HOME')
+    wait('the home screen', lambda: 'auncher' in focus()[0])
+
+
+def put_away():
+    """The system closes the app in the background, as it does when it needs room."""
+    home()
+
+    def gone():
+        shell(f'am kill {APP}')
+        return not pid()
+    wait('the app closed', gone)
+
+
+def app_settings():
+    go('#/today')
+    press('.nav-tools button', 'Settings')
+    press('.settings-modal .btn', 'Open')
+    in_front('.Setup')
+
+
+def form(repo, secret):
+    scroll_to('^A key for this app$')
+    for at, text in enumerate([repo, secret]):
+        fields = wait('two fields', lambda: [n for n in nodes() if 'EditText' in n.kind][:2])
+        if at >= len(fields):
+            swipe(part=.2)
+            fields = [n for n in nodes() if 'EditText' in n.kind]
+        fields[-1 if at else 0].tap()
+        wait('the keyboard', keyboard)
+        time.sleep(.5)
+        shell('input keycombination 113 29')  # Ctrl+A: what was there is replaced
+        write(text)
+    shot('form-with-the-keyboard')
+    if keyboard():
+        key('BACK')
+        wait('the keyboard to close', lambda: not keyboard())
+    scroll_to('^(Open|Save)$', 'Button').tap()
+
+
+# ---------------------------------------------------------------- opening the vault
+
+@step()
+def first_start():
+    launch()
+    see('Open your vault')
+    time.sleep(1)
+    shot('first-start')
+    top, bottom = pixel(20, 8), pixel(20, size()[1] - 8)
+    if top and (top, bottom) != (DARK, DARK):
+        raise Failed(f'the bars are not of the colour of the page: {top}, {bottom}')
+
+
+@step('pages')
+def a_wrong_key():
+    form(REPO, 'github_pat_THIS_KEY_IS_NOT_THE_RIGHT_ONE')
+    wait('a clear message', lambda: 'GitHub does not know this key' in ' '.join(toast()), 15)
+    shot('wrong-key')
+
+
+@step('pages')
+def a_wrong_name():
+    form('sam/another-vault', KEY)
+    wait('a clear message', lambda: 'This key does not open sam/another-vault' in ' '.join(toast()), 15)
+    shot('wrong-name')
+
+
+@step()
+def the_right_key():
+    form(REPO, KEY)
+    time.sleep(2)
+    shot('after-the-right-key')
+    in_front('.Vault')
+    settled()
+    time.sleep(1)
+    shot('vault-opened')
+
+
+# ---------------------------------------------------------------- the pages
+
+@step('pages')
+def every_page():
+    for page, words in {'today': 'Choose a cover', 'assistant': 'What changed', 'tasks': 'Photograph plot 3', 'projects': 'Salt', 'inbox': '',
+                        'notes': 'A shore is an archive', 'graph': '', 'memory': '', 'search': 'Recent'}.items():
+        go(f'#/{page}')
+        until(f'document.querySelector("main").innerText.includes({json.dumps(words)})', f'{words!r} on {page}')
+        time.sleep(3 if page == 'graph' else .7)
+        shot(f'page-{page}')
+    go('#/graph')
+    drawn = """[...document.querySelectorAll('canvas')].some((c) => new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 5)"""
+    until(drawn, 'the graph drawn')
+
+
+@step('pages')
+def tabs_and_a_note():
+    go('#/today')
+    press('.tabbar a', 'Tasks')
+    until("location.hash === '#/tasks'")
+    press('.tabbar a', 'Notes')
+    until("location.hash === '#/notes'")
+    settled()
+    press('main a', 'Slow looking')
+    until("document.querySelector('h1.note-title')?.textContent === 'Slow looking'")
+    fits()
+    time.sleep(.7)
+    shot('note')
+    key('BACK')
+    until("location.hash === '#/notes'", 'back to the notes')
+
+
+@step('pages')
+def tick_a_task():
+    go('#/today')
+    before = len(commits())
+    press('main .check', 'Sketch the seed pods')
+    change = saved('done task "Sketch the seed pods', before)
+    if 'status: done' not in str(change['files']):
+        raise Failed(change)
+    until("!find('main .task--today', 'Sketch the seed pods')")
+    settled()
+    shot('task-ticked')
+
+
+@step('pages')
+def edit_a_note():
+    go('#/notes/' + quote('notes/fleeting/The hour nobody owns.md', safe=''))
+    before = len(commits())
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    wait('the keyboard', keyboard)
+    write('Written on a phone. ')
+    until("document.querySelector('.cm-content').innerText.includes('Written on a phone.')")
+    time.sleep(1)
+    shot('editor')
+    hidden = js("(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(); return r.bottom > innerHeight || r.top < 0; })()")
+    if hidden or web_view()[3] > (keyboard() or 99999) + 2:
+        raise Failed('the keyboard hides the text being written')
+    press('.note-editor .btn-accent', 'Save')
+    if 'Written on a phone.' not in str(saved('The hour nobody owns', before)['files']):
+        raise Failed('not the text that was written')
+    until("!document.querySelector('.note-editor')")
+    shot('note-saved')
+
+
+@step('pages')
+def leave_an_edit():
+    go('#/notes/' + quote('notes/fleeting/A map that forgets.md', safe=''))
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    wait('the keyboard', keyboard)
+    write('Not to keep. ')
+    until("document.querySelector('.cm-content').innerText.includes('Not to keep.')")
+    press('.note-editor .btn-quiet', 'Cancel')
+    see('Discard', most=8)
+    time.sleep(.5)
+    shot('discard')
+    see('^(OK|Discard)$', 'Button').tap()
+    until("!document.querySelector('.note-editor') && !document.querySelector('main').innerText.includes('Not to keep.')", 'the edit dropped')
+
+
+@step('pages')
+def capture_and_turn():
+    go('#/today')
+    before = len(commits())
+    press('.tabbar button', 'Capture')
+    until("document.activeElement?.id === 'capture-text'")
+    wait('the keyboard', keyboard)
+    write('A thought while walking')
+    time.sleep(1)
+    shot('capture')
+    low = js("Math.max(...[...document.querySelectorAll('.capture-modal .btn, #capture-text')].map((e) => e.getBoundingClientRect().bottom)) - innerHeight")
+    if low > 0 or web_view()[3] > (keyboard() or 99999) + 2:
+        raise Failed('the keyboard hides the form')
+    shell('settings put system user_rotation 1')
+    until('innerWidth > innerHeight || innerWidth > 600', 'the phone turned')
+    time.sleep(1.5)
+    shot('capture-turned')
+    if js("document.querySelector('#capture-text')?.value") != 'A thought while walking':
+        raise Failed('turning the phone lost the text')
+    shell('settings put system user_rotation 0')
+    until('innerWidth < 600', 'the phone turned back')
+    time.sleep(1)
+    press('.capture-modal .btn-accent', 'Capture')
+    if 'A thought while walking' not in str(saved('capture', before)['files']):
+        raise Failed('not the text that was written')
+    until("find('.toast', 'Saved to inbox')")
+    shot('captured')
+
+
+@step('pages')
+def undo_a_change():
+    go('#/assistant')
+    before = len(commits())
+    press('.change-toggle', 'add steps to')
+    press('.change-undo-ask')
+    until("!!find('.change-undo')")
+    time.sleep(.5)
+    shot('undo')
+    press('.change-undo .btn-accent', 'Undo')
+    saved('undo "add steps to', before)
+    until("find('.toast', 'Undone') || find('[role=status]', 'Undone')")
+
+
+@step('pages')
+def the_back_button():
+    go('#/today')
+    press('.tabbar a', 'Tasks')
+    settled()
+    press('main a.task-link')
+    until("!!document.querySelector('dialog.sheet[open]')", 'the sheet of a task')
+    time.sleep(.7)
+    shot('task')
+    key('BACK')
+    until("!document.querySelector('dialog[open]') && location.hash === '#/tasks'", 'the sheet closed')
+    press('.nav-tools button', 'Settings')
+    until("!!document.querySelector('.settings-modal[open]')")
+    key('BACK')
+    until("!document.querySelector('dialog[open]')", 'the settings closed')
+    if not js("location.hash === '#/tasks'"):
+        raise Failed('closing a dialog also changed the page')
+    for _ in range(40):
+        if '.Vault' not in focus()[0]:
+            break
+        key('BACK')
+        time.sleep(.6)
+    wait('the app left', lambda: 'auncher' in focus()[0], 5)
+    launch()
+    in_front('.Vault')
+    settled()
+
+
+@step('pages')
+def light_colours():
+    go('#/today')
+    press('.nav-tools button', 'Settings')
+    press('.settings-modal .seg-btn', 'Light')
+    time.sleep(1.5)
+    shot('settings-light')
+    key('BACK')
+    until("!document.querySelector('dialog[open]')")
+    time.sleep(1)
+    shot('today-light')
+    colours = pixel(20, 8), pixel(20, size()[1] - 8)
+    look = re.findall(r'apr=([A-Z_| ]*)', shell('dumpsys window'))
+    if colours != (LIGHT, LIGHT):
+        raise Failed(f'the bars are {colours} around a light page')
+    if not any('LIGHT_STATUS_BARS' in a and 'LIGHT_NAVIGATION_BARS' in a for a in look):
+        raise Failed(f'light icons on light bars: {look}')
+    press('.nav-tools button', 'Settings')
+    press('.settings-modal .seg-btn', 'Dark')
+    until("!!find('.settings-modal .seg-btn[aria-pressed=true]', 'Dark')")
+    wait('dark bars', lambda: pixel(20, 8) != LIGHT, 5)
+    shot('settings-dark')
+
+
+@step('pages')
+def links_outside():
+    github('commit', {'message': 'agent: a note with links', 'files': {'notes/reference/Where to look.md':
+           f'---\ntype: note\nkind: reference\ncreated: {today()}\nsource: owner\n---\nThe [tables](https://example.org/tides) of the station.\n'}})
+    go('#/today')
+    press('.nav-tools .sync')
+    until("!document.querySelector('.nav-tools .sync[disabled]') && !document.querySelector('.spin')")
+    go('#/notes/notes%2Freference%2FWhere%20to%20look.md')
+    press('.note-body a', 'tables')
+    wait('the link given to the phone', lambda: re.search(r'START.*VIEW.*dat=https://example\.org', adb('logcat', '-d', '-s', 'ActivityTaskManager:I')), 15)
+    time.sleep(2)
+    shot('link-outside')
+    launch()
+    in_front('.Vault')
+    if not js("location.origin === 'https://appassets.androidplatform.net' && location.hash.startsWith('#/notes/')"):
+        raise Failed('the web view followed the link')
+
+
+@step('pages')
+def settings_of_the_app():
+    app_settings()
+    see('This is your widget')
+    time.sleep(2)
+    shot('app-settings')
+    for i in range(7):
+        swipe(part=.7)
+        time.sleep(1)
+        shot(f'app-settings-{i + 2}')
+        if on_screen('^Version '):
+            break
+    key('BACK')
+    in_front('.Vault')
+
+
+# ---------------------------------------------------------------- without GitHub
+
+@step('pages')
+def offline():
+    go('#/today')
+    before = len(commits())
+    github('state', {'offline': True})
+    stop()
+    launch()
+    in_front('.Vault')
+    settled()
+    until("document.querySelector('main').innerText.includes('Choose a cover')", 'the copy kept on the phone')
+    until("!!find('.notice', 'Could not refresh')", 'a word about it')
+    shot('offline')
+    press('main .check', 'Return the tide gauge')
+    until("!!find('.toast', 'Offline. Nothing was saved')")
+    until("!!find('main .task--today', 'Return the tide gauge')", 'the task back in its place')
+    shot('offline-tick')
+    press('.tabbar button', 'Capture')
+    until("document.activeElement?.id === 'capture-text'")
+    write('Fog on the quay')
+    press('.capture-modal .btn-accent', 'Capture')
+    until("find('.toast', 'Saved to inbox')")
+    go('#/inbox')
+    until("document.querySelector('main').innerText.includes('Fog on the quay')", 'the capture kept on the phone')
+    shot('offline-capture')
+    github('state', {'offline': False})
+    if len(commits()) != before:
+        raise Failed('a commit was made')
+    press('.nav-tools .sync')
+    saved('Fog on the quay', before)
+    until("!find('.notice', 'Could not refresh')", 'the notice gone')
+
+
+@step('pages')
+def key_refused():
+    vault()
+    github('state', {'status': 401})
+    stop()
+    launch()
+    in_front('.Vault')
+    until("!!find('.notice', 'no longer accepts the key')", 'a word about the key')
+    if not js("document.querySelector('main').innerText.includes('Choose a cover')"):
+        raise Failed('the copy is not shown')
+    shot('key-refused')
+    stop()
+    shell(f'run-as {APP} rm -f files/vault.tar.gz')
+    launch()
+    in_front('.Vault')
+    until("!!find('.notice', 'Your vault did not open') && !!find('.notice', 'no longer accepts the key')")
+    shot('key-refused-without-a-copy')
+    github('state', {'status': 0})
+    press('.notice .btn', 'Retry')
+    settled()
+
+
+@step('pages')
+def closed_in_the_background():
+    page = '#/notes/' + quote('notes/permanent/Slow looking.md', safe='')
+    go(page)
+    put_away()
+    launch()
+    in_front('.Vault')
+    settled()
+    if js('location.hash') != page:
+        raise Failed(f'opened again on {js("location.hash")}')
+
+
+# ---------------------------------------------------------------- the widget
+
+def on_widget(pattern, most=30, kind=''):
+    return wait(f'{pattern!r} on the widget', lambda: next((n for n in nodes() if 'auncher' in n.owner + focus()[0] and kind in n.kind
+                and (re.search(pattern, n.text) or re.search(pattern, n.about))), None), most)
+
+
+@step('widget')
+def place_the_widget():
+    app_settings()
+    scroll_to('^Place it on the home screen$', 'Button').tap()
+    button = see('(?i)^add( to home screen| automatically)?$', 'Button')
+    shot('place-the-widget')
+    button.tap()
+    time.sleep(2)
+    home()
+    try:
+        on_widget('Choose a cover', 20)
+    except Failed:
+        shell(f'input swipe {size()[0] * 9 // 10} {size()[1] // 2} {size()[0] // 10} {size()[1] // 2} 200')
+        on_widget('Choose a cover', 20)
+    time.sleep(1)
+    shot('widget')
+
+
+@step('widget')
+def widget_wakes_the_app():
+    put_away()
+    github('commit', {'message': 'agent: a task from elsewhere', 'files': {'tasks/feed-the-cat.md': task('Feed the cat of the station', priority='high')}})
+    start = time.time()
+    on_widget('^Refresh widget$').tap()
+    on_widget('Feed the cat', 60)
+    say(f'  refreshed in {time.time() - start:.0f} s, from a closed app')
+    if not pid():
+        raise Failed('the app did not run')
+    shot('widget-refreshed')
+
+
+@step('widget')
+def widget_by_itself():
+    put_away()
+    github('commit', {'message': 'agent: another task from elsewhere', 'files': {'tasks/feed-the-cat.md': task('Feed both cats of the station', priority='high')}})
+    say('  ' + shell(f'cmd jobscheduler run -f {APP} 1').strip())
+    on_widget('Feed both cats', 60)
+
+
+@step('widget')
+def tick_on_the_widget():
+    put_away()
+    before = len(commits())
+    on_widget('^Done: Feed both cats').tap()
+    time.sleep(1)
+    shot('widget-ticked')
+    change = saved('done task "Feed both cats', before, 90)
+    if 'status: done' not in str(change['files']):
+        raise Failed(change)
+    wait('the line gone', lambda: not any('Feed both cats' in n.text for n in nodes()), 60)
+    shot('widget-after-the-tick')
+
+
+@step('widget')
+def tick_without_a_network():
+    github('state', {'offline': True})
+    before = len(commits())
+    on_widget('^Done: Return the tide gauge').tap()
+    time.sleep(12)
+    on_widget('^Refresh widget$').tap()
+    time.sleep(12)
+    shot('widget-ticked-offline')
+    on_widget('Choose a cover', 5)
+    put_away()
+    github('state', {'offline': False})
+    wait('the tick sent again', lambda: (shell(f'cmd jobscheduler run -f {APP} 3'), any('Return the tide gauge' in c['message'] for c in commits()[:len(commits()) - before]))[1], 90, 3)
+
+
+@step('widget')
+def open_from_the_widget():
+    put_away()
+    on_widget('Choose a cover', kind='TextView').tap()
+    in_front('.Vault')
+    until("document.querySelector('dialog.sheet[open] .sheet-title')?.textContent.trim() === 'Choose a cover for the spring issue'", 'the task open')
+    time.sleep(.7)
+    shot('opened-from-the-widget')
+    key('BACK')
+    until("!document.querySelector('dialog[open]')")
+
+
+@step('widget')
+def search_from_the_widget():
+    put_away()
+    on_widget('^Search the vault$').tap()
+    in_front('.Search')
+    see('Recent')
+    wait('the keyboard', keyboard)
+    write('tern')
+    see(' results?$')
+    time.sleep(.7)
+    shot('widget-search')
+    see('^Counting terns$').tap()
+    in_front('.Vault')
+    until("document.querySelector('h1.note-title')?.textContent === 'Counting terns'", 'the note open')
+    home()
+    on_widget('^Search the vault$').tap()
+    in_front('.Search')
+    wait('the keyboard', keyboard)
+    write('harbour')
+    key('ENTER')
+    in_front('.Vault')
+    until("location.hash.startsWith('#/search') && document.querySelector('.search-input')?.value === 'harbour'", 'the search in the pages')
+    shot('search-in-the-pages')
+
+
+# ---------------------------------------------------------------- the end
+
+@step('widget')
+def live():
+    app_settings()
+    scroll_to('^Live$', 'Switch').tap()
+    time.sleep(1)
+    if 'permission' in focus()[0].lower():
+        see('^Allow$', 'Button').tap()
+        in_front('.Setup')
+    wait('the live sync', syncing)
+    shot('live')
+    home()
+    github('commit', {'message': 'agent: one more task from elsewhere', 'files': {'tasks/oil-the-hinge.md': task('Oil the hinge of the blue door', priority='high')}})
+    on_widget('Oil the hinge', 60)
+    launch()
+    app_settings()
+    scroll_to('^Live$', 'Switch').tap()
+    wait('the end of the live sync', lambda: not syncing(), 20)
+
+
+def syncing():
+    return 'hyvault-sync' in shell(f'ps -T -p {pid().split()[0]}')
+
+
+@step('widget')
+def update():
+    github('state', {'release': str(new.resolve())})
+    app_settings()
+    scroll_to('^Refresh now$', 'Button').tap()
+    time.sleep(3)
+    for _ in range(9):
+        swipe(up=False, part=.7)
+    button = see('^Install the update$', 'Button')
+    shot('update-ready')
+    shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
+    before = version()
+    button.tap()
+    agree = see('(?i)^(update|install)$', 'Button', 60)
+    shot('update-asked')
+    agree.tap()
+    wait('the new version', lambda: version() > before, 60)
+    time.sleep(3)
+    shot('updated')
+    github('state', {'release': ''})
+    home()
+    vault()
+    until("document.querySelector('main').innerText.includes('Choose a cover')", 'the vault, still connected')
+    home()
+    on_widget('Choose a cover')
+
+
+def version():
+    return int(re.search(r'versionCode=(\d+)', shell(f'dumpsys package {APP}'))[1])
+
+
+@step('widget')
+def disconnect():
+    go('#/notes/' + quote('notes/fleeting/A map that forgets.md', safe=''))
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    write('A draft of the first vault. ')
+    until("Object.values(localStorage).join().includes('A draft of the first vault')", 'the draft kept')
+    key('BACK')
+    app_settings()
+    scroll_to('^Disconnect$', 'Button').tap()
+    see('Disconnect this phone')
+    time.sleep(.5)
+    shot('disconnect')
+    see('^Disconnect$', 'Button').tap()
+    see('Open your vault')
+    time.sleep(2)
+    shot('disconnected')
+    home()
+    on_widget('(?i)open hyvault to connect')
+    shot('widget-disconnected')
+    left = shell(f"run-as {APP} grep -rlE 'terns|tide gauge|draft of the first|github_pat' . 2>/dev/null").split()
+    if left:
+        raise Failed(f'something of the vault is still on the phone: {left}')
+
+
+@step('widget')
+def another_vault():
+    launch()
+    form('sam/other-vault', KEY)
+    in_front('.Vault')
+    settled()
+    go('#/search?q=terns')
+    until("document.querySelector('main').innerText.includes('Nothing for')", 'nothing of the first vault')
+    go('#/search?q=alone')
+    until("!!find('.note-row', 'Only this one')", 'the note of this one')
+    if js("Object.values(localStorage).join().includes('first vault')"):
+        raise Failed('the draft of the first vault is still there')
+    shot('another-vault')
+
+
+@step('widget')
+def an_empty_vault():
+    app_settings()
+    scroll_to('^Change$', 'Button').tap()
+    form('sam/empty-vault', KEY)
+    in_front('.Vault')
+    until("!!find('.notice', 'This repository is empty')", 'a word about it')
+    shot('empty-vault')
+
+
+def said():
+    """What the pages wrote in the console, and what stopped the app."""
+    log = adb('logcat', '-d', '-b', 'main,crash', binary=True).decode(errors='replace')
+    (out / 'logcat.txt').write_text(log[-3_000_000:])
+    console = re.findall(r'CONSOLE[:(]\d+\)?\] (.*appassets\.androidplatform\.net.*)', log)
+    crashes = re.findall(rf'FATAL EXCEPTION.*\n.*Process: {re.escape(APP)}.*\n.*', log) + re.findall(rf'ANR in {re.escape(APP)}.*', log)
+    return console, crashes
+
+
+def say(*words):
+    print(*words, flush=True)
+    with open(out / 'report.txt', 'a') as report:
+        print(*words, file=report)
+
+
+def main():
+    out.mkdir(parents=True, exist_ok=True)
+    only = sys.argv[5:]
+    server = subprocess.Popen(['node', str(HERE / 'github.mjs'), str(SERVER), REPO, KEY], stdout=open(out / 'github.txt', 'w'), stderr=subprocess.STDOUT)
+    try:
+        wait('the server', lambda: github('commits'))
+        for setting in ['system accelerometer_rotation 0', 'system user_rotation 0', 'secure show_ime_with_hard_keyboard 1', 'secure disable_secure_windows 1',
+                        'secure stylus_handwriting_enabled 0', 'global hide_error_dialogs 0']:
+            shell(f'settings put {setting}')
+        adb('logcat', '-G', '16M')
+        adb('logcat', '-c')
+        adb('install', '-r', str(old if part == 'widget' else new), most=180)
+        for does in steps:
+            name = does.__name__
+            if only and name not in only:
+                continue
+            start, error = time.time(), None
+            try:
+                does()
+            except Exception as problem:
+                error = problem
+                (out / f'{shots + 1:02}-FAILED-{name}.txt').write_text(traceback.format_exc() + '\n' + '\n'.join(map(str, focus() + toast()))
+                    + '\n' + shell("dumpsys window | grep -iE 'type=(ITYPE_)?ime|apr=' | head -30; dumpsys input_method | grep -i shown; dumpsys notification | grep -i -A3 toast | head -30"))
+                try:
+                    shot(f'FAILED-{name}')
+                    for page in ["document.querySelector('main')?.innerText", 'location.href']:
+                        say('  ', str(js(page))[:300].replace('\n', ' | '))
+                except Exception as also:
+                    say('  ', str(also)[:200])
+                github('state', {'offline': False, 'status': 0})
+                shell('settings put system user_rotation 0')
+            results.append((name, error))
+            lost = error and does is the_right_key
+            say(f'{"FAILED" if error else "ok":7}{name}  {time.time() - start:.0f} s' + (f'\n       {error}' if error else ''))
+            if lost:
+                break
+        console, crashes = said()
+        for line in dict.fromkeys(console + crashes):
+            say('app says:', line[:400])
+        failed = [name for name, error in results if error]
+        say(f'{len(results) - len(failed)} of {len(results)} steps, {len(set(console))} messages in the console, {len(crashes)} crashes')
+        sys.exit(bool(failed or console or crashes))
+    finally:
+        server.terminate()
+
+
+if __name__ == '__main__':
+    main()

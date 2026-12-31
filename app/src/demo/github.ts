@@ -81,7 +81,7 @@ export class MemoryGitHub {
       return answer(Number(searchParams.get('page')) > 1 ? [] : this.commits.map((c) => ({ sha: c.sha, commit: { message: c.message, committer: { date: c.at.toISOString() } } })));
     }
     if (path.startsWith('/git/ref/')) return answer({ object: { sha: this.head.sha } });
-    if (path.startsWith('/git/commits/')) return answer({ tree: { sha: 'tree' } });
+    if (path.startsWith('/git/commits/')) return answer({ tree: { sha: 'f'.repeat(40) } });
     if (path.startsWith('/commits/')) {
       const commit = this.find(last);
       if (!commit) return answer({}, 404);
