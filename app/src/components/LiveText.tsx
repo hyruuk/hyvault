@@ -259,12 +259,9 @@ export default function LiveText(props: LiveTextProps) {
   return (
     <>
       <div ref={host} class={props.page === undefined ? 'input live-text note-body' : `live-text is-page ${props.page}`} />
-      <div class="live-bar"><div class="live-tools" role="toolbar" aria-label="Formatting">
+      <div class="live-bar" onPointerDown={keepFocus} onMouseDown={keepFocus}><div class="live-tools" role="toolbar" aria-label="Formatting">
         {TOOLS.map(([icon, label, run]) => (
           <button type="button" key={label} class="btn btn-quiet btn-icon" aria-label={label} title={label} disabled={props.busy}
-            // the text keeps the focus, and the phone its keyboard
-            onPointerDown={(e) => e.preventDefault()}
-            onMouseDown={(e) => e.preventDefault()}
             onClick={() => { const v = view.current; if (v) { v.focus(); run(v); } }}>
             {icon.length === 1 ? <span class={`live-tool-${icon}`} aria-hidden="true">{icon}</span> : <Icon name={icon as IconName} size={17} />}
           </button>
@@ -273,6 +270,9 @@ export default function LiveText(props: LiveTextProps) {
     </>
   );
 }
+
+/** The text keeps the focus, and the phone its keyboard: without it, the tools would move away from the finger. */
+const keepFocus = (e: Event) => e.preventDefault();
 
 /** Tab moves a list item. Anywhere else it leaves the editor, as in any form. */
 function inList(v: EditorView): boolean {

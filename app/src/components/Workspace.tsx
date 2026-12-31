@@ -273,8 +273,12 @@ export function Text({ item, class: cls, placeholder, onMissing }: { item: Item;
     // The text it started from stays: the next save still knows what each side wrote.
     update(item.path, (d) => ({ ...(d ?? draft), busy: false, conflict: !!fresh && fresh.body !== original }));
   };
+  // A finger is done with the keyboard then. On a computer, one goes on writing.
+  const done = () => { if (matchMedia('(pointer: coarse)').matches) (document.activeElement as HTMLElement | null)?.blur(); };
   const cancel = () => {
-    if (!busy && confirm('Discard changes?')) update(item.path);
+    if (busy || !confirm('Discard changes?')) return;
+    update(item.path);
+    done();
   };
   const insert = useRef<((text: string) => void) | null>(null);
   const photo = async (picture: string) => {
@@ -301,7 +305,7 @@ export function Text({ item, class: cls, placeholder, onMissing }: { item: Item;
   );
   if (locked && !draft) return reading((index, done) => void tickStep(item, index, done));
   return (
-    <form class="note-editor" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form class="note-editor" onSubmit={(e) => { e.preventDefault(); void save(); done(); }}>
       {draft?.conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to put both together, or cancel to read it.</p>}
       <Writer key={item.path} page={cls} path={item.path} text={text} source={item} focus={focus} insert={insert} placeholder={placeholder}
         label={item.type === 'task' ? 'Task description' : 'Text'} onStep={onStep} onMissing={onMissing} loading={draft ? undefined : reading()}

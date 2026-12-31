@@ -464,7 +464,7 @@ def links_outside():
     press('.nav-tools .sync')
     until("!document.querySelector('.nav-tools .sync[disabled]') && !document.querySelector('.spin')")
     go('#/notes/notes%2Freference%2FWhere%20to%20look.md')
-    press('.note-body a', 'tables')
+    press('.note-body [data-href]', 'tables')
     wait('the link given to the phone', lambda: re.search(r'START.*VIEW.*dat=https://example\.org', adb('logcat', '-d', '-s', 'ActivityTaskManager:I')), 15)
     time.sleep(2)
     shot('link-outside')
