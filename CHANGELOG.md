@@ -2,7 +2,7 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
-## Unreleased
+## 1.2.0 — 2026-12-31
 
 ### Changed
 

@@ -66,7 +66,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 
 ```json
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -81,7 +81,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 `online.py check` adds the identifiers of the sign-in. Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v1.1.0
+git fetch --tags && git checkout v1.2.0
 cd app
 python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 ```
@@ -89,7 +89,7 @@ python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v1.1.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v1.2.0#subdirectory=cli"
 hyvault sync
 ```
 
