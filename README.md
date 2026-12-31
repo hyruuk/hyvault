@@ -1,6 +1,6 @@
 ![hyvault — a paper boat at dusk](docs/images/banner.svg)
 
-**A vault your agent keeps, and you own.**
+**A calm place for your tasks and notes, kept in order by your assistant.**
 
 Your tasks, your notes and the links between them, as plain Markdown files in a private Git repository. You throw things in. An assistant files them, connects them and brings back the right one at the right time. You think, decide and write.
 
