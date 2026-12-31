@@ -104,6 +104,8 @@ def into_the_text(line=''):
     """A finger on a line of the open page, which is written where it is read."""
     press('.is-page .cm-line', line)
     until("document.activeElement?.closest('.cm-content') && true", 'the cursor in the text')
+    wait('the keyboard', keyboard)  # what is typed before it is there can be lost
+    time.sleep(.5)
 
 
 def fits():
@@ -300,7 +302,6 @@ def edit_a_note():
     go('#/notes/' + quote('notes/fleeting/The hour nobody owns.md', safe=''))
     before = len(commits())
     into_the_text()
-    wait('the keyboard', keyboard)
     write('Written on a phone. ')
     until("document.querySelector('.cm-content').innerText.includes('Written on a phone.')")
     time.sleep(1)
@@ -335,7 +336,6 @@ def follow_a_link():
 def leave_an_edit():
     go('#/notes/' + quote('notes/fleeting/A map that forgets.md', safe=''))
     into_the_text()
-    wait('the keyboard', keyboard)
     write('Not to keep. ')
     until("document.querySelector('.cm-content').innerText.includes('Not to keep.')")
     press('.editor-cancel')
@@ -440,7 +440,6 @@ def light_colours():
         time.sleep(3 if page == 'graph' else .7)
         shot(f'light-{page.split("%2F")[-1].split(".")[0].replace("%20", "-").lower()}')
     into_the_text()
-    wait('the keyboard', keyboard)
     write('Not to keep. ')
     time.sleep(1)
     shot('light-editor')
