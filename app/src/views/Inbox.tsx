@@ -1,3 +1,4 @@
+import { AGENT_NAME } from '../roles';
 import { useMemo, useState } from 'preact/hooks';
 import { journalPath, proposeTitle } from '../../shared/paths';
 import { needsReview, slugOf, statusOf, titleOf } from '../../shared/tasks';
@@ -32,7 +33,7 @@ export function Inbox() {
 
   return (
     <>
-      <PageHeader title="Inbox" lead="Captures from you and Assistant, oldest first." />
+      <PageHeader title="Inbox" lead={`Captures from you and ${AGENT_NAME}, oldest first.`} />
       {captures.length === 0 ? (
         <Empty>Inbox clear.</Empty>
       ) : (
@@ -93,7 +94,7 @@ function Capture({ c, today, projects, journal }: { c: Item; today: string; proj
       <p class="capture-text">{c.body.trim() || <span class="muted">(empty)</span>}</p>
       <p class="capture-meta">
         {when(String(c.fm.created ?? ''), today)}
-        {hint && <> · {c.fm.source === 'app' ? 'You suggested' : 'Assistant suggested'} {hint}</>}
+        {hint && <> · {c.fm.source === 'app' ? 'You suggested' : `${AGENT_NAME} suggested`} {hint}</>}
         {c.fm.source === 'app' && !hint && <> · captured in the app</>}
       </p>
       <div class="capture-actions" role="group" aria-label="File this capture">

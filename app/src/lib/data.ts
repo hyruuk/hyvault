@@ -1,4 +1,4 @@
-import { OWNER_ID, AGENT_ID } from '../roles';
+import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 // Derived views over the snapshot items.
 
 import { slugOf, titleOf } from '../../shared/tasks';
@@ -142,11 +142,11 @@ export function openForOwner(items: Item[]): Item[] {
     .sort((a, b) => String(b.fm.created ?? '').localeCompare(String(a.fm.created ?? '')));
 }
 
-export const WHO: Record<string, string> = { [OWNER_ID]: 'You', [AGENT_ID]: 'Assistant', app: 'the app', action: 'GitHub', any: 'Any vault agent', code: 'Coding agent' };
+export const WHO: Record<string, string> = { [OWNER_ID]: 'You', [AGENT_ID]: AGENT_NAME, app: 'the app', action: 'GitHub', any: 'Any vault agent', code: CODE_NAME };
 export function who(id: unknown): string {
   const s = String(id ?? '');
   if (WHO[s]) return WHO[s];
-  if (s.startsWith('code@')) return `Coding agent (${s.slice(5)})`;
+  if (s.startsWith('code@')) return `${CODE_NAME} (${s.slice(5)})`;
   return s;
 }
 

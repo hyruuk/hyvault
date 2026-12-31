@@ -1,3 +1,5 @@
+import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -29,6 +31,16 @@ class Workflow(unittest.TestCase):
             self.assertEqual(pending(data,change)['commits'],[])
             with self.assertRaises(ValueError):
                 pending(data,'--all')
+
+
+class Version(unittest.TestCase):
+    def test_same_version_everywhere(self):
+        root = TOOLS
+        version = json.loads((root / 'app/package.json').read_text())['version']
+        lock = json.loads((root / 'app/package-lock.json').read_text())
+        self.assertEqual((lock['version'], lock['packages']['']['version']), (version, version))
+        self.assertIn(f"versionName '{version}'", (root / 'android/build.gradle').read_text())
+        self.assertEqual(re.search(r'^## (\S+)', (root / 'CHANGELOG.md').read_text(), re.M)[1], version)
 
 
 if __name__ == '__main__':

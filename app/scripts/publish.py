@@ -51,6 +51,18 @@ def protected(host, path, team, widget=False):
         return err.code in (302, 303, 307) and target.scheme == 'https' and target.hostname == team + '.cloudflareaccess.com'
 
 
+def stage(folder, config, apk=None):
+    """A copy to deploy: Pages refuses the [secrets] table that local development needs."""
+    for name in ['dist', 'functions', 'shared', 'src']:
+        shutil.copytree(ROOT / name, folder / name)
+    for name in ['package.json', 'tsconfig.json']:
+        shutil.copyfile(ROOT / name, folder / name)
+    (folder / 'node_modules').symlink_to(ROOT / 'node_modules')
+    (folder / 'wrangler.toml').write_text(config)
+    if apk:
+        shutil.copyfile(apk, folder / 'dist' / 'hyvault.apk')
+
+
 def ask(label, pattern):
     v = input(label + ' > ').strip()
     if not re.fullmatch(pattern, v):
@@ -107,7 +119,11 @@ def main():
     # Set both bindings in one production update, with no secret files or arguments.
     wrangler('pages', 'secret', 'bulk', '--project-name', project,
              value=json.dumps({'VAULT_ACCESS': json.dumps(config), 'GITHUB_TOKEN': token}))
-    wrangler('pages','deploy','dist','--project-name',project,'--branch','main')
+    with tempfile.TemporaryDirectory() as path:
+        text = (ROOT / 'wrangler.toml').read_text()
+        folder = Path(path)
+        stage(folder, re.sub(r'(?ms)^\[secrets\].*?(?=^\[|\Z)', '', text))
+        wrangler('pages','deploy','dist','--project-name',project,'--branch','main', cwd=folder)
     print('Verify the authenticated dashboard at https://' + host)
 
 

@@ -1,4 +1,4 @@
-import { AGENT_ID } from '../roles';
+import { AGENT_ID, AGENT_NAME } from '../roles';
 import { useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
 import { sendMessage } from '../lib/actions';
@@ -26,7 +26,7 @@ export function AskFile({ item, onClose }: { item: Item; onClose: () => void }) 
         if (!sending) onClose();
       }
     }}>
-      <form aria-label={note ? 'Comment for Assistant' : 'Ask about this task'} onSubmit={async (e) => {
+      <form aria-label={note ? `Comment for ${AGENT_NAME}` : 'Ask about this task'} onSubmit={async (e) => {
         e.preventDefault();
         if (sending || !text.trim()) return;
         setSending(true);
@@ -37,14 +37,14 @@ export function AskFile({ item, onClose }: { item: Item; onClose: () => void }) 
         setNotice(ok ? 'Saved to Messages. Replies will appear here too.' : 'Could not send. Your draft is still here.');
       }}>
         <fieldset disabled={sending}>
-          {note ? <strong>Comment for Assistant</strong> : <label class="field-inline">
+          {note ? <strong>Comment for {AGENT_NAME}</strong> : <label class="field-inline">
             To
             <select class="input input-sm" value={to} onChange={(e) => setTo(e.currentTarget.value)}>
               {RECIPIENTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>}
-          <AutoTextarea autoFocus label={note ? 'Comment for Assistant' : 'Question'} value={text} onInput={(value) => { setText(value); setNotice(''); }} placeholder={note ? 'What should Assistant do with this note?' : 'What would you like to ask?'} rows={3} />
-          <p class="muted small">{note ? 'Assistant will see the saved note and your request on its next vault check.' : 'Includes a link to this task. The recipient can reply when they check the vault.'}</p>
+          <AutoTextarea autoFocus label={note ? `Comment for ${AGENT_NAME}` : 'Question'} value={text} onInput={(value) => { setText(value); setNotice(''); }} placeholder={note ? 'What should Assistant do with this note?' : 'What would you like to ask?'} rows={3} />
+          <p class="muted small">{note ? `${AGENT_NAME} will see the saved note and your request on its next vault check.` : 'Includes a link to this task. The recipient can reply when they check the vault.'}</p>
           <div class="form-actions">
             <button class="btn btn-sm btn-accent" disabled={!text.trim()}>{sending ? 'Saving…' : 'Send'}</button>
             <button type="button" class="btn btn-sm btn-quiet" onClick={onClose}>Close</button>

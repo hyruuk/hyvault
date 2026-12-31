@@ -1,4 +1,4 @@
-import { AGENT_ID } from '../roles';
+import { AGENT_ID, AGENT_NAME } from '../roles';
 import type { Resolver } from '../lib/markdown';
 import { useEffect, useReducer, useState } from 'preact/hooks';
 import { isBlocked } from '../../shared/chains';
@@ -72,7 +72,7 @@ export function Today() {
       ) : (
         <>
           {proposed.length > 0 && (
-            <Section title="Suggestions" id="proposed" aside={<span class="section-note">from Assistant</span>}>
+            <Section title="Suggestions" id="proposed" aside={<span class="section-note">from {AGENT_NAME}</span>}>
               <ul class="tasks">
                 {proposed.map((t) => (
                   <TaskRow key={t.path} task={t} variant="proposed" today={today} projectTitle={pt(t)} />
@@ -107,7 +107,7 @@ export function Today() {
       </Section>
 
       {messages.length > 0 && (
-        <Section title={messages.every((m) => m.fm.from === AGENT_ID) ? 'Messages from Assistant' : 'Messages'} id="messages">
+        <Section title={messages.every((m) => m.fm.from === AGENT_ID) ? `Messages from ${AGENT_NAME}` : 'Messages'} id="messages">
           <ul class="messages">
             {messages.map((m) => (
               <MessageCard key={m.path} m={m} today={today} />
@@ -239,7 +239,7 @@ function WriteToAssistant() {
   return (
     <section class="section write-agent" aria-labelledby="write-agent-title">
       <div class="section-head">
-        <h2 id="write-agent-title">Write to Assistant</h2>
+        <h2 id="write-agent-title">Write to {AGENT_NAME}</h2>
       </div>
       <form
         onSubmit={async (e) => {
@@ -252,13 +252,13 @@ function WriteToAssistant() {
           await sendMessage(t, { to: AGENT_ID });
         }}
       >
-        <AutoTextarea label="Message for Assistant" value={text} onInput={setText} placeholder="A thought, a question, an idea…" />
+        <AutoTextarea label={`Message for ${AGENT_NAME}`} value={text} onInput={setText} placeholder="A thought, a question, an idea…" />
         <div class="form-actions">
           <button class="btn btn-accent btn-sm" disabled={!text.trim()}>
             Send
           </button>
           <span class="muted small" aria-live="polite">
-            {sent ? 'Sent. Assistant will read it on the next check.' : 'Ctrl + Enter to send'}
+            {sent ? `Sent. ${AGENT_NAME} will read it on the next check.` : 'Ctrl + Enter to send'}
           </span>
         </div>
       </form>

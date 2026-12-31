@@ -10,13 +10,56 @@
 | `VAULT_REF` | Local shell or Pages configuration | Existing data branch, default main. Keep every writer on the intended branch. |
 | `PORT` | Local shell | Dashboard port, default 8788. |
 | `VITE_AGENT_ID`, `VITE_OWNER_ID` | Before building | Browser role names. Defaults are agent and owner. |
+| `VITE_AGENT_NAME`, `VITE_CODE_NAME` | Before building | Names shown on screen. Defaults are Assistant and Coding agent. |
 | `HYVAULT_AGENT`, `HYVAULT_TIMEZONE` | Shell or production variables | Enable daily handoffs and set their local date. Use the same zone as config.yaml. |
 | `GITHUB_TOKEN`, `VAULT_ACCESS` | Production secrets | Repository credential and Access configuration. The publisher sets these. |
 | `HYVAULT_APK` | Publisher's shell | Absolute path to a signed APK to host privately. |
 | `WIDGET_VERSION` | Production variable | Integer Android versionCode offered for download. |
+| `HYVAULT_APP_ID` | Shell, before `build-local.sh` | Android package name, default org.hyvault.today. Keep it stable: a new name installs a second app. |
 | `HYVAULT_RESEND_KEY` | Optional production secret | Owner-only email alerts after opting in. |
 
 Run the local server only on loopback. Keep LOCAL_DEV out of production. The authenticated dashboard receives the entire private archive. Anyone with repository access can read earlier Git revisions. Hiding an item on the phone does not remove it from the repository.
+
+## Versions and updates
+
+The software and your data live in two repositories. This one holds the tool, with no personal data. Your private data repository holds your files and one installation file that says which version you run. Develop changes here, tag a version, then update your installation to that tag.
+
+Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
+
+- **Minor**: new features, or a change in the data format. The changelog says what to convert.
+- **Patch**: fixes only.
+- The Android `versionCode` is a separate integer. Raise it only when the Android app changes. Phones use it to detect updates.
+
+To release, set the same version in `app/package.json`, `app/package-lock.json` and `android/build.gradle`, add a changelog entry, commit, then tag `vX.Y.Z`.
+
+To update an installation that `publish.py` has already set up, describe it once in your private data repository, for example in `.hyvault/install.json`:
+
+```json
+{
+  "version": "0.10.0",
+  "project": "my-vault",
+  "host": "my-vault.pages.dev",
+  "team": "my-team",
+  "repo": "owner/private-data",
+  "timezone": "UTC",
+  "owner_id": "owner",
+  "agent_id": "agent",
+  "agent_name": "Assistant",
+  "widget_version": 10
+}
+```
+
+Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
+
+```sh
+git fetch --tags && git checkout v0.10.0
+bash android/build-local.sh
+cd app
+HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
+  python3 scripts/update.py ../../my-private-data/.hyvault/install.json
+```
+
+Add `--dry-run` to check and build only. Leave out `widget_version` if you do not use the Android widget. To go back, set the previous version and publish its tag.
 
 ## Troubleshooting
 
@@ -38,7 +81,7 @@ From the repository root, run these checks without a production deployment.
 
 ```sh
 python3 tools/test_tools.py
-(cd app && npm ci && npm run check && python3 scripts/test_publish.py)
+(cd app && npm ci && npm run check && python3 scripts/test_publish.py && python3 scripts/test_update.py)
 ```
 
 Before a public release, inspect tracked files, Git history and screenshot contents. Keep private data, local environment files, signing keys and personal builds out of the fork. Test Android on a device with private titles disabled first. Verify both compact and expanded notifications.

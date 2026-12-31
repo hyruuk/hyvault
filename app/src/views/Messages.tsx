@@ -1,5 +1,5 @@
 import { EmailAlerts } from '../components/EmailAlerts';
-import { OWNER_ID, AGENT_ID } from '../roles';
+import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 import { useState } from 'preact/hooks';
 import { RECIPIENTS, ThreadView } from '../components/ThreadView';
 import { AutoTextarea, Disclosure, Empty, PageHeader } from '../components/ui';
@@ -34,7 +34,7 @@ export function Messages() {
       )}
       {open.length === 0 && all.length > 0 && <Empty>No open threads.</Empty>}
       {between.length > 0 && (
-        <Disclosure label={`Between Assistant and Coding agent (${between.length})`}>
+        <Disclosure label={`Between ${AGENT_NAME} and ${CODE_NAME} (${between.length})`}>
           <ul class="threads">
             {between.map((t) => (
               <ThreadView key={t.root} t={t} today={today} resolve={resolve} />

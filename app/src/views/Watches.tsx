@@ -1,4 +1,4 @@
-import { AGENT_ID } from '../roles';
+import { AGENT_ID, AGENT_NAME } from '../roles';
 import { titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { recurrenceLabel } from '../components/TaskRow';
@@ -31,7 +31,7 @@ export function Watches() {
 
   return (
     <>
-      <PageHeader title="Watches" lead="What Assistant monitors for you. Paused watches stay quiet." />
+      <PageHeader title="Watches" lead={`What ${AGENT_NAME} monitors for you. Paused watches stay quiet.`} />
       {watches.length === 0 && <Empty>No watches yet.</Empty>}
       <ul class="watch-list">
         {current.map((w) => (

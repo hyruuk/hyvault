@@ -1,3 +1,4 @@
+import { AGENT_NAME } from '../roles';
 // Themes: clusters of notes by meaning (knowledge/themes.json), their
 // keywords and notes, and paper suggestions (knowledge/papers.json).
 
@@ -49,7 +50,7 @@ export function Themes({ sub }: { sub: string }) {
         title="Themes"
         lead={
           <>
-            {themes.some(({ t }) => t.tag) ? 'Your themes, one per tag, with suggested reading.' : 'Notes grouped by meaning, with suggested reading. Assistant names each theme during the weekly review.'}
+            {themes.some(({ t }) => t.tag) ? 'Your themes, one per tag, with suggested reading.' : `Notes grouped by meaning, with suggested reading. ${AGENT_NAME} names each theme during the weekly review.`}
             {generated && <span class="lead-note"> Updated {generated}.</span>}
           </>
         }

@@ -1,3 +1,4 @@
+import { AGENT_NAME } from './roles';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Workspace, OpenFiles } from './components/Workspace';
 import { Files } from './views/Files';
@@ -38,7 +39,7 @@ const GROUPS: { label: string; views: RouteId[] }[] = [
   { label: 'Work', views: ['tasks', 'projects', 'inbox'] },
   { label: 'Library', views: ['notes', 'files', 'graph', 'themes'] },
   { label: 'Memory', views: ['memory'] },
-  { label: 'Assistant', views: ['messages', 'watches'] },
+  { label: AGENT_NAME, views: ['messages', 'watches'] },
 ];
 
 function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<RouteId, boolean>> }) {

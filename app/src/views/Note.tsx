@@ -1,4 +1,4 @@
-import { OWNER_ID, AGENT_ID } from '../roles';
+import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 // One note: rendered Markdown with clickable [[links]], its frontmatter shown
 // discreetly, backlinks, related notes and theme; edit the body in place.
 
@@ -17,7 +17,7 @@ import { KIND_ONE, kindOf, noteTitleOf, subfolderOf, tagsOf } from '../lib/links
 import { clock, getState, useStore } from '../store';
 import { startGrow, startNewNote } from './Notes';
 
-const SOURCE: Record<string, string> = { [AGENT_ID]: 'dictated to Assistant', app: 'written in the app', [OWNER_ID]: 'written by you', migration: 'imported from Obsidian', action: 'GitHub' };
+const SOURCE: Record<string, string> = { [AGENT_ID]: `dictated to ${AGENT_NAME}`, app: 'written in the app', [OWNER_ID]: 'written by you', migration: 'imported from Obsidian', action: 'GitHub' };
 
 export function NoteReader({ path }: { path: string }) {
   const s = useStore();
@@ -84,7 +84,7 @@ export function NoteReader({ path }: { path: string }) {
         </header>
         <NoteMeta note={note} />
         <button type="button" class="link-btn note-comment" ref={askButton} aria-expanded={asking} onClick={() => setAsking(!asking)}>
-          Comment to Assistant
+          Comment to {AGENT_NAME}
         </button>
         {asking && <AskFile item={note} onClose={() => { setAsking(false); askButton.current?.focus(); }} />}
         {editing ? <Editor item={note} /> : <Body note={note} items={items} onEdit={edit} />}
@@ -117,7 +117,7 @@ function NoteMeta({ note }: { note: Item }) {
   const created = typeof fm.created === 'string' ? fm.created : '';
   const updated = typeof fm.updated === 'string' ? fm.updated : '';
   const tags = tagsOf(note);
-  const source = typeof fm.source === 'string' ? (SOURCE[fm.source] ?? (fm.source.startsWith('code') ? 'Coding agent' : fm.source)) : '';
+  const source = typeof fm.source === 'string' ? (SOURCE[fm.source] ?? (fm.source.startsWith('code') ? CODE_NAME : fm.source)) : '';
   const doi = typeof fm.doi === 'string' ? fm.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') : '';
   const url = typeof fm.url === 'string' && /^https?:\/\//.test(fm.url) ? fm.url : '';
   const zotero = typeof fm.zotero === 'string' && fm.zotero.startsWith('zotero://') ? fm.zotero : '';

@@ -1,4 +1,4 @@
-import { AGENT_ID } from '../roles';
+import { AGENT_ID, AGENT_NAME } from '../roles';
 // Quick capture, from anywhere (key `c`, or “+ Noter”): a few words go to
 // the inbox as a capture (with an optional hint for filing), or straight to
 // Assistant as a message.
@@ -13,7 +13,7 @@ const HINTS: Array<[Hint, string]> = [
   ['task', 'task'],
   ['note', 'idea'],
   ['journal', 'journal'],
-  ['agent', 'to Assistant'],
+  ['agent', `to ${AGENT_NAME}`],
 ];
 
 export function QuickCapture({ onClose }: { onClose: () => void }) {
@@ -44,7 +44,7 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
     onClose();
     if (hint === 'agent') {
       const ok = await sendMessage(t, { to: AGENT_ID });
-      if (ok) toast('Sent to Assistant.', 4500, { href: '#/messages', label: 'view' });
+      if (ok) toast(`Sent to ${AGENT_NAME}.`, 4500, { href: '#/messages', label: 'view' });
     } else {
       const path = await addCapture(t, hint ?? undefined);
       if (path) toast('Saved to inbox.', 4500, { href: '#/inbox', label: 'view' });
@@ -86,7 +86,7 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
           id="capture-text"
           ref={area}
           class="input textarea capture-area"
-          placeholder="An idea, a task, a message for Assistant…"
+          placeholder={`An idea, a task, a message for ${AGENT_NAME}…`}
           value={text}
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
         />
@@ -99,12 +99,12 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
         </div>
         <div class="form-actions">
           <button class="btn btn-accent" disabled={!text.trim() || busy}>
-            {hint === 'agent' ? 'Send to Assistant' : 'Capture'}
+            {hint === 'agent' ? `Send to ${AGENT_NAME}` : 'Capture'}
           </button>
           <button type="button" class="btn btn-quiet" onClick={onClose}>
             Cancel
           </button>
-          <span class="muted small form-tip">{hint === 'agent' ? 'A message for Assistant.' : 'Saved to your inbox for later.'} Ctrl+Enter</span>
+          <span class="muted small form-tip">{hint === 'agent' ? `A message for ${AGENT_NAME}.` : 'Saved to your inbox for later.'} Ctrl+Enter</span>
         </div>
       </form>
     </dialog>

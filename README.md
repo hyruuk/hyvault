@@ -37,7 +37,7 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 - **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and rotate one illustration at a time above your tasks. Tap for a hint or double-tap to open the dashboard.
 - **[Optional assistant](docs/agents.md)** — Connect a persistent agent to the Markdown handoff files. Email signals are optional.
 
-[Configuration and troubleshooting](docs/operations.md) · [Data formats](docs/agents.md#data-layout)
+[Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](docs/agents.md#data-layout)
 
 Keep credentials, personal notes and Android signing keys out of this repo.
 

@@ -64,8 +64,18 @@ PY
 fi
 # Let the owner review any required SDK license before installing.
 "$manager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;34.0.0' 'platform-tools'
-"$cache/gradle-8.9/bin/gradle" --no-daemon assembleDebug
-apk=$(find "$PWD/build/outputs/apk/debug" -name '*-debug.apk' -print -quit)
+# Build in a temporary copy, so that a private package name never changes the sources.
+app_id=${HYVAULT_APP_ID:-org.hyvault.today}
+[[ $app_id =~ ^[a-z][a-z0-9]*\.[a-z][a-z0-9]*\.today$ ]] || { echo "HYVAULT_APP_ID must look like org.example.today" >&2; exit 1; }
+mkdir "$work/android"
+cp -r build.gradle settings.gradle src "$work/android/"
+if [[ $app_id != org.hyvault.today ]]; then
+    grep -rl 'org\.hyvault\.today' "$work/android" | xargs sed -i "s/org\.hyvault\.today/$app_id/g"
+fi
+"$cache/gradle-8.9/bin/gradle" --no-daemon -p "$work/android" assembleDebug
+mkdir -p "$PWD/build/outputs/apk/debug"
+apk="$PWD/build/outputs/apk/debug/$app_id.apk"
+cp "$(find "$work/android/build/outputs/apk/debug" -name '*-debug.apk' -print -quit)" "$apk"
 test -s "$apk"
 "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
 printf 'APK ready at %s\n' "$apk"

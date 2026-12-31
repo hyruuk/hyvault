@@ -1,4 +1,4 @@
-import { OWNER_ID, AGENT_ID } from '../roles';
+import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 import { useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
 import { markDone, sendMessage } from '../lib/actions';
@@ -9,8 +9,8 @@ import { excerpt } from '../lib/text';
 import { AutoTextarea, Markdown } from './ui';
 
 export const RECIPIENTS: Array<[string, string]> = [
-  [AGENT_ID, 'Assistant'],
-  ['code', 'Coding agent'],
+  [AGENT_ID, AGENT_NAME],
+  ['code', CODE_NAME],
   ['any', 'Any vault agent'],
 ];
 
