@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import re
 import shlex
@@ -54,7 +55,6 @@ def last_steps(root: Path) -> list[str]:
     return [
         "Then:",
         f"  hyvault use {shlex.quote(str(root))}        # commands work from any folder",
-        "  hyvault setup nightly      # related notes and map every night (Linux)",
         "",
         "Last, open your assistant in this folder and tell it:",
         "  Read AGENTS.md, then let's have the first conversation.",
@@ -77,7 +77,7 @@ def next_steps(root: Path) -> str:
         f"{git} add .",
         f'{git} commit -m "Start my vault"',
         "",
-        "On GitHub, needed for the web app and the Android widget:",
+        "On GitHub, needed for the dashboard and the phone app:",
         f"  gh repo create {name} --private --source {folder} --push",
         "",
         "On another host, such as GitLab: create an empty private repository there, then",
@@ -141,6 +141,8 @@ def nightly(root: Path, at: str) -> list[Path]:
     units = nightly_units(root, at)
     if not shutil.which("systemctl"):
         raise VaultError("no systemd here: run `hyvault nightly` from cron or your own scheduler")
+    if not importlib.util.find_spec("numpy"):
+        raise VaultError('this needs the knowledge extra: uv tool install "./cli[knowledge]", from your clone of hyvault')
     folder = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user"
     folder.mkdir(parents=True, exist_ok=True)
     for name, text in units.items():

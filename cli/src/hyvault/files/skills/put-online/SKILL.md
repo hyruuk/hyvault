@@ -58,7 +58,7 @@ Run the commands from the `app` folder. `FILE` is the path of `install.json`.
    3. Write the client ID, which ends in `.access` and is not the secret, as `"widget_client"` in the file.
 5. **Check.** `python3 scripts/online.py check FILE`. It names what is still open, and fills in the identifiers. Go on only when it passes, then commit the file.
 6. **The GitHub token.** The owner creates a fine-grained token at https://github.com/settings/personal-access-tokens/new: only their vault's repository, **Contents: Read and write**, nothing else. Then they run this themselves, in a terminal of their own, and paste it there: `python3 scripts/online.py secrets FILE`.
-7. **Publish.** `python3 scripts/update.py FILE --no-phone`. After step 4, add the phone app instead: build it with `bash android/build-local.sh` at the root of the clone (Linux; it downloads several hundred MB the first time, so ask), then set `HYVAULT_APK` to the absolute path of the `.apk` it names, without `--no-phone`.
+7. **Publish.** `python3 scripts/update.py FILE --no-phone`. After step 4, add the phone app instead: build it with `bash android/build-local.sh` at the root of the clone (Linux; the first time, the owner runs it in their own terminal: it downloads several hundred MB and asks them to accept licences), then set `HYVAULT_APK` to the absolute path of the `.apk` it names, without `--no-phone`.
 8. **Try it together.** In a private window, the site asks for a code. Once signed in, tick a task and see the commit arrive. After step 4, open the site on the phone, install the app from its Settings, choose **Use a dashboard online instead**, then enter the address, the client ID and the secret.
 
 ## Afterwards

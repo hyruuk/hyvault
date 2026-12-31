@@ -245,6 +245,11 @@ public class Setup extends Activity {
         Today.watcher = this::updated;
         if (!drawn.equals(p.getString("sealed",""))) draw(); // connected or disconnected in another screen
         if (!p.contains("sealed")) return;
+        // Alone, the vault opened at once on the first connection: the question is asked here, once.
+        if (Home.alone(this) && p.getBoolean("updates",true) && !p.getBoolean("asked",false)) {
+            p.edit().putBoolean("asked",true).apply();
+            allowed(1,() -> {});
+        }
         Gallery.redraw(this);
         // After an update, fetch the settings once chosen on the dashboard.
         if (!choices.chosen) Refresh.schedule(this,false);

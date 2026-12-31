@@ -18,16 +18,23 @@ Your vault has to be in a private repository on GitHub, as [`hyvault init --gith
 
 **By hand:**
 
-1. On a computer with Linux, at the root of your clone of hyvault, build the app and put it in your vault's repository:
+1. On a computer with Linux (x86_64), at the root of your clone of hyvault, build the app and put it in your vault's repository:
 
    ```sh
    bash android/build-local.sh --publish owner/my-vault
    ```
 
-   The first time, it downloads several hundred megabytes of Android tools into your cache and asks you to accept their licences. On another system, open the `android` folder in Android Studio, after `npm ci && npm run app` in `app`.
-2. On the phone, open the address it prints, signed in to GitHub, and download the `.apk`. Android asks once whether your browser may install apps.
-3. Open **hyvault**. Enter the name of your repository, then **Make the key on GitHub**. The page is already filled in: choose **Only select repositories**, pick your vault, generate the key and copy it.
-4. Paste it in the app, and open your vault. In **Settings → Widget and connection**, place the widget on the home screen.
+   The first time, it downloads several hundred megabytes of Android tools into your cache and asks you to accept their licences. On another system, open the `android` folder in Android Studio, after `npm ci && npm run app` in `app`, and build it. Then name the file `hyvault-X.Y.Z.apk`, with its version, and put it in your vault's repository:
+
+   ```sh
+   gh release create hyvault-app hyvault-X.Y.Z.apk -R owner/my-vault            # the first time
+   gh release upload hyvault-app hyvault-X.Y.Z.apk -R owner/my-vault            # then
+   ```
+
+   Its address is `https://github.com/owner/my-vault/releases/tag/hyvault-app`.
+2. On the phone, open that address, signed in to GitHub, and download the `.apk`. Android asks once whether your browser may install apps.
+3. Open **hyvault**. Enter your repository, as `owner/my-vault`, then **Make the key on GitHub**. The page is already filled in: choose **Only select repositories**, pick your vault, generate the key and copy it.
+4. Paste it in the app, then **Open**. In **Settings → Widget and connection**, place the widget on the home screen.
 
 ## What it can do offline
 
@@ -37,7 +44,7 @@ The app keeps a copy of your vault on the phone, and downloads it again only whe
 
 - It opens one repository, yours, to read and write its files. Not your account, not your other repositories.
 - It stays on the phone, encrypted by Android. The pages of the app never see it.
-- GitHub ends it after a year. The app then says that GitHub refused it: make a new one the same way, in **Settings → Widget and connection → Change**.
+- GitHub ends it after a year. The app then says so: make a new one the same way, in **Settings → Widget and connection → Change**.
 - **If you lose your phone**, delete the key in [your GitHub settings](https://github.com/settings/personal-access-tokens). The app can then neither read nor write your vault. The copy already on the phone is protected by your screen lock.
 - **Disconnect**, in the same place, erases the key, the copy and the settings from the phone.
 
@@ -53,9 +60,7 @@ It refreshes about every twenty minutes, when you change something in the app, a
 
 ### Pictures
 
-On Today, use the arrows or menu under the landscape. Rotate sets an interval and selection for this browser. Hover or tap a mark to explore its notes, tasks or projects. The Explore menu also works with a keyboard. Reduced motion disables automatic playback and animation.
-
-On Android, resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Double-tap the header for Today. Scroll the full task titles separately below. The magnifier opens [the search](#search). The refresh button requests a sync even when Live is off. Highlights and the expanding wake depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
+Resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Double-tap the header for Today. Scroll the full task titles separately below. The magnifier opens [the search](#search). The refresh button requests a sync even when Live is off. Highlights and the expanding wake depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
 
 One tap on a mark opens what it stands for. Its name shows while the page loads.
 
@@ -71,7 +76,7 @@ A day without tasks only shows its date. Beside the drawing, a tap shows the nam
 
 In the phone app, under **Pictures**, tap a name to add it or leave it out, and choose how often they change: never, 20 minutes, 1 hour, 6 hours or 1 day. The browser's own timer is independent.
 
-The phone stores the latest titles and drawings in app-private storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update.
+The phone keeps the latest titles and drawings in the app's own storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update.
 
 ### Finish or open a task
 
@@ -85,8 +90,6 @@ A task that is private or tagged `no-widget` never appears there. Each tick is a
 
 Under today's tasks, the widget lists your assistant's own note, then what is due soon, what matters and what you could do. This sends the titles of tasks you have not picked: turn off **Reminders and ideas** in the phone app to stop it, or hide a single task there. [How the lines are chosen](agents.md#sticky-note-for-the-phone).
 
-Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap. Before 0.19.1 the boat does not name its note.
-
 ### Search
 
 The magnifier opens a field with the keyboard ready, and results appear below it as you type, with the same rules as the search page. Tap one to open it. The keyboard's search key opens the search page.
@@ -95,13 +98,13 @@ The magnifier opens a field with the keyboard ready, and results appear below it
 
 Turn on **Today's tasks as a notification** for a compact reminder. Titles are hidden by default. **Show their titles before unlocking** exposes your task list to anyone holding the phone. Then tap **Notification settings**. Allow notifications and check the Today channel. If you have enabled visible titles, the first task becomes the collapsed heading and the remaining titles share a second line. Swipe down to expand the list. Android and the device lock screen control expansion and available space. Apps cannot force the expanded layout.
 
-If your device offers a lock screen widget picker and identifies itself as a keyguard host, hyvault provides a compact task-only layout. Check what is visible while locked before using real data. Other hosts may show the full home layout. See [Android host availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html). On the [Moto G Stylus 5G 2024 with Android 15](https://help.motorola.com/hc/3518/15/pdf/help-moto-g-stylus-5g-2024-15-na-en-us.pdf#page=227), open Settings → Home & lock screen → Lock screen → Customize lock screen. Tap the notification preview and choose List. Check Privacy if titles are hidden.
+If your phone accepts widgets on its lock screen, hyvault shows a compact layout there, with tasks only. Check what is visible while locked before using real data. Other hosts may show the full home layout. See [Android host availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html). On the [Moto G Stylus 5G 2024 with Android 15](https://help.motorola.com/hc/3518/15/pdf/help-moto-g-stylus-5g-2024-15-na-en-us.pdf#page=227), open Settings → Home & lock screen → Lock screen → Customize lock screen. Tap the notification preview and choose List. Check Privacy if titles are hidden.
 
-Unless you turn on `phone_search`, the phone only receives what the widget shows. On v6 and later, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. The boat writes the title of its note on the water, in plain view on your home screen. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Turn off **Names in the pictures** in the phone app to receive numbered hints and no title on the water instead. Existing task title and lock screen preferences are independent.
+The widget never shows private, confidential or `no-widget` entries. The app itself holds [your whole vault](#the-key). A picture can show the names of notes, projects and themes, and the boat writes the title of its note on the water, in plain view on your home screen. Turn off **Names in the pictures** to hide them. [Through a dashboard online](#with-a-dashboard-online), the phone receives only what the widget shows, unless you turn on `phone_search`.
 
 ## Updates
 
-Build the new version on the same computer and publish it the same way. An **Update** button then appears on the widget and in the app's settings, with a notification. The app downloads it and Android asks you to confirm. Android refuses an app built on another computer, since each one signs with its own key: keep `~/.android/debug.keystore` backed up, or build with a signing key of your own.
+On the same computer, run `git pull` in your clone of hyvault, then build and publish the same way. The widget then shows **Update**, and the app's settings **Install the update**. You also get a notification, if you allow them. The app downloads the new version and Android asks you to confirm. Android refuses an app built on another computer, since each one signs with its own key: keep `~/.android/debug.keystore` backed up.
 
 ## With a dashboard online
 
@@ -113,4 +116,4 @@ There, results under the search field need one line in the vault's `config.yaml`
 phone_search: true
 ```
 
-Without it the search opens on the dashboard. Older versions of the app keep working with a newer dashboard.
+Without it the search opens on the dashboard. Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap. Before 0.19.1 the boat does not name its note.

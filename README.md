@@ -34,7 +34,7 @@ The assistant is the one you already use, as long as it can read and write a Git
 
 The short version. [Set up your vault](docs/start.md) goes step by step, with the assistant, its weekly review and the phone.
 
-Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and `git pull` brings updates. Use Git, GitHub CLI, Node.js 24 and [uv](https://docs.astral.sh/uv/). Choose an empty sibling directory and an unused private repository name.
+Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and [an update](docs/operations.md#versions-and-updates) takes three commands. Use Git, GitHub CLI, Node.js 24 and [uv](https://docs.astral.sh/uv/). Choose an empty sibling directory and an unused private repository name.
 
 ```sh
 gh auth login

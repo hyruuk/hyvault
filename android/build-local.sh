@@ -4,6 +4,10 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo "Use Android Studio on this platform."; exit 1; }
+if [[ ${1:-} == --publish ]]; then
+    repo=${2:?"Add the repository of your vault: --publish owner/my-vault"}
+    [[ $(gh repo view "$repo" --json isPrivate --jq .isPrivate) == true ]] || { echo "$repo must be a private repository" >&2; exit 1; }
+fi
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/vault-today"
 mkdir -p "$cache"
 work=$(mktemp -d "$cache/build-XXXXXX")
@@ -84,8 +88,6 @@ printf 'APK ready at %s\n' "$apk"
 version=$(sed -n "s/^def appVersion = '\(.*\)'$/\1/p" build.gradle)
 # Keep it in a release of the vault's private repository: the first time it is downloaded from there, then the app updates itself.
 if [[ ${1:-} == --publish ]]; then
-    repo=${2:?"Add the repository of your vault: --publish owner/my-vault"}
-    [[ $(gh repo view "$repo" --json isPrivate --jq .isPrivate) == true ]] || { echo "$repo must be a private repository" >&2; exit 1; }
     gh release view hyvault-app -R "$repo" >/dev/null 2>&1 ||
         gh release create hyvault-app -R "$repo" --title "hyvault for Android" --notes "Open this page on your phone and download the newest file."
     cp "$apk" "$work/hyvault-$version.apk"

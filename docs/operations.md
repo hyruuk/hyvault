@@ -34,6 +34,17 @@ The same pages are built in three ways. `npm run build` is the dashboard, with i
 
 To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`.
 
+To update your installation, from your clone of hyvault:
+
+```sh
+git pull
+uv tool install ./cli      # or "./cli[knowledge]", as you installed it
+hyvault sync               # the rules and skills kept in your vault
+(cd app && npm ci)
+```
+
+Then [the phone app](phone.md#updates), if you use it.
+
 To update an installation that is [already online](../app/MOBILE.md#host-the-dashboard), describe it once in your private data repository, for example in `.hyvault/install.json`:
 
 ```json

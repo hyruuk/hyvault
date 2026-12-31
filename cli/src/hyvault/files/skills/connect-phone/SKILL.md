@@ -27,14 +27,14 @@ The app works alone: it reads and writes the vault's repository on GitHub, and n
    bash android/build-local.sh --publish OWNER/VAULT
    ```
 
-   The first time, it downloads several hundred megabytes and shows the licences of the Android tools, which the owner accepts: say so and ask before you start. It puts the app in a release of their private repository, and prints its address. On another system, build with Android Studio, then `gh release create hyvault-app hyvault-X.Y.Z.apk`, with the version in the name of the file.
+   The first time, it downloads several hundred megabytes and the licences of the Android tools wait for a typed answer: say so, and ask the owner to run the command in their own terminal. Later you can run it yourself. It puts the app in a release of their private repository, and prints its address. On another system, build with Android Studio, then `gh release create hyvault-app hyvault-X.Y.Z.apk -R OWNER/VAULT`, with the version in the name of the file. For a later version: `gh release upload` instead of `create`. The address is `https://github.com/OWNER/VAULT/releases/tag/hyvault-app`.
 4. **Install.** On the phone, they open that address, signed in to GitHub, and download the `.apk`. Android asks to allow the browser to install apps: once is enough, and they can turn it off afterwards.
-5. **Connect.** They open hyvault and type the name of the repository, then tap **Make the key on GitHub**. The page is filled in. What is left: **Only select repositories**, their vault, **Generate token**, copy. Back in the app, they paste it and open the vault.
+5. **Connect.** They open hyvault and type the repository, as `OWNER/VAULT`, then tap **Make the key on GitHub**. The page is filled in. What is left: **Only select repositories**, their vault, **Generate token**, copy. Back in the app, they paste it, then **Open**.
 6. **Try it together.** They tick a small task, and you see the commit arrive. Then **Settings → Widget and connection → Place it on the home screen**.
 
 ## Afterwards
 
 - The key lasts a year. Offer a task a week before that date, "Make a new key for hyvault on my phone". Never write the key anywhere.
-- **A new version**: step 3 again, on the same computer. The app shows an Update button by itself, within a few hours or after **Refresh now** in its settings. Android refuses an app built on another computer: suggest a backup of `~/.android/debug.keystore`, outside the vault.
+- **A new version**: steps 2 and 3 again, after `git fetch --tags`, on the same computer. The widget shows **Update** by itself, within a few hours or after **Refresh now** in its settings. Android refuses an app built on another computer: suggest a backup of `~/.android/debug.keystore`, outside the vault.
 - **Phone lost**: they delete the key at https://github.com/settings/personal-access-tokens.
-- If the app says that GitHub refused the key, it has expired or does not have the repository, or lacks **Contents: Read and write**. They make another one.
+- If GitHub no longer accepts the key, it has expired or does not have the repository, or lacks **Contents: Read and write**. They make another one.

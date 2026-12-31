@@ -61,7 +61,7 @@ With **Claude Code**, for example, in another terminal and from the folder that 
 
 ```sh
 cd my-vault
-mkdir -p .claude/skills && ln -sf ../../.hyvault/skills/* .claude/skills/   # optional: skills load on their own
+mkdir -p .claude/skills && (cd .claude/skills && ln -sf ../../.hyvault/skills/* .)   # optional: skills load on their own
 claude
 ```
 

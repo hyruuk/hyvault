@@ -44,7 +44,7 @@ language: en                  # en or fr: generated pages, headings written in n
 owner_id: owner               # your id in messages
 agent_id: agent               # the assistant's
 themes_file: docs/themes.md   # the themes you choose, see below
-phone_search: false           # true: the phone keeps a copy of the vault to search in it
+phone_search: false           # only with a dashboard online. true: the phone keeps a copy of the vault to search in it
 map:
   lists: notes/personal/lists
   not_drawn: [notes/personal/people]   # never brought back by chance
@@ -85,6 +85,8 @@ hyvault knowledge papers    # recent papers for each research theme
 A generated page starts with a marker. Any other file you put in `map/` is left alone.
 
 ## Every night
+
+This needs the `knowledge` extra and Ollama, [as above](#related-notes-themes-and-papers).
 
 ```sh
 hyvault setup nightly              # Linux with systemd, 03:30

@@ -90,7 +90,7 @@ The buttons under the text do the same. Paste a web address over selected words 
 
 ## Build a library
 
-Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](phone.md#lock-screen-and-privacy) to control what reaches Android.
+Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](phone.md#lock-screen-and-privacy) to choose what the widget shows.
 
 - Type `[[` to link another note, a project or a task, and pick from the list. Use backlinks to see where it was mentioned. If names collide, use a specific path.
 - **Open files** lets you move between drafts. A dot marks unsaved work. Unsaved text stays in this browser if the page closes. It is not in your vault until you save.

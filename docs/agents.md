@@ -45,7 +45,7 @@ They are plain Markdown files, linked from the rules, so any assistant that read
 Each one is a `SKILL.md` with a `name` and a `description`, the layout that several coding agents load on their own from a folder of theirs. For Claude Code, link each skill, from the root of your vault. Do it again when an update brings a new one:
 
 ```sh
-mkdir -p .claude/skills && ln -sf ../../.hyvault/skills/* .claude/skills/
+mkdir -p .claude/skills && (cd .claude/skills && ln -sf ../../.hyvault/skills/* .)
 ```
 
 To do a job your way, write it in `AGENTS.md`: it wins over the skill. Keep skills of your own outside `.hyvault/`.

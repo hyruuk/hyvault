@@ -109,7 +109,8 @@ def main():
     if not publish.WRANGLER.exists():
         subprocess.run(['npm', 'ci'], cwd=ROOT, check=True)
     subprocess.run(['npm', 'run', 'check'], cwd=ROOT, check=True)
-    subprocess.run(['npm', 'run', 'build'], cwd=ROOT, check=True, env=build_env(data))
+    subprocess.run(['npm', 'run', 'build'], cwd=ROOT, check=True,
+                   env={**build_env(data), **({'VITE_PHONE_APP': '1'} if apk else {})})
     with tempfile.TemporaryDirectory() as path:
         folder = Path(path)
         publish.stage(folder, wrangler_config(data), apk)

@@ -212,6 +212,13 @@ def test_nightly_units(vault):
     cli("--root", vault, "setup", "nightly", "--print", "--at", "25:00", ok=False)
 
 
+def test_nightly_asks_for_what_it_needs_before_it_is_set_up(vault, monkeypatch):
+    monkeypatch.setattr(setup.shutil, "which", lambda name: name)
+    monkeypatch.setattr(setup.importlib.util, "find_spec", lambda name: None)
+    with pytest.raises(core.VaultError, match="knowledge extra"):
+        setup.nightly(vault, "03:30")
+
+
 # ---------------------------------------------------------------- nightly
 
 def test_nightly_pulls_then_pushes_even_if_a_step_fails(vault, tmp_path, monkeypatch):
