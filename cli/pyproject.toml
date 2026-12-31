@@ -1,6 +1,6 @@
 [project]
 name = "hyvault"
-version = "1.2.0"
+version = "1.3.0"
 readme = "README.md"
 description = "Command line for a hyvault data repository: check the files, add captures, tasks, notes and messages, build the map and the knowledge files."
 license = "MIT"
