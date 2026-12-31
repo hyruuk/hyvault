@@ -1,7 +1,7 @@
 name: demo
 
-# The public demo, an invented vault in a static page, and the documentation:
-# https://hyruuk.github.io/hyvault/ and https://hyruuk.github.io/hyvault/docs/
+# The documentation, https://hyruuk.github.io/hyvault/, and the public demo, an
+# invented vault in a static page: https://hyruuk.github.io/hyvault/demo/
 on:
   push:
     branches: [main]
@@ -34,6 +34,6 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: app/dist-demo
+          path: app/dist-site
       - id: deployment
         uses: actions/deploy-pages@v5

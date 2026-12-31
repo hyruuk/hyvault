@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
     base: demo ? './' : '/',
     oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
     build: {
-      outDir: demo ? 'dist-demo' : app ? '../android/pages' : 'dist', emptyOutDir: true, target: 'es2022', sourcemap: !demo && !app,
+      outDir: demo ? 'dist-site/demo' : app ? '../android/pages' : 'dist', emptyOutDir: true, target: 'es2022', sourcemap: !demo && !app,
       ...(app ? { rollupOptions: { input: ['index.html', 'src/alone/feed.html'] } } : {}),
     },
     plugins: demo || app ? [{

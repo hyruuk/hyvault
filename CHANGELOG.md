@@ -16,7 +16,7 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 ### Changed
 
 - The app only works alone, straight with GitHub, and the dashboard online no longer has anything for the phone. Each stands on its own, and GitHub keeps them in step.
-- **[The documentation is a website](https://hyruuk.github.io/hyvault/docs/)**, next to the demo.
+- **[The documentation is a website](https://hyruuk.github.io/hyvault/)**. The demo moves to [its own page](https://hyruuk.github.io/hyvault/demo/).
 - [Set up your vault](docs/start.md) has one step for each thing: the vault on GitHub, basic use, the app on Android, on your computer, online, then the rest.
 - Run `hyvault sync`: the rules of your vault now say where photos are.
 
@@ -73,7 +73,7 @@ The phone app did not change. Run `hyvault sync` to get the new skills.
 
 ### Added
 
-- [A public demo](https://hyruuk.github.io/hyvault/): the whole dashboard with an invented vault, in the browser. What you change stays in the page.
+- [A public demo](https://hyruuk.github.io/hyvault/demo/): the whole dashboard with an invented vault, in the browser. What you change stays in the page.
 - [Set up your vault](docs/start.md), step by step: create it, connect an assistant, have a first conversation, choose a rhythm.
 - Three skills. `first-conversation` sets up a new vault by talking, `sort-notes` finds a place for loose notes, `organize-tasks` offers to split, order and group tasks.
 - An empty vault says what to do first, on Today and at the end of `hyvault init`.

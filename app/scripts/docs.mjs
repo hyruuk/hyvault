@@ -1,8 +1,8 @@
-// The documentation as a small website, next to the public demo: the Markdown
+// The documentation as a small website, with the public demo in demo/: the Markdown
 // files of this repository, as they are, in pages without scripts. A link to a
 // file or a title that does not exist stops the build.
 //
-//   node scripts/docs.mjs [FOLDER]      dist-demo/docs by default
+//   node scripts/docs.mjs [FOLDER]      dist-site by default
 
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..'), repo = join(app, '..');
-const out = process.argv[2] ?? join(app, 'dist-demo/docs');
+const out = process.argv[2] ?? join(app, 'dist-site');
+const SITE = 'https://hyruuk.github.io/hyvault/';
 const SOURCE = 'https://github.com/hyruuk/hyvault/blob/main/';
 
 /** In reading order: the file, its page, its name in the menu. */
@@ -37,6 +38,7 @@ function render({ file, page, text }) {
   const heads = [], ids = new Set();
   const local = (href) => normalize(join(dirname(file), href));
   const link = (href) => {
+    if (href.startsWith(SITE)) return href.slice(SITE.length) || './';
     if (/^[a-z]+:/.test(href)) return href;
     const [path, hash = ''] = href.split('#'), to = path ? local(path) : file;
     const target = PAGES.find((p) => p.file === to);
@@ -128,17 +130,17 @@ const pages = PAGES.map((p, i) => {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(p.name)} · hyvault</title>
 <meta name="description" content="hyvault: a calm place for your tasks and notes, kept in order by your assistant.">
-<link rel="icon" type="image/svg+xml" href="../sun.svg">
+<link rel="icon" type="image/svg+xml" href="sun.svg">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <a class="skip" href="#text">Skip to the text</a>
 <div class="layout">
 <nav class="menu" aria-label="Documentation">
-<a class="name" href="./"><img src="../sun.svg" alt="" width="22" height="22" style="margin:0">hyvault</a>
+<a class="name" href="./"><img src="sun.svg" alt="" width="22" height="22" style="margin:0">hyvault</a>
 <details><summary>${escape(p.name)}</summary>
 ${menu}
-<div class="away"><a href="../">Try the demo</a><a href="https://github.com/hyruuk/hyvault">GitHub</a></div>
+<div class="away"><a href="demo/">Try the demo</a><a href="https://github.com/hyruuk/hyvault">GitHub</a></div>
 </details>
 </nav>
 <main id="text">
@@ -154,6 +156,7 @@ for (const { file, href, page, hash } of wanted) if (!titles.get(page).has(hash)
 mkdirSync(join(out, 'images'), { recursive: true });
 for (const [page, html] of pages) writeFileSync(join(out, `${page}.html`), html);
 writeFileSync(join(out, 'docs.css'), STYLE.trimStart());
+cpSync(join(app, 'public/sun.svg'), join(out, 'sun.svg'));
 for (const image of images) cpSync(join(repo, image), join(out, 'images', image.split('/').pop()));
 for (const font of ['geist', 'geist-mono']) cpSync(join(app, `node_modules/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`), join(out, `${font}.woff2`));
 console.log(`${pages.length} pages in ${out}`);

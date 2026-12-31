@@ -2,7 +2,7 @@
 
 From nothing to a vault that you use every day. Only the first step is required. After it, take what you need, in any order: the phone, the computer and the web app each work without the others, and GitHub keeps them in step.
 
-[Try the demo](https://hyruuk.github.io/hyvault/) first if you want to see where this leads. Everything in it is invented.
+[Try the demo](https://hyruuk.github.io/hyvault/demo/) first if you want to see where this leads. Everything in it is invented.
 
 | Step | What you get |
 | --- | --- |
