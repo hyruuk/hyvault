@@ -14,7 +14,6 @@
 | `HYVAULT_AGENT`, `HYVAULT_TIMEZONE` | Shell or production variables | Enable daily handoffs and set their local date. Use the same zone as config.yaml. |
 | `GITHUB_TOKEN`, `VAULT_ACCESS` | Production secrets | Repository credential and Access configuration. The publisher sets these. |
 | `HYVAULT_APK` | Publisher's shell | Absolute path to a signed APK to host privately. |
-| `WIDGET_VERSION` | Production variable | Integer Android versionCode offered for download. |
 | `HYVAULT_APP_ID` | Shell, before `build-local.sh` | Android package name, default org.hyvault.today. Keep it stable: a new name installs a second app. |
 | `HYVAULT_RESEND_KEY` | Optional production secret | Owner-only email alerts after opting in. |
 
@@ -28,15 +27,15 @@ Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.m
 
 - **Minor**: new features, or a change in the data format. The changelog says what to convert.
 - **Patch**: fixes and small adjustments.
-- The Android `versionCode` is a separate integer. Raise it only when the Android app changes. Phones use it to detect updates.
+- **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Android's own number is computed from it.
 
-To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `android/build.gradle`, add a changelog entry, commit, then tag `vX.Y.Z`.
+To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`.
 
 To update an installation that `publish.py` has already set up, describe it once in your private data repository, for example in `.hyvault/install.json`:
 
 ```json
 {
-  "version": "0.15.0",
+  "version": "0.16.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -44,15 +43,14 @@ To update an installation that `publish.py` has already set up, describe it once
   "timezone": "UTC",
   "owner_id": "owner",
   "agent_id": "agent",
-  "agent_name": "Assistant",
-  "widget_version": 12
+  "agent_name": "Assistant"
 }
 ```
 
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.15.0
+git fetch --tags && git checkout v0.16.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -62,11 +60,11 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.15.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.16.0#subdirectory=cli"
 hyvault sync
 ```
 
-Add `--dry-run` to `update.py` to check and build only. Leave out `widget_version` if you do not use the Android widget. To go back, set the previous version and publish its tag.
+Add `--dry-run` to `update.py` to check and build only. Add `--no-phone`, without `HYVAULT_APK`, if you do not use the phone app. To go back, set the previous version and publish its tag.
 
 ## Troubleshooting
 

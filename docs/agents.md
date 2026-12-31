@@ -37,7 +37,7 @@ The Android widget shows a few reminders under today's tasks, and Today shows th
 
 - Both the filename and `date` must be today or yesterday in the vault's time zone. The newest note counts. A note with no lines shows nothing, even if yesterday's had some.
 - Headings, paragraphs, nested items and ticked boxes are ignored. An indented continuation joins its line. Lines over 100 characters are cut between words. The phone receives plain text without links.
-- A tap opens the first `.md` link, a double tap in app version 10. When it is a task, version 11 also shows a circle to finish it. Web links keep their text only.
+- A tap opens the first `.md` link. When it is a task, a circle finishes it. Web links keep their text only.
 - A line disappears when any file it links to is missing, private, confidential or tagged `no-widget`, or is a task that is done, dropped, scheduled for later, hidden on that phone, already shown in Today or part of a private project. Lines with wikilinks, links outside the content folders or visible `.md` file names are left out too.
 - Text without a link cannot be checked. Do not copy private content into it.
 

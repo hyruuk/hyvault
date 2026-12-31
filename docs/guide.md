@@ -71,12 +71,29 @@ For a specific note on a given day, add a field such as `resurface: '2030-04-15'
 
 [View sample illustrations](../app/public/gallery.png)
 
+## Write
+
+**Edit** opens the text of a note, a task, a project or a journal day where you read it. It shows its formatting while you write: `**bold**` turns bold, `- [ ]` becomes a circle to tick, `[[Field diary]]` a link. The marks come back when the cursor touches them, and the file keeps exactly the Markdown you typed.
+
+| | |
+| --- | --- |
+| **E** | Edit the open page |
+| **Ctrl/⌘ + S**, **Esc** | Save, cancel |
+| **Ctrl/⌘ + B**, **I** | Bold, italic |
+| **Ctrl/⌘ + K** or `[[` | Link to a note |
+| **Ctrl/⌘ + click** | Open a link |
+| **Tab**, **Shift + Tab** | Move a list item in or out |
+
+The buttons under the text do the same. Paste a web address over selected words to link them. On a page you are only reading, a circle can be ticked without opening the editor. If the file changed elsewhere in the meantime, nothing is overwritten until you say so.
+
+![Writing a note with example data](images/editor.png)
+
 ## Build a library
 
 Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](../app/MOBILE.md#phone-privacy) to control what reaches Android.
 
-- Type `[[Field diary]]` in a Markdown body to link another note. Use backlinks to see where it was mentioned. If names collide, use a specific path.
-- **Open files** lets you move between drafts. A dot marks unsaved work. Press **Ctrl/⌘ + S** to save an edited body. **Esc** cancels editing. Save before reloading or leaving the browser.
+- Type `[[` to link another note, a project or a task, and pick from the list. Use backlinks to see where it was mentioned. If names collide, use a specific path.
+- **Open files** lets you move between drafts. A dot marks unsaved work. Unsaved text stays in this browser if the page closes. It is not in your vault until you save.
 - In **Reading log**, choose a paper, book, talk, conference, course or another source. Add the title and summary. Author, speaker, event, DOI or URL and structured sections are optional. An existing filename prompts you to open it or choose another title.
 - **Graph** draws solid lines for written links. Toggle similarities, personal notes and isolated nodes as needed. Review related notes before accepting or dismissing a suggestion. The full graph can display written links before the small Nodes graph has generated data.
 - **Themes** and paper suggestions depend on [generated knowledge files](agents.md#knowledge-files). Open a paper, start a literature note, or dismiss it as read or irrelevant. A note with a Zotero link can open its source in Zotero.

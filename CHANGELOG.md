@@ -2,9 +2,30 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.16.0 — 2026-12-31
+
+Install the phone app again. Remove `widget_version` from your installation file.
+
+### Added
+
+- An [editor that shows the formatting while you write](docs/guide.md#write), for notes, tasks, projects and journal days. The file keeps the exact Markdown.
+- `[[` offers your notes, projects and open tasks. Accents and capitals do not matter.
+- Buttons for headings, bold, lists, steps, quotes and links, above the keyboard on a phone.
+- Unsaved text survives a closed page, in the same browser.
+- The key E edits the open page. Circles in a note or a project can be ticked while reading.
+
+### Changed
+
+- One version number: the phone app shows the hyvault version it comes from. `WIDGET_VERSION` and `widget_version` are gone, and phones are told only when the app itself changed.
+- `update.py` asks for `--no-phone` when no APK is given.
+
+### Fixed
+
+- `publish.py` no longer leaves the APK in the local build.
+
 ## 0.15.0 — 2026-12-31
 
-Install the phone app again: it is version 12. Set `widget_version` to 12.
+Install the phone app again. Set `widget_version` to 12.
 
 ### Added
 
@@ -34,7 +55,7 @@ Install the phone app again: it is version 12. Set `widget_version` to 12.
 
 ## 0.14.0 — 2026-12-31
 
-Install the phone app again: it is version 11. Set `widget_version` to 11.
+Install the phone app again. Set `widget_version` to 11.
 
 ### Added
 
