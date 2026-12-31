@@ -141,7 +141,8 @@ export default function LiveText(props: LiveTextProps) {
   /** What was typed here and has not come back as `text` yet. */
   const typed = useRef<string[]>([]);
 
-  useEffect(() => {
+  // before the page is drawn: the text read a moment ago leaves without an empty frame
+  useLayoutEffect(() => {
     const p = latest.current;
     const show: Show = (source, resized) => {
       const el = document.createElement('span');
