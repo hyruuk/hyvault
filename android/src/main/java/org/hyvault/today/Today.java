@@ -64,25 +64,32 @@ public class Today extends AppWidgetProvider {
     /** The open settings screen, which shows the widget as it is. */
     static java.util.function.Consumer<RemoteViews> watcher;
 
+    /** The last sync found a newer app on the dashboard. */
+    static boolean outdated(SharedPreferences p) { return p.getInt("latest",0) > BuildConfig.VERSION_CODE; }
+
+    /** Download it, signed in to the dashboard: the phone's keys only open the widget's data. */
+    static Intent download(SharedPreferences p) {
+        return new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+p.getString("host","")+"/hyvault.apk"));
+    }
+
     static void publish(Context c, Refresh.Result data) {
         // Asked before a setting changed: ask again rather than show it.
         if (!data.choices.equals(Choices.query(prefs(c)))) { Refresh.schedule(c,false); return; }
         Choices.adopt(prefs(c),data.settings);
-        prefs(c).edit().remove("status").putLong("synced",System.currentTimeMillis()).apply();
+        prefs(c).edit().remove("status").putLong("synced",System.currentTimeMillis()).putInt("latest",data.version).apply();
         Check.settle(c,data.settings);
         Gallery.save(c,data.rows,data.settings);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         SharedPreferences p = prefs(c);
-        if (data.version <= BuildConfig.VERSION_CODE || !p.getBoolean("updates",true)) {
+        if (!outdated(p) || !p.getBoolean("updates",true)) {
             nm.cancel(3);
             return;
         }
         if (!nm.areNotificationsEnabled() || p.getInt("offered",0)>=data.version) return;
         nm.createNotificationChannel(new NotificationChannel("updates","Widget updates",NotificationManager.IMPORTANCE_DEFAULT));
-        Intent update = new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+p.getString("host","")+"/hyvault.apk"));
         nm.notify(3,new Notification.Builder(c,"updates").setSmallIcon(R.drawable.sun)
             .setContentTitle("hyvault update available").setContentText("Tap to download the new APK from your dashboard.")
-            .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c,3,update,PendingIntent.FLAG_IMMUTABLE)).build());
+            .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c,3,download(p),PendingIntent.FLAG_IMMUTABLE)).build());
         p.edit().putInt("offered",data.version).apply();
     }
 
@@ -132,6 +139,13 @@ public class Today extends AppWidgetProvider {
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
         card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
+        boolean update = !host.isEmpty() && outdated(p) && p.getBoolean("updates",true);
+        card.setViewVisibility(R.id.update,update ? View.VISIBLE : View.GONE);
+        if (update) {
+            card.setTextColor(R.id.update,look.onAccent);
+            card.setInt(R.id.update,"setBackgroundResource",look.light ? R.drawable.pill_light : R.drawable.pill);
+            card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(p),PendingIntent.FLAG_IMMUTABLE));
+        }
         boolean heading = settings.optBoolean("showHeader",true);
         card.setViewVisibility(R.id.header,heading || rows.isEmpty() && !sticky ? View.VISIBLE : View.INVISIBLE);
         card.setTextViewText(R.id.header,status.isEmpty() || sticky ? "TODAY" : "TODAY   ·   "+status);

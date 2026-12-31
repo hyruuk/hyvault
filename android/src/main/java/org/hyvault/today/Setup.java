@@ -36,11 +36,13 @@ public class Setup extends Activity {
     private ScrollView scroll;
     private LinearLayout page, card;
     private FrameLayout preview;
-    private TextView state;
+    private TextView state, version;
     /** The widget inside the preview, drawn over rather than replaced. */
     private View shown;
     private int layout;
     private boolean connecting;
+    /** The button of the update is on the page. */
+    private boolean offered;
 
     // ---------------------------------------------------------------- pieces
 
@@ -241,8 +243,9 @@ public class Setup extends Activity {
 
     /** The widget was drawn again: show it here too. */
     private void updated(RemoteViews widget) {
-        if (!choices.chosen && Choices.of(p).chosen) { draw(); }
+        if (!choices.chosen && Choices.of(p).chosen || offered!=Today.outdated(p)) draw();
         state.setText(status());
+        version.setText(version());
         if (preview==null) return;
         if (shown!=null && layout==widget.getLayoutId()) {
             try { widget.reapply(this,shown); return; }
@@ -256,6 +259,11 @@ public class Setup extends Activity {
         layout = widget.getLayoutId();
         host.addView(shown);
         preview.addView(host,new FrameLayout.LayoutParams(-1,-1));
+    }
+
+    private String version() {
+        return "Version "+BuildConfig.VERSION_NAME+(Today.outdated(p) ? "  ·  an update is ready, see the top"
+            : p.getInt("latest",0)>0 ? "  ·  up to date" : "");
     }
 
     private String status() {
@@ -305,6 +313,8 @@ public class Setup extends Activity {
         state = text(status(),13,look.muted);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(state,row(dp(6)));
+        offered = connected && Today.outdated(p);
+        if (offered) button(page,"Download the update",true,() -> startActivity(Today.download(p)));
 
         if (!connected) { preview = null; shown = null; }
         else {
@@ -327,7 +337,7 @@ public class Setup extends Activity {
             sync();
         }
         connection(connected);
-        TextView version = text("Version "+BuildConfig.VERSION_NAME,12,look.muted);
+        version = text(version(),12,look.muted);
         version.setGravity(Gravity.CENTER);
         page.addView(version,row(dp(20)));
 
@@ -483,8 +493,9 @@ public class Setup extends Activity {
             startForegroundService(new Intent(this,Live.class));
             allowed(1,() -> {});
         });
-        toggle("Tell me when an update is ready",null,p.getBoolean("updates",true),on -> {
+        toggle("Tell me when an update is ready","A notification, and a button at the top of the widget",p.getBoolean("updates",true),on -> {
             p.edit().putBoolean("updates",on).apply();
+            Gallery.redraw(this);
             if (on) allowed(1,() -> {});
             else getSystemService(NotificationManager.class).cancel(3);
         });
@@ -535,7 +546,7 @@ public class Setup extends Activity {
         boolean first = !p.contains("sealed");
         stopService(new Intent(this,Live.class));
         SharedPreferences.Editor edit = p.edit();
-        if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced");
+        if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest");
         edit.putString("host",h).putString("sealed",sealed).apply();
         id.setText("");
         secret.setText("");

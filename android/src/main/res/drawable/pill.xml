@@ -1,0 +1,4 @@
+<!-- Drawn 28dp high in a 44dp button. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetTop="8dp" android:insetBottom="8dp">
+    <shape><solid android:color="#FFE1BDC9"/><corners android:radius="14dp"/></shape>
+</inset>

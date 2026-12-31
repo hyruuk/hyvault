@@ -26,7 +26,7 @@ These settings stay on the phone. Colours, spacing and pictures never leave it. 
 
 The optional lock-screen notification has separate controls for showing titles. Anyone holding the phone may read them when enabled. Live sync opens a foreground service while running. The server checks for a new Git revision approximately every 12 seconds and returns a fresh view when it changes. This uses data, battery and GitHub API quota. Stop it from the notification or restart it from the app after reboot. Background jobs request updates every 20 minutes subject to Android scheduling.
 
-To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. For later releases, build with the same application ID and key. The app shows the hyvault version it comes from. When the site offers a newer one, the phone offers a download from /hyvault.apk. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
+To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. For later releases, build with the same application ID and key. The app shows the hyvault version it comes from. When the site offers a newer one, an **Update** button appears at the top of the widget and in the phone app, with a notification. It downloads /hyvault.apk in the browser, where you are signed in to the dashboard. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
 
 ### Visualizations and rotation
 

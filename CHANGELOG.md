@@ -2,6 +2,15 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.19.0 — 2026-12-31
+
+Install the phone app again. From the next version on, its own button does it.
+
+### Added
+
+- An **Update** button at the top of the widget, and in the phone app, when the dashboard offers a newer version of the app.
+- The bottom of the phone app says whether it is up to date.
+
 ## 0.18.0 — 2026-12-31
 
 Install the phone app again.
