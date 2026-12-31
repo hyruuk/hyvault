@@ -226,7 +226,7 @@ final class Finder {
 
     static String plain(String markdown) {
         Matcher link = WIKI.matcher(markdown);
-        StringBuilder text = new StringBuilder();
+        StringBuffer text = new StringBuffer(); // Matcher takes a StringBuilder only from Android 14
         while (link.find()) link.appendReplacement(text,Matcher.quoteReplacement(link.group(2)!=null ? link.group(2) : link.group(1).replaceFirst("#.*$","")));
         link.appendTail(text);
         return text.toString().replaceAll("!\\[[^\\[\\]]{0,1000}\\]\\([^)\\n]{0,2000}\\)","").replaceAll("\\[([^\\[\\]]{1,1000})\\]\\([^)\\n]{1,2000}\\)","$1")
