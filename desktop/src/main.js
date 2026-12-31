@@ -50,9 +50,9 @@ const asked = {
 };
 
 ipcMain.on('hyvault', (event, name, args) => {
-  event.returnValue = null;
-  if (!from(event, false) || !Object.hasOwn(asked, name)) return;
-  try { event.returnValue = asked[name](...args) ?? null; } catch { /* null */ }
+  let answer = null; // once: the page gets the first one
+  try { if (from(event, false) && Object.hasOwn(asked, name)) answer = asked[name](...args) ?? null; } catch { /* null */ }
+  event.returnValue = answer;
 });
 
 const setup = {
