@@ -91,8 +91,11 @@ def main(
     ctx.obj = root
 
 
-def _root(ctx: typer.Context) -> Path:
-    return core.find_root(ctx.find_root().obj)
+def _root(ctx: typer.Context, any_format: bool = False) -> Path:
+    root = core.find_root(ctx.find_root().obj)
+    if not any_format:
+        formats.require(root)
+    return root
 
 
 def _opts(no_commit: bool, no_push: bool) -> dict:
@@ -403,8 +406,10 @@ def use(path: Annotated[Path, typer.Argument(help="Your vault.")]):
 @app.command()
 @handled
 def sync(ctx: typer.Context, no_commit: NoCommit = False, no_push: NoPush = False):
-    """Copy this version's rules, skills and formats to .hyvault/, where agents read them. Run it after each update."""
-    root = _root(ctx)
+    """Copy this version's rules, skills and formats to .hyvault/, where agents read them. Run it after each update.
+
+    If the format of the files changed, convert them too, in the same commit."""
+    root = _root(ctx, any_format=True)
     changed = formats.sync(root)
     typer.echo(f"{formats.FOLDER}/: hyvault {__version__}, {len(changed)} files updated")
     if changed and not no_commit:

@@ -19,17 +19,17 @@ const F_DAY_MONTH_YEAR = fmt({ day: 'numeric', month: 'long', year: 'numeric' })
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "dimanche 20 décembre" (with the year when not the current one) */
+/** "Sunday, December 20" (with the year when not the current one) */
 export function longDate(d: string, today?: string): string {
   return (today && d.slice(0, 4) !== today.slice(0, 4) ? F_LONG_Y : F_LONG).format(utc(d));
 }
 
-/** "20 décembre" */
+/** "December 20" */
 export function dayMonth(d: string): string {
   return F_DAY_MONTH.format(utc(d));
 }
 
-/** "aujourd'hui", "demain", "mardi", "mar. 5 janv." */
+/** "today", "tomorrow", "Tuesday 5", "Tue, Jan 5" */
 export function relDay(d: string, today: string): string {
   const n = daysBetween(today, d.slice(0, 10));
   if (n === 0) return "today";
@@ -39,7 +39,7 @@ export function relDay(d: string, today: string): string {
   return F_SHORT.format(utc(d)).replace(/\.$/, '');
 }
 
-/** "aujourd'hui à 08:15", "hier à 18:02", "18 déc. à 08:15" for date-times. */
+/** "today at 8:15", "yesterday at 18:02", "Dec 18 at 8:15" for date-times. */
 export function when(dt: string | undefined, today: string): string {
   if (!dt) return '';
   const day = relDay(dt, today);

@@ -21,6 +21,23 @@ it('finds everything that says it, accents or not, with what is alive first', ()
   expect(found('nothing')).toEqual([]);
 });
 
+it('finds close words after the exact ones', () => {
+  expect(found('gardne')).toHaveLength(6); // two letters swapped
+  expect(found('slep')).toEqual(['notes/permanent/Bees.md']);
+  expect(found('gardening')).toHaveLength(6); // the same family
+  expect(found('watter gardn')).toEqual(['tasks/water.md', 'tasks/old.md']);
+  expect(found('zzzz')).toEqual([]);
+  expect(found('cat')).toEqual([]); // too short to guess
+  const words = [make('notes/permanent/Plant pots.md', 'note', ''), make('notes/permanent/Planet.md', 'note', '')];
+  expect(searchVault(words, 'plant').map((h) => [h.title, !!h.close])).toEqual([['Plant pots', false], ['Planet', true]]);
+});
+
+it('keeps what has the most words when nothing has them all', () => {
+  const hits = searchVault(items, 'sleep submarine');
+  expect(hits.map((h) => [h.item.path, h.close])).toEqual([['notes/permanent/Bees.md', true]]);
+  expect(hits[0].snippet!.marks.map(([a, b]) => hits[0].snippet!.text.slice(a, b))).toEqual(['sleep']);
+});
+
 it('keeps to one kind of file', () => {
   expect(found('garden', 'project')).toEqual(['projects/house.md']);
   expect(found('garden', 'other')).toEqual(['briefs/20300101-morning.md']);

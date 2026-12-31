@@ -20,7 +20,7 @@ Fleeting, literature, draft, reference and permanent notes: those just written, 
 2. **Find the neighbours.** `knowledge/related.json` lists the closest notes with a score: start from the highest. If it is missing or older than the note, search for the note's main words and its tags.
 3. **Open both notes** before linking them. Keep a link only if you can say in one sentence what one brings to the other. A shared word is not enough.
 4. **Leave out** pairs already linked, in either direction, and those in `knowledge/refused.json`.
-5. **Write the links** at the end of the note, one `- [[Title]]` per line, under `## Liens`, where the dashboard puts the links the owner accepts. At most three per note and per run. The rest of the text stays as it is.
+5. **Write the links** at the end of the note, one `- [[Title]]` per line, under `## {{links}}`, where the dashboard puts the links the owner accepts. At most three per note and per run. The rest of the text stays as it is.
 6. **Save** in one commit for the run: `{{agent}}: link "Bees" to "Spring garden"`, or the number of notes if there are many.
 
 ## What you may find on the way

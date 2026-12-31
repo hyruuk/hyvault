@@ -28,7 +28,7 @@ In an existing vault, run `hyvault sync` once. Commands use the vault you are in
 | `hyvault handoff list`, `send`, `reply` | Messages between you, the assistant and coding agents |
 | `hyvault lit DOI`, `CITEKEY` or `TITLE WORDS` | A reading note from your local Zotero library. A DOI missing there is looked up on OpenAlex. |
 | `hyvault check` | Formats, folders, file names, and a search for secrets in every file |
-| `hyvault sync` | Copy this version's rules, skills and formats to `.hyvault/` |
+| `hyvault sync` | Copy this version's rules, skills and formats to `.hyvault/`, and convert your files if their format changed |
 
 Each write is checked first, then committed alone as `code@<computer>: …`, rebased and pushed. Use `--no-push` to commit only and `--no-commit` to write only. `hyvault COMMAND --help` lists the options.
 
@@ -40,7 +40,7 @@ In `config.yaml`, at the root of your vault. Everything is optional.
 
 ```yaml
 timezone: Europe/Paris        # UTC by default
-language: en                  # en or fr: generated pages, today, theme names
+language: en                  # en or fr: generated pages, headings written in notes, theme names
 owner_id: owner               # your id in messages
 agent_id: agent               # the assistant's
 themes_file: docs/themes.md   # the themes you choose, see below

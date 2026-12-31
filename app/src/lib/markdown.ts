@@ -2,8 +2,8 @@
 // - wikilinks `[[Title]]`, `[[Title|alias]]`, `[[Title#heading]]`: a link to
 //   the note when the resolver knows it, a muted span otherwise (links inside
 //   code stay code: they are a marked extension, not a text replacement);
-// - "📎 Pièce jointe conservée dans <place> : <path>" lines (left by the
-//   migration for attachments kept out of the repo) as a quiet file chip.
+// - "📎 Attachment kept in <place>: <path>" lines, in English or French (for
+//   attachments kept out of the repo) as a quiet file chip.
 
 import DOMPurify from 'dompurify';
 import { Marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
@@ -58,7 +58,7 @@ const wikilink: TokenizerAndRendererExtension = {
 const clip =
   '<svg class="clip" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>';
 
-const ATTACH_RE = /^ {0,3}📎\s*Pièce jointe conservée dans ([^:\n]+?)\s*:\s*([^\n]+?)\s*(?:\n|$)/;
+const ATTACH_RE = /^ {0,3}📎\s*(?:Attachment kept in|Pièce jointe conservée dans) ([^:\n]+?)\s*:\s*([^\n]+?)\s*(?:\n|$)/;
 
 const attachment: TokenizerAndRendererExtension = {
   name: 'attachment',

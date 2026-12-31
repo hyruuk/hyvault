@@ -2,6 +2,21 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.20.0 — 2026-12-31
+
+Update the phone app with its button, then run `hyvault sync`.
+
+### Added
+
+- A search button on the widget, always there. It opens a field with the keyboard ready, then the results on the dashboard.
+- Search finds close words too, after the exact ones: a typing mistake, an unfinished word, a word of the same family. When nothing has all your words, it shows what has the most of them.
+- The format of the files has a number, now 1, in `.hyvault/format`. If it ever changes, `hyvault sync` converts your files in one commit. [What is promised](docs/operations.md#format-of-the-files).
+- Tests run on every push to this repository.
+
+### Changed
+
+- The dashboard writes headings in notes in the `language` of `config.yaml`, like the command line. It wrote them in French before. Notes with `## Links` or `## Liens` both work, in any language.
+
 ## 0.19.1 — 2026-12-31
 
 Update the phone app with its new button.

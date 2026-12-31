@@ -1,3 +1,4 @@
+import { wordsOf } from '../shared/words';
 import { expect, it } from 'vitest';
 import { widgetData } from '../functions/widget';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
@@ -62,8 +63,8 @@ it('clears the pin when resolved, but keeps it for a recurrence, a later date or
 });
 
 it('keeps the pin of a merged task', () => {
-  expect(mergeTaskResult(pinned('a'), task('b'), now).fm).toEqual({ pinned: true, updated: now });
-  expect(mergeTaskResult(task('a'), pinned('b'), now).fm).toEqual({ updated: now });
+  expect(mergeTaskResult(pinned('a'), task('b'), now, wordsOf('en')).fm).toEqual({ pinned: true, updated: now });
+  expect(mergeTaskResult(task('a'), pinned('b'), now, wordsOf('en')).fm).toEqual({ updated: now });
 });
 
 it('sends pinned tasks to the phone without changing its own order or privacy', async () => {

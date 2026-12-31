@@ -207,7 +207,7 @@ function Capture({ c, today, projects, journal }: { c: Item; today: string; proj
   );
 }
 
-/** “Ressemble à …”: up to three existing items; “Fusionner” adds the capture's text to one of them. */
+/** Up to three existing items that look like it; merging adds the capture's text to one of them. */
 function Alike({ capture, like, kind }: { capture: Item; like: Array<{ item: Item; match: Match }>; kind: 'task' | 'note' }) {
   if (!like.length) return null;
   return (

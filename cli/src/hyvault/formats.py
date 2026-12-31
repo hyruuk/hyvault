@@ -6,16 +6,23 @@ import json
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
+from typing import Callable
 
 from jsonschema import Draft202012Validator
 
 from . import __version__
+from .errors import VaultError
 from .settings import Settings, load
+from .texts import LANGUAGES
 
 FILES = files("hyvault") / "files"
 TYPES = ("brief", "capture", "handoff", "journal", "note", "project", "task", "watch")
 SKILLS = ("file-captures", "fill-in-task", "link-notes", "morning-brief", "weekly-review")
 FOLDER = ".hyvault"
+# The number of the file formats, kept in .hyvault/format (none: 1). Adding an optional field does not change it.
+FORMAT = 1
+# From each older format to the next: change the files of the vault, return those that changed.
+CONVERSIONS: dict[int, Callable[[Path], list[Path]]] = {}
 
 
 def schema(kind: str, owner: str, agent: str) -> str:
@@ -33,7 +40,8 @@ def fill(name: str, settings: Settings) -> str:
     """A text of files/ with the vault's role names and settings."""
     text = (FILES / name).read_text(encoding="utf-8")
     values = {"owner": settings.owner, "agent": settings.agent, "lists": settings.lists_dir,
-              "themes": settings.themes_file, "version": __version__}
+              "themes": settings.themes_file, "version": __version__,
+              "links": LANGUAGES[settings.language].links}
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
     return text
@@ -47,17 +55,42 @@ def written_version(root: Path) -> str | None:
         return None
 
 
+def written_format(root: Path) -> int:
+    path = root / FOLDER / "format"
+    if not path.is_file():
+        return 1
+    text = path.read_text(encoding="utf-8").strip()
+    if not text.isdecimal():
+        raise VaultError(f"{FOLDER}/format should hold a number, not {text!r}")
+    return int(text)
+
+
+def require(root: Path) -> None:
+    """Stop before reading or writing files whose format is not the one this version knows."""
+    found = written_format(root)
+    if found > FORMAT:
+        raise VaultError(f"this vault uses format {found} and hyvault {__version__} knows {FORMAT}: update hyvault")
+    if found < FORMAT:
+        raise VaultError(f"this vault uses format {found}, hyvault {__version__} uses {FORMAT}: run `hyvault sync` to convert it")
+
+
 def sync(root: Path) -> list[Path]:
-    """Write the rules, skills, schemas and version in .hyvault/. The files that changed."""
+    """Convert the files if their format is older, then write the rules, skills, schemas, version and format in
+    .hyvault/. The files that changed."""
+    changed = []
+    found = written_format(root)
+    if found > FORMAT:
+        require(root)
+    for number in range(found, FORMAT):
+        changed += CONVERSIONS[number](root)
     settings = load(root)
-    wanted = {"rules.md": fill("rules.md", settings), "version": __version__ + "\n"}
+    wanted = {"rules.md": fill("rules.md", settings), "version": __version__ + "\n", "format": f"{FORMAT}\n"}
     wanted |= {f"schemas/{k}.schema.json": schema(k, settings.owner, settings.agent) for k in TYPES}
     wanted |= {f"skills/{s}/SKILL.md": fill(f"skills/{s}/SKILL.md", settings) for s in SKILLS}
-    changed = []
     for name, text in wanted.items():
         path = root / FOLDER / name
         if not path.is_file() or path.read_text(encoding="utf-8") != text:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
             changed.append(path)
-    return changed
+    return list(dict.fromkeys(changed))

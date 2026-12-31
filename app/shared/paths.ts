@@ -86,7 +86,7 @@ const LEAD_LABEL = /^(?:id[ée]e|idea|note|t[âa]che|task|todo|rappel)\s*[:—�
 
 /**
  * A title proposed for a capture: its first sentence, without a leading
- * « Idée : », at most `max` characters cut at a word boundary, capitalised,
+ * “Idea:”, at most `max` characters cut at a word boundary, capitalised,
  * without trailing punctuation.
  */
 export function proposeTitle(text: string, max = 60): string {
@@ -99,7 +99,7 @@ export function proposeTitle(text: string, max = 60): string {
     const at = cut.lastIndexOf(' ');
     t = at > max / 3 ? cut.slice(0, at) : t.slice(0, max);
   }
-  // no dangling punctuation nor a dangling little word (« …, à », « … of »)
+  // no dangling punctuation nor a dangling little word (“…, of”)
   for (let prev = ''; prev !== t; ) {
     prev = t;
     t = t.replace(/[\s,;:—–-]+$/, '').replace(/\s+(?:à|a|de|du|des|et|le|la|les|un|une|pour|par|sur|avec|en|au|aux|the|of|and|to|for|with|in|on)$/i, '');

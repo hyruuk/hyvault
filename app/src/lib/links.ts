@@ -1,8 +1,9 @@
 // Notes and the links between them: wikilink parsing, resolution by file
-// stem (case-insensitive, like Obsidian), backlinks, the "## Liens" section.
+// stem (case-insensitive, like Obsidian), backlinks, the section of links.
 // Pure functions over snapshot items (no DOM, no store).
 
 import type { Item } from '../../shared/types';
+import { LINKS_HEADING } from '../../shared/words';
 
 export interface WikiLink {
   /** the text between [[ and ]] */
@@ -140,22 +141,20 @@ export function linkContext(body: string, targetKeys: string[], max = 160): stri
 
 export const noteHref = (path: string) => `#/notes/${encodeURIComponent(path)}`;
 
-// ------------------------------------------------------------------ "## Liens"
-
-const LIENS_RE = /^##[ \t]+Liens[ \t]*#*[ \t]*$/im;
+// ------------------------------------------------------------------ the section of links
 
 /**
- * Append `- [[title]]` under the `## Liens` section at the end of a note
- * (created when missing). Returns null when the section already links there.
+ * Append `- [[title]]` to the section of links at the end of a note
+ * (created with this heading when missing). Returns null when the section already links there.
  */
-export function appendLink(body: string, title: string): string | null {
+export function appendLink(body: string, title: string, heading: string): string | null {
   const line = `- [[${title}]]`;
   const key = linkKey(title);
   const lines = body.replace(/\s+$/, '').split('\n');
-  const at = lines.findIndex((l) => LIENS_RE.test(l));
+  const at = lines.findIndex((l) => LINKS_HEADING.test(l));
   if (at < 0) {
     const head = body.replace(/\s+$/, '');
-    return `${head ? head + '\n\n' : ''}## Liens\n\n${line}\n`;
+    return `${head ? head + '\n\n' : ''}## ${heading}\n\n${line}\n`;
   }
   // the section ends at the next heading of level 1 or 2
   let end = lines.length;
@@ -176,12 +175,12 @@ export function appendLink(body: string, title: string): string | null {
 
 /**
  * Add a paragraph to a note or task body: at the end, or just before a
- * closing `## Liens` section so the links stay last.
+ * closing section of links so that they stay last.
  */
 export function appendParagraph(body: string, text: string): string {
   const t = text.trim();
   const lines = body.replace(/\s+$/, '').split('\n');
-  const at = lines.findIndex((l) => LIENS_RE.test(l));
+  const at = lines.findIndex((l) => LINKS_HEADING.test(l));
   const closing = at >= 0 && !lines.slice(at + 1).some((l) => /^#{1,2}\s/.test(l));
   if (!body.trim()) return `${t}\n`;
   if (!closing) return `${lines.join('\n')}\n\n${t}\n`;

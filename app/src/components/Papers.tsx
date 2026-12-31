@@ -1,7 +1,7 @@
 // Paper suggestions of a theme (knowledge/papers.json), each with
-// “Créer une note de lecture” → notes/literature/<Auteur Année Titre>.md,
-// already linked (## Liens) to the closest notes of the theme and tagged from
-// its keywords; “Déjà lu” and “Pas pour moi” put the paper aside for good
+// a reading note → notes/literature/<Author Year Title>.md,
+// already linked to the closest notes of the theme and tagged from
+// its keywords; “already read” and “not for me” put the paper aside for good
 // (knowledge/refused.json `papers`).
 
 import { useState } from 'preact/hooks';

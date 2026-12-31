@@ -10,6 +10,8 @@
         <activity android:name=".Gallery" android:exported="false" android:excludeFromRecents="true"
             android:noHistory="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <activity android:name=".OpenView" android:taskAffinity="" android:exported="false" android:noHistory="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay"/>
+        <activity android:name=".Search" android:taskAffinity="" android:exported="false" android:noHistory="true" android:excludeFromRecents="true"
+            android:windowSoftInputMode="stateAlwaysVisible" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <activity android:name=".Setup" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

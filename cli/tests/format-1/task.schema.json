@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hyruuk/hyvault/schemas/task.schema.json",
+  "title": "task",
+  "description": "One task in tasks/<slug>.md. Body = context, sub-steps, links.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "task"
+    },
+    "created": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
+      "description": "ISO 8601 date or date-time; local time of the vault (config.yaml) unless an offset is given"
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
+      "description": "ISO 8601 date or date-time; local time of the vault (config.yaml) unless an offset is given"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^(owner|agent|app|migration|action|code(@[A-Za-z0-9._-]+)?)$",
+      "description": "who wrote the item: owner, agent, app, migration, action, or code@<host>"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^\\s#][^\\s]*$"
+      },
+      "uniqueItems": true
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "open",
+        "today",
+        "waiting",
+        "scheduled",
+        "done",
+        "dropped"
+      ]
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "priority": {
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ]
+    },
+    "pinned": {
+      "type": "boolean",
+      "description": "one of today's tasks every day until it is done or dropped"
+    },
+    "after": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "slug of the task that must be finished first (task chain)"
+    },
+    "due": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "scheduled": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "hidden until this date"
+    },
+    "waiting_on": {
+      "type": "string"
+    },
+    "follow_up": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "recurrence": {
+      "type": "string",
+      "pattern": "^(daily|weekdays|weekly:(mon|tue|wed|thu|fri|sat|sun)|monthly:([1-9]|[12][0-9]|3[01])|monthly:(first|last)-(mon|tue|wed|thu|fri|sat|sun)|yearly:\\d{2}-\\d{2}|every:[1-9][0-9]*d)$",
+      "description": "daily | weekdays | weekly:sun | monthly:15 | monthly:first-sun | yearly:04-30 | every:10d"
+    },
+    "proposed": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "date the assistant proposed it for today"
+    },
+    "picked": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "done": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dropped": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "type",
+    "title",
+    "status",
+    "created",
+    "source"
+  ],
+  "additionalProperties": true
+}

@@ -1,6 +1,6 @@
 // Client-side similarity: BM25 over titles, tags and text, for what the
 // nightly job has not computed yet (a note written a minute ago) and for
-// « Ressemble à » when filing a capture. Words are folded (accents, case),
+// “Looks like” when filing a capture. Words are folded (accents, case),
 // stop words dropped, plurals lightly reduced; each shared word keeps the
 // spelling it had in the query, to explain a match in plain words.
 
@@ -154,7 +154,7 @@ export function rankSimilar(corpus: Corpus, query: RankInput, opts: RankOptions 
 }
 
 /**
- * Up to `limit` items that look like a text (« Ressemble à » when filing a
+ * Up to `limit` items that look like a text (“Looks like” when filing a
  * capture): shared tags or at least two shared words, and within half of the
  * best score.
  */

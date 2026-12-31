@@ -17,7 +17,7 @@ const escape = (fn: () => void) => (e: KeyboardEvent) => {
   fn();
 };
 
-/** “Supprimer” / “Fusionner avec…” */
+/** Delete, or merge with another task */
 export function MoreActions({ title, onPick, onCancel }: { title: string; onPick: (p: 'delete' | 'merge') => void; onCancel: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => ref.current?.querySelector<HTMLElement>('button')?.focus(), []);

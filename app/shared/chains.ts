@@ -148,7 +148,7 @@ export function wouldLoop(items: Item[], t: Item, slug: string): boolean {
 }
 
 /**
- * « Fusionner »: the new `after` (null = none) of each task whose link changes
+ * Merging: the new `after` (null = none) of each task whose link changes
  * when `source` goes into `target`. Tasks that came after the source come
  * after the target. Those the target itself waits for cannot, so they take the
  * source's own predecessor, and so does a target that had none or came right

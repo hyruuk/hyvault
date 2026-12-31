@@ -4,6 +4,7 @@
 import { addDays, datePart, dayOfWeek, daysBetween, daysInMonth, DOW, isDate, nextDow, ymd } from './dates';
 import type { Frontmatter, FrontmatterPatch } from './frontmatter';
 import type { Item } from './types';
+import type { Words } from './words';
 
 export type TaskStatus = 'open' | 'today' | 'waiting' | 'scheduled' | 'done' | 'dropped';
 
@@ -244,12 +245,12 @@ export const isMergeTarget = (it: Item) => isTask(it) && !needsReview(it) && ['o
 const tagsOf = (fm: Frontmatter): string[] => (Array.isArray(fm.tags) ? fm.tags.map(String) : typeof fm.tags === 'string' && fm.tags ? [fm.tags] : []);
 
 /**
- * « Fusionner »: what changes on the target when `source` is merged into it.
- * The source's body goes at the end under `## Fusionné depuis « <titre> »`;
+ * What changes on the target when `source` is merged into it.
+ * The source's body goes at the end under a heading with its title;
  * tags are the union (target's first); `due` is the earliest of the two;
  * a pin is kept; `updated` is now. Only changed keys are in the patch.
  */
-export function mergeTaskResult(source: Item, target: Item, now: string): { fm: FrontmatterPatch; body: string } {
+export function mergeTaskResult(source: Item, target: Item, now: string, words: Words): { fm: FrontmatterPatch; body: string } {
   const fm: FrontmatterPatch = { updated: now };
   const tt = tagsOf(target.fm);
   const tags = [...tt, ...tagsOf(source.fm).filter((t) => !tt.includes(t))];
@@ -262,7 +263,7 @@ export function mergeTaskResult(source: Item, target: Item, now: string): { fm: 
   const tp = str(target.fm.priority) || 'normal';
   if (sp && sp in rank && rank[sp] > (rank[tp] ?? 1)) fm.priority = sp;
   if (isPinned(source) && !isPinned(target)) fm.pinned = true;
-  const heading = `## Fusionné depuis « ${titleOf(source)} »`;
+  const heading = `## ${words.merged(titleOf(source))}`;
   const text = source.body.trim();
   const section = text ? `${heading}\n\n${text}` : heading;
   const head = target.body.replace(/\s+$/, '');

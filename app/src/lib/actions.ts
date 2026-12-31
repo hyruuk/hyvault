@@ -7,12 +7,15 @@ import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTit
 import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, pinPatch, revivePatch, slugOf, titleOf, unpickPatch, unpinPatch, waitingPatch } from '../../shared/tasks';
 import { setStep } from '../../shared/steps';
 import type { Item } from '../../shared/types';
+import { wordsOf } from '../../shared/words';
 import { paperKey } from '../../shared/refused';
-import { clock, commitChanges, createItem, getState, localItem, patchItem, pathTaken, refusePair, refusePaper, toast } from '../store';
+import { clock, commitChanges, configValue, createItem, getState, localItem, patchItem, pathTaken, refusePair, refusePaper, toast } from '../store';
 import { existingLiterature, literatureNote, literatureTitle, type Paper } from './knowledge';
 import { fileTitle, incoming, taskHref } from './data';
 import { appendLink, appendParagraph, noteTitleOf } from './links';
 import { shortTitle } from './text';
+
+const words = () => wordsOf(configValue('language', 'en'));
 
 const q = (s: string) => `"${s.length > 60 ? s.slice(0, 57) + '…' : s}"`;
 
@@ -56,15 +59,15 @@ export function setTaskAfter(t: Item, after: string | null): Promise<boolean> {
   return patchItem(t.path, { after, updated: clock().now }, after ? `task ${q(titleOf(t))} comes after ${after}` : `task ${q(titleOf(t))} no longer follows another`);
 }
 
-/** « Supprimer »: the file goes (git history keeps it). */
+/** The file goes (git history keeps it). */
 export function deleteTask(t: Item): Promise<boolean> {
   return commitChanges([{ path: t.path, content: null, latestSha: true }], `delete task ${q(titleOf(t))}`, (items) => items.filter((i) => i.path !== t.path));
 }
 
-/** « Fusionner »: `source` goes into `target` (see mergeTaskResult), its place in a chain too (mergeLinks), and is deleted, in one commit. */
+/** `source` goes into `target` (see mergeTaskResult), its place in a chain too (mergeLinks), and is deleted, in one commit. */
 export function mergeTask(source: Item, target: Item): Promise<boolean> {
   const { now } = clock();
-  const { fm, body } = mergeTaskResult(source, target, now);
+  const { fm, body } = mergeTaskResult(source, target, now, words());
   const links = mergeLinks(getState().snap?.items ?? [], source, target);
   if (links.has(target.path)) fm.after = links.get(target.path);
   links.delete(target.path);
@@ -252,8 +255,8 @@ async function fileCapture(capture: Item, path: string, content: string, message
 }
 
 /**
- * « Fusionner »: the capture's text goes into an existing task or note (a
- * paragraph at the end, before a closing ## Liens), and the capture is
+ * The capture's text goes into an existing task or note (a paragraph at the
+ * end, before a closing section of links), and the capture is
  * deleted, in one commit.
  */
 export function mergeCapture(capture: Item, target: Item): Promise<boolean> {
@@ -317,9 +320,9 @@ export function tickStep(item: Item, index: number, done: boolean): Promise<bool
   return patchItem(item.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of ${item.type} ${q(fileTitle(item))}`, body);
 }
 
-/** Accept a suggested link: `- [[Target]]` under "## Liens" of the source note. */
+/** Accept a suggested link: `- [[Target]]` in the links of the source note. */
 export function linkNotes(source: Item, target: Item): Promise<boolean> {
-  const body = appendLink(source.body, noteTitleOf(target));
+  const body = appendLink(source.body, noteTitleOf(target), words().links);
   if (body === null) return Promise.resolve(true);
   return patchItem(source.path, { updated: clock().now }, `link note ${q(noteTitleOf(source))} to ${q(noteTitleOf(target))}`, body);
 }
@@ -329,7 +332,7 @@ export const refuseLink = (a: Item, b: Item) => refusePair(a.path, b.path, `refu
 
 /**
  * A literature note from a paper suggestion; resolves to its path (an
- * existing one when there is). `extra.links` pre-fill ## Liens, `extra.tags`
+ * existing one when there is). `extra.links` pre-fill its links, `extra.tags`
  * the tags (see literatureLinks, themeTags).
  */
 export async function createLiteratureNote(paper: Paper, notes: Item[], extra: { links?: string[]; tags?: string[] } = {}): Promise<string | null> {
@@ -338,12 +341,12 @@ export async function createLiteratureNote(paper: Paper, notes: Item[], extra: {
   const c = clock();
   const name = literatureTitle(paper);
   const path = uniquePath(`notes/literature/${name}.md`, pathTaken);
-  const { fm, body } = literatureNote(paper, c.now, zettelId(), extra);
+  const { fm, body } = literatureNote(paper, c.now, zettelId(), words(), extra);
   const ok = await createItem(path, fm, body, `add literature note ${q(name)}`);
   return ok ? path : null;
 }
 
-/** « Déjà lu » / « Pas pour moi »: the paper's DOI (or OpenAlex id) goes to knowledge/refused.json `papers`. */
+/** Already read, or not for the owner: the paper's DOI (or OpenAlex id) goes to knowledge/refused.json `papers`. */
 export function dismissPaper(paper: Paper, reason: 'read' | 'not-for-me'): Promise<boolean> {
   const key = paperKey(paper);
   if (!key) return Promise.resolve(false);

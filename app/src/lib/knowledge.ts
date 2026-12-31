@@ -5,6 +5,7 @@
 import { noteTitle } from '../../shared/paths';
 import { pairKey, paperKey, readPapers as readRefusedPapers, refusedSet } from '../../shared/refused';
 import type { Item } from '../../shared/types';
+import type { Words } from '../../shared/words';
 import { kindOf, linkKey, stemOf, type NoteIndex } from './links';
 import { buildCorpus, rankSimilar, type Corpus, type Match, type RankInput } from './rank';
 
@@ -384,8 +385,8 @@ export function themeTags(theme: Theme | undefined, max = 3): string[] {
   return out;
 }
 
-/** Frontmatter and body of the literature note for a paper; `links` go under ## Liens. */
-export function literatureNote(p: Paper, now: string, id: string, extra: { links?: string[]; tags?: string[] } = {}): { fm: Record<string, unknown>; body: string } {
+/** Frontmatter and body of the literature note for a paper; headings in the words of the vault. */
+export function literatureNote(p: Paper, now: string, id: string, words: Words, extra: { links?: string[]; tags?: string[] } = {}): { fm: Record<string, unknown>; body: string } {
   const fm = {
     type: 'note',
     kind: 'literature',
@@ -398,7 +399,7 @@ export function literatureNote(p: Paper, now: string, id: string, extra: { links
     url: p.url ?? (p.doi ? doiUrl(p.doi) : undefined),
   };
   const ref = [p.authors.join(', '), [p.venue, p.year].filter(Boolean).join(', ')].filter(Boolean).join(' — ');
-  const liens = extra.links?.length ? `## Liens\n\n${extra.links.map((t) => `- [[${t}]]`).join('\n')}` : '## Liens';
-  const body = [ref, p.abstract ? `## Résumé\n\n${p.abstract.trim()}` : '', '## Notes', liens].filter(Boolean).join('\n\n');
+  const links = [`## ${words.links}`, extra.links?.map((t) => `- [[${t}]]`).join('\n')].filter(Boolean).join('\n\n');
+  const body = [ref, p.abstract ? `## ${words.abstract}\n\n${p.abstract.trim()}` : '', `## ${words.notes}`, links].filter(Boolean).join('\n\n');
   return { fm, body: body + '\n' };
 }

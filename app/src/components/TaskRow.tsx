@@ -12,7 +12,7 @@ import { laterChoices, relDay } from '../lib/format';
 import { AskFile } from './AskFile';
 import { Icon } from './ui';
 
-/** `triage`: a row of “À trier” (Garder, Plus tard, Au compost, “…” with Supprimer and Fusionner); `next`: a step waiting for the one before it. */
+/** `triage`: a row to sort (keep, later, compost, “…” with delete and merge); `next`: a step waiting for the one before it. */
 export type TaskVariant = 'today' | 'proposed' | 'backlog' | 'waiting' | 'later' | 'compost' | 'done' | 'triage' | 'next';
 
 const RECURRENCE: Record<string, string> = { daily: 'daily', weekdays: 'weekdays' };

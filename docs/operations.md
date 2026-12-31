@@ -25,7 +25,7 @@ The software and your data live in two repositories. This one holds the tool, wi
 
 Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
 
-- **Minor**: new features, or a change in the data format. The changelog says what to convert.
+- **Minor**: new features.
 - **Patch**: fixes and small adjustments.
 - **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Android's own number is computed from it.
 
@@ -35,7 +35,7 @@ To update an installation that `publish.py` has already set up, describe it once
 
 ```json
 {
-  "version": "0.19.1",
+  "version": "0.20.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -50,7 +50,7 @@ To update an installation that `publish.py` has already set up, describe it once
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.19.1
+git fetch --tags && git checkout v0.20.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -60,11 +60,20 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.19.1#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.20.0#subdirectory=cli"
 hyvault sync
 ```
 
 Add `--dry-run` to `update.py` to check and build only. Add `--no-phone`, without `HYVAULT_APK`, if you do not use the phone app. To go back, set the previous version and publish its tag.
+
+### Format of the files
+
+The format has its own number, now **1**, kept in `.hyvault/format` of your vault.
+
+- Within a number, a file that is valid stays valid. Optional fields and new values may be added. None is removed or given another meaning.
+- hyvault keeps the fields it does not know.
+- If the number ever changes, `hyvault sync` converts your files in one commit, which you can undo. Until then the command line stops rather than mix two formats.
+- Publish the dashboard first, then run `hyvault sync`: a dashboard also reads the format just before its own.
 
 ## Troubleshooting
 

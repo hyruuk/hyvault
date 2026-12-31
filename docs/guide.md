@@ -26,7 +26,7 @@ Use these keys outside text fields and dialogs. On a phone the sections are at t
 | Notes | 6 | Notes | Browse by theme, kind or tag, write notes and open the reading log. A theme has its keywords, its notes and suggested papers. |
 | Notes | 7 | Graph | Explore explicit links and optional similarity edges. Zoom in for more names. |
 | Notes | 8 | Memory | Browse dates, filter by file type and follow references to the original files. |
-| | / | Search | Find anything by title, tag or text: notes, tasks, projects, journal, messages. Finished and archived files come last. |
+| | / | Search | Find anything by title, tag or text: notes, tasks, projects, journal, messages. Close words come after exact ones, so a typing mistake still finds it. Finished and archived files come last. |
 
 **C** opens Capture. **Ctrl/⌘ + Enter** submits a capture. **R** refreshes the dashboard. **Settings**, in the top bar, has the dark and light colours of this browser, the phone app and the optional email alerts. The capture hints *task*, *idea* and *journal* help you file the item later. *To Assistant* sends a message directly.
 

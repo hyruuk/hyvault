@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
+import { LINKS_HEADING, wordsOf } from '../../shared/words';
 import { AGENT_ID, AGENT_NAME } from '../roles';
 import { Empty, Icon, PageHeader, ThemeDot, useDark } from '../components/ui';
 import { Writer } from '../components/Writer';
@@ -13,7 +14,7 @@ import { noteWhen, plural } from '../lib/format';
 import { centralNotes, isResearchTheme, readKnowledge, type Knowledge } from '../lib/knowledge';
 import { groupNotes, KIND_LABEL, kindOf, noteDate, noteHref, noteTitleOf, subfolderOf, tagCounts, tagsOf, type NoteIndex } from '../lib/links';
 import { noteExcerpt } from '../lib/text';
-import { clock, useStore } from '../store';
+import { clock, configValue, useStore } from '../store';
 import { NoteReader } from './Note';
 import { Reading } from './Reading';
 
@@ -36,12 +37,11 @@ export function startNewNote(title: string) {
 }
 
 /**
- * “Faire grandir” an idea: a new permanent note, linking back to the idea
- * (“Issue de : [[Titre]]”), with the idea's text shown below for reference.
+ * Grow an idea: a new permanent note, linking back to the idea, with the idea's text shown below for reference.
  */
 export function startGrow(idea: Item) {
   const title = noteTitleOf(idea);
-  pendingNew = { kind: 'permanent', title: '', text: `\n\nIssue de : [[${title}]]`, from: { title, text: idea.body.replace(/\n#{1,6}\s*Liens\s*\n[\s\S]*$/i, '').trim() } };
+  pendingNew = { kind: 'permanent', title: '', text: `\n\n${wordsOf(configValue('language', 'en')).grown(title)}`, from: { title, text: idea.body.split(LINKS_HEADING)[0].trim() } };
   memory.scroll = 0;
   location.hash = '#/notes';
 }

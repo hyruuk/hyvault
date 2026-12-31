@@ -1,7 +1,7 @@
-// "Notes liées": notes close in meaning (knowledge/related.json), or, for a
-// note the nightly job has not seen yet, “Proches (calcul rapide)” from
+// Related notes: close in meaning (knowledge/related.json), or, for a
+// note the nightly job has not seen yet, close ones from
 // shared tags and words, computed here. Each says what the notes share.
-// “Lier” adds [[Target]] under "## Liens" of this note; “Pas lié” records
+// Linking adds [[Target]] to the links of this note; refusing records
 // the pair in knowledge/refused.json, so neither list proposes it again.
 
 import { useMemo, useState } from 'preact/hooks';

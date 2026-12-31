@@ -1,5 +1,6 @@
 """Settings, formats and rules, a new vault, the nightly job."""
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -110,6 +111,51 @@ def test_sync_updates_and_check_tells(vault):
     assert [i.rule for i in check.run(vault).issues] == ["version"]
     assert "1 files updated" in cli("--root", vault, "sync", "--no-commit")
     assert check.run(vault).issues == []
+
+
+def test_the_heading_of_links_follows_the_language(vault):
+    text = lambda: (vault / ".hyvault/skills/link-notes/SKILL.md").read_text()
+    formats.sync(vault)
+    assert "under `## Liens`" in text()
+    put(vault, "config.yaml", "language: en\n")
+    formats.sync(vault)
+    assert "under `## Links`" in text()
+
+
+def test_an_older_format_is_converted_once(vault, monkeypatch):
+    """No format needed this yet: the way it will work is kept by a made-up format 2."""
+    path = put(vault, "tasks/seeds.md", "---\ntype: task\ntitle: Seeds\nstatus: todo\ncreated: 2030-05-14\nsource: owner\n---\n")
+
+    def convert(root):
+        path.write_text(path.read_text().replace("status: todo", "status: open"))
+        return [path]
+
+    formats.sync(vault)
+    assert (vault / ".hyvault/format").read_text() == "1\n"
+    monkeypatch.setattr(formats, "FORMAT", 2)
+    monkeypatch.setattr(formats, "CONVERSIONS", {1: convert})
+    assert "run `hyvault sync`" in cli("--root", vault, "check", ok=False)
+    assert "2 files updated" in cli("--root", vault, "sync", "--no-commit")
+    assert "status: open" in path.read_text() and (vault / ".hyvault/format").read_text() == "2\n"
+    assert formats.sync(vault) == []
+    monkeypatch.setattr(formats, "FORMAT", 1)
+    for command in ("check", "sync"):
+        assert "update hyvault" in cli("--root", vault, command, ok=False)
+
+
+@pytest.mark.parametrize("kind", formats.TYPES)
+def test_format_1_stays_readable(kind):
+    """tests/format-1 holds the formats as first promised: a file valid then must stay valid. Never edit it."""
+    then = json.loads((Path(__file__).parent / "format-1" / f"{kind}.schema.json").read_text())
+    now = json.loads(formats.schema(kind, "owner", "agent"))
+    assert set(now["required"]) <= set(then["required"]) and now["additionalProperties"] is True
+    assert set(then["properties"]) <= set(now["properties"])
+    for name, old in then["properties"].items():
+        new = now["properties"][name]
+        if "enum" in old:
+            assert set(old["enum"]) <= set(new["enum"]), name
+        ignored = ("description", "enum")
+        assert {k: v for k, v in new.items() if k not in ignored} == {k: v for k, v in old.items() if k not in ignored}, name
 
 
 # ---------------------------------------------------------------- a new vault

@@ -1,5 +1,6 @@
 // One search for the whole vault: notes, tasks, projects, journal and the rest.
 
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Empty, Icon } from '../components/ui';
 import { fileHref, fileTitle } from '../lib/data';
@@ -24,6 +25,12 @@ export function Search() {
   const input = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => input.current?.focus(), []);
+  // a search sent by the phone's widget to a page already open
+  useEffect(() => {
+    const read = () => setQ(params().get('q') ?? '');
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
   // the address holds the search, so that Back brings it back
   useEffect(() => {
     const next = new URLSearchParams({ ...(q.trim() ? { q } : {}), ...(type ? { in: type } : {}) }).toString();
@@ -36,6 +43,8 @@ export function Search() {
     .filter((it) => (type ? typeOf(it) === type : typeOf(it) !== 'other') && !it.path.startsWith('archive/'))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a))).slice(0, RECENT), [items, type]);
   const shown = hits && !all ? hits.slice(0, FIRST) : hits;
+  const exact = hits?.filter((h) => !h.close).length ?? 0;
+  const firstClose = shown?.find((h) => h.close);
 
   return (
     <>
@@ -60,11 +69,12 @@ export function Search() {
           </div>
         </div>
       </div>
-      <div role="status" class="results-note">{hits ? (hits.length === 1 ? '1 result' : `${hits.length} results`) : 'Recent'}</div>
+      <div role="status" class="results-note">{!hits ? 'Recent' : !exact && hits.length ? 'No exact match' : exact === 1 ? '1 result' : `${exact} results`}</div>
       {hits && !hits.length && <Empty>Nothing for “{q.trim()}”.</Empty>}
       <ul class="note-rows">
-        {(shown ?? recent.map((item): Hit => ({ item, title: fileTitle(item), score: 0 }))).map((h) => (
-          <li key={h.item.path} class="note-row">
+        {(shown ?? recent.map((item): Hit => ({ item, title: fileTitle(item), score: 0 }))).map((h) => <Fragment key={h.item.path}>
+          {h === firstClose && <li class="results-note">Close matches</li>}
+          <li class="note-row">
             <a class="note-row-link" href={fileHref(h.item)}>
               <span class="note-row-title">{h.title}</span>
               {h.snippet && <Snippet {...h.snippet} />}
@@ -74,7 +84,7 @@ export function Search() {
               {dateOf(h.item) && <span>{noteWhen(dateOf(h.item), today)}</span>}
             </span>
           </li>
-        ))}
+        </Fragment>)}
       </ul>
       {hits && shown!.length < hits.length && <button type="button" class="link-btn" onClick={() => setAll(true)}>Show all</button>}
     </>

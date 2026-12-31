@@ -139,6 +139,9 @@ public class Today extends AppWidgetProvider {
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
         card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
+        card.setImageViewBitmap(R.id.search,icon(c,R.drawable.search,accent));
+        card.setViewVisibility(R.id.search,host.isEmpty() ? View.GONE : View.VISIBLE);
+        card.setOnClickPendingIntent(R.id.search,PendingIntent.getActivity(c,10,new Intent(c,Search.class),PendingIntent.FLAG_IMMUTABLE));
         boolean update = !host.isEmpty() && outdated(p) && p.getBoolean("updates",true);
         card.setViewVisibility(R.id.update,update ? View.VISIBLE : View.GONE);
         if (update) {
