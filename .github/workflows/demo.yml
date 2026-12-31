@@ -1,6 +1,7 @@
 name: demo
 
-# The public demo, an invented vault in a static page: https://hyruuk.github.io/hyvault/
+# The public demo, an invented vault in a static page, and the documentation:
+# https://hyruuk.github.io/hyvault/ and https://hyruuk.github.io/hyvault/docs/
 on:
   push:
     branches: [main]

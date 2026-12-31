@@ -16,6 +16,8 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 ### Changed
 
 - The app only works alone, straight with GitHub, and the dashboard online no longer has anything for the phone. Each stands on its own, and GitHub keeps them in step.
+- **[The documentation is a website](https://hyruuk.github.io/hyvault/docs/)**, next to the demo.
+- [Set up your vault](docs/start.md) has one step for each thing: the vault on GitHub, basic use, the app on Android, on your computer, online, then the rest.
 - Run `hyvault sync`: the rules of your vault now say where photos are.
 
 ### By hand

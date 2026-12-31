@@ -20,7 +20,7 @@ export function FirstSteps({ items }: { items: Item[] }) {
       </p>
       <p class="muted small">
         It takes about ten minutes. No assistant yet? Press <kbd>C</kbd> and write down what is on your mind, or read{' '}
-        <a href="https://github.com/hyruuk/hyvault/blob/main/docs/start.md" target="_blank" rel="noopener noreferrer">how to connect one</a>.
+        <a href="https://hyruuk.github.io/hyvault/docs/" target="_blank" rel="noopener noreferrer">how to connect one</a>.
       </p>
     </Section>
   );

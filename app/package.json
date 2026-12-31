@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bash scripts/dev.sh",
     "build": "vite build",
-    "demo": "vite build --mode demo",
+    "demo": "vite build --mode demo && node scripts/docs.mjs",
     "app": "vite build --mode app",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p test/tsconfig.json",

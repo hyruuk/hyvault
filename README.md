@@ -4,7 +4,7 @@
 
 Your tasks, your notes and the links between them, as plain Markdown files in a private Git repository. You throw things in. An assistant files them, connects them and brings back the right one at the right time. You think, decide and write.
 
-**[Try the demo](https://hyruuk.github.io/hyvault/)**: an invented vault, in your browser, with nothing to install. **[Set up yours](docs/start.md)**: from nothing to a first conversation with your assistant.
+**[Try the demo](https://hyruuk.github.io/hyvault/)**: an invented vault, in your browser, with nothing to install. **[Set up yours](docs/start.md)**: from nothing to a first conversation with your assistant. [All the documentation](https://hyruuk.github.io/hyvault/docs/) is also a website.
 
 | Today | Knowledge growth |
 | --- | --- |
@@ -36,7 +36,7 @@ The assistant is the one you already use, as long as it can read and write a Git
 
 ### Run locally
 
-The short version. [Set up your vault](docs/start.md) goes step by step, with the assistant, its weekly review and the phone.
+The short version. [Set up your vault](docs/start.md) goes step by step: the vault, the assistant, then the app on your phone, on your computer or online.
 
 Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and [an update](docs/operations.md#versions-and-updates) takes three commands. Use Git, GitHub CLI, Node.js 24 and [uv](https://docs.astral.sh/uv/). Choose an empty sibling directory and an unused private repository name.
 
@@ -65,7 +65,7 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 - **[On your phone](docs/phone.md)** — The Android app opens the whole vault, straight from your private repository, and its widget keeps today on your home screen. [Download it](https://github.com/hyruuk/hyvault/releases/latest): there is nothing to build or to host.
 - **[Online](app/MOBILE.md)** — Optional: the dashboard in any browser, behind your own sign-in.
 - **[Command line](docs/cli.md)** — Add and check files from a terminal or a coding agent. Optionally let your computer group related notes, suggest papers and build a map of linked Markdown pages at night.
-- **[Assistant](docs/agents.md)** — [Set it up in a conversation](docs/start.md#4-have-the-first-conversation), give it [skills](docs/agents.md#skills), and decide [what it may do](docs/contract.md). Email signals are optional.
+- **[Assistant](docs/agents.md)** — [Set it up in a conversation](docs/start.md#have-the-first-conversation), give it [skills](docs/agents.md#skills), and decide [what it may do](docs/contract.md). Email signals are optional.
 
 [Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](cli/src/hyvault/files/rules.md)
 

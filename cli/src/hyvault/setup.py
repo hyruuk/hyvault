@@ -58,7 +58,7 @@ def last_steps(root: Path) -> list[str]:
         "",
         "Last, open your assistant in this folder and tell it:",
         "  Read AGENTS.md, then let's have the first conversation.",
-        "Step by step: https://github.com/hyruuk/hyvault/blob/main/docs/start.md",
+        "Step by step: https://hyruuk.github.io/hyvault/docs/",
     ]
 
 

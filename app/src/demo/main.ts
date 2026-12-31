@@ -14,7 +14,7 @@ globalThis.fetch = demoFetch(new MemoryGitHub(files, past), globalThis.fetch.bin
 const note = document.createElement('aside');
 note.className = 'demo-note';
 note.innerHTML = 'A demo with an invented vault. Try anything: it stays in this page and is gone when you reload. '
-  + '<a href="https://github.com/hyruuk/hyvault/blob/main/docs/start.md">Set up yours</a>';
+  + '<a href="docs/">Set up yours</a>';
 document.body.prepend(note);
 
 void import('../main');

@@ -13,7 +13,7 @@ The Android app opens your whole vault: read, write, search, tick, answer your a
 
 ## Install it
 
-Your vault has to be in a private repository on GitHub, as [`hyvault init --github`](start.md#1-create-the-vault) makes it. You need Android 13 or later.
+Your vault has to be in a private repository on GitHub, as [`hyvault init --github`](start.md#1-create-your-vault-on-github) makes it. You need Android 13 or later.
 
 **With your assistant.** On your computer, tell it "Put hyvault on my phone". It follows [this skill](../cli/src/hyvault/files/skills/connect-phone/SKILL.md).
 

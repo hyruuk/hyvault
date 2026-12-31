@@ -1,22 +1,23 @@
 # Set up your vault
 
-From nothing to an assistant that keeps your notes and tasks in order. Allow about half an hour, ten minutes of which are a conversation. You can stop after any step: each one is useful alone.
+From nothing to a vault that you use every day. Only the first step is required. After it, take what you need, in any order: the phone, the computer and the web app each work without the others, and GitHub keeps them in step.
 
 [Try the demo](https://hyruuk.github.io/hyvault/) first if you want to see where this leads. Everything in it is invented.
 
-1. [Create the vault](#1-create-the-vault)
-2. [Open the dashboard](#2-open-the-dashboard)
-3. [Connect an assistant](#3-connect-an-assistant)
-4. [Have the first conversation](#4-have-the-first-conversation)
-5. [Choose a rhythm](#5-choose-a-rhythm)
-6. [Live with it](#6-live-with-it)
-7. [Take it on your phone](#7-take-it-on-your-phone)
+| Step | What you get |
+| --- | --- |
+| 1. [Create your vault on GitHub](#1-create-your-vault-on-github) | Your notes and tasks, in a private repository of your own |
+| 2. [Basic use](#2-basic-use) | An assistant that keeps them in order |
+| 3. [The app on Android](#3-the-app-on-android) | The whole vault on your phone, and a widget for today |
+| 4. [The app on your computer](#4-the-app-on-your-computer) | The same in a window of your browser |
+| 5. [The web app, on Cloudflare](#5-the-web-app-on-cloudflare) | The same in any browser, such as on an iPhone |
+| 6. [Go further](#6-go-further) | A morning brief, a weekly review, your own rules, related notes |
 
-## 1. Create the vault
+## 1. Create your vault on GitHub
 
 Your vault is a folder of text files in a private repository of your own. hyvault, the tool, stays apart: your notes never go into it.
 
-You need Git, the [GitHub CLI](https://cli.github.com), [uv](https://docs.astral.sh/uv/) and Node.js 24. Choose your [time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), and `--language fr` for headings in French.
+You need a [GitHub account](https://github.com/signup), and on your computer Git, the [GitHub CLI](https://cli.github.com) and [uv](https://docs.astral.sh/uv/). Choose your [time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), and add `--language fr` for headings in French.
 
 ```sh
 gh auth login
@@ -26,28 +27,15 @@ hyvault init my-vault --timezone Europe/Paris --github
 hyvault use my-vault
 ```
 
-`--github` creates the private repository and has each change checked. Without it nothing is sent, and the next commands are printed for you.
+You now have a folder `my-vault` on your computer, and a private repository of the same name on GitHub, where each change is checked. `gh repo view my-vault --web`, from the folder that holds it, opens it: it should say **Private**.
 
-## 2. Open the dashboard
+`--github` does that last part. Without it nothing is sent, and the next commands are printed for you.
 
-```sh
-cd hyvault/app
-npm ci
-VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
-```
+## 2. Basic use
 
-Open [localhost:8788](http://localhost:8788). It is empty, and says what to do next.
+You throw things in: a thought, a task, a link. Your assistant files them, and brings back the right one at the right time. You can also do everything by hand, in the app or [from a terminal](cli.md#everyday-commands).
 
-Nothing has to be hosted. Each way in works without the others, and GitHub keeps them in step. Take only what you need:
-
-| You want | You need |
-| --- | --- |
-| Talk to your assistant about your tasks and notes | The vault |
-| See, write, search and undo on this computer | The dashboard, as above |
-| The same on your Android phone, with a widget | [The app](#7-take-it-on-your-phone) |
-| The same in any browser, such as on an iPhone | [The dashboard online](../app/MOBILE.md), optional |
-
-## 3. Connect an assistant
+### Connect an assistant
 
 hyvault comes without an assistant. Use one that can **read and write files in a Git repository**. How it is told what to do is the same for all:
 
@@ -57,7 +45,7 @@ hyvault comes without an assistant. Use one that can **read and write files in a
 
 **A coding agent on your computer** is the simplest start. Open it in the folder of your vault. Many read `AGENTS.md` by themselves. If yours does not, begin with "Read AGENTS.md".
 
-With **Claude Code**, for example, in another terminal and from the folder that holds both:
+With **Claude Code**, for example, from the folder that holds your vault:
 
 ```sh
 cd my-vault
@@ -69,7 +57,7 @@ claude
 
 Your assistant reads the whole vault, and what it reads goes to the company that runs it. Choose one you trust with your notes.
 
-## 4. Have the first conversation
+### Have the first conversation
 
 Say:
 
@@ -95,7 +83,74 @@ Your answers become a few sentences under **My rules**, in `AGENTS.md`. You can 
 
 To start again another day: "Let's go through the first conversation again".
 
-## 5. Choose a rhythm
+### Every day
+
+| You say | It does |
+| --- | --- |
+| "Note this: …" | Files it in the right place, in your words |
+| "What is on today?" | Shows today's tasks, and suggests |
+| "Help me start this task" | Adds context and small steps |
+| "My project is stuck" | Finds what blocks it, and offers a better order |
+| "Sort my notes" | Finds a place for those that have none |
+| "What goes with this idea?" | Brings back related notes |
+| "Undo that" | Takes back its last change |
+
+You can also write in the app: press **C** on a computer or **Capture** on a phone, and type. When your assistant gets something wrong, undo it or say so: it offers one sentence to add to your rules.
+
+| It is | When |
+| --- | --- |
+| A capture | You have a thought and no time. A few words are enough, it is filed later. |
+| A task | There is something to do. One to three of them are for today. |
+| A note | There is something to keep. Notes link to each other with `[[the title of a note]]`. |
+| A project | Several tasks and notes go together. |
+
+[The guide](guide.md) shows each page of the app, and has a five-minute tour.
+
+## 3. The app on Android
+
+It opens your whole vault: read, write, search, tick, take photos, answer your assistant. It works without a connection, and its widget keeps today's tasks on your home screen. It talks straight to your repository. You need Android 13 or later.
+
+**With your assistant.** On your computer, say:
+
+> Put hyvault on my phone.
+
+It tells you what to tap, one step at a time.
+
+**By hand:**
+
+1. On the phone, open [the latest version of hyvault](https://github.com/hyruuk/hyvault/releases/latest), download `hyvault-X.Y.Z.apk` and open it.
+2. Open **hyvault**, enter your repository, as `you/my-vault`, then **Make the key on GitHub**. Choose **Only select repositories**, pick your vault, generate the key and copy it.
+3. Paste it in the app, then **Open**. In **Settings → Widget and connection**, place the widget.
+
+[All that the app does](phone.md): offline, photos, the widget, updates, and what to do if you lose your phone.
+
+## 4. The app on your computer
+
+The same pages, run by your computer and opened in your browser. There is no installer yet for Windows, macOS or Linux: it starts from a terminal. You need [Node.js 24](https://nodejs.org).
+
+```sh
+cd hyvault/app
+npm ci
+VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
+```
+
+Open [localhost:8788](http://localhost:8788). A new vault is empty, and the page says what to do next. The app is there as long as the terminal is open. The next time, only the last command is needed, from the same folder.
+
+It needs a connection, since it reads and writes your repository on GitHub. Only this computer can open it.
+
+## 5. The web app, on Cloudflare
+
+Optional. Put the same pages online, behind your own sign-in, if you want them on an iPhone, a tablet or a computer where you cannot install anything. You do not need it for Android.
+
+It uses Cloudflare Pages and its sign-in, free for this use. Cloudflare asks for payment details all the same. On your computer, say:
+
+> Put my dashboard online with me.
+
+Your assistant runs the commands and tells you what to click. You type the secrets yourself, and it never sees them. [The same by hand](../app/MOBILE.md).
+
+## 6. Go further
+
+### Choose a rhythm
 
 Nothing here starts by itself. A routine runs when you ask for it, or when your assistant's scheduler does.
 
@@ -127,28 +182,16 @@ Use your assistant's own scheduler, with a prompt that says it all:
 
 Try the prompt once by hand before you schedule it.
 
-## 6. Live with it
+### Make it yours
 
-| You say | It does |
-| --- | --- |
-| "Note this: …" | Files it in the right place, in your words |
-| "What is on today?" | Shows today's tasks, and suggests |
-| "Help me start this task" | Adds context and small steps |
-| "My project is stuck" | Finds what blocks it, and offers a better order |
-| "Sort my notes" | Finds a place for those that have none |
-| "What goes with this idea?" | Brings back related notes |
-| "Undo that" | Takes back its last change |
+- **Your rules.** A sentence in `AGENTS.md`, under **My rules**, is enough. It wins over what hyvault says. [What the assistant may do](contract.md) without one.
+- **Your own jobs.** Write a page such as `skills/plan-my-class/SKILL.md` at the root of the vault, and name it in `AGENTS.md`. [The skills that come with hyvault](agents.md#skills) are examples.
+- **Your other tools.** The vault is plain Markdown in Git: any editor can open it. `hyvault check` says if something does not follow [the format](../cli/src/hyvault/files/rules.md).
 
-You can also write from the dashboard: press **C** and type. When it gets something wrong, undo it or say so: it offers one sentence to add to your rules.
+### Let your computer find links
 
-To do a job your own way, describe it in `AGENTS.md`: it wins over the skill. For a job of your own, write a page such as `skills/plan-my-class/SKILL.md` at the root of the vault, and name it in `AGENTS.md`.
+A nightly job can [find related notes, themes and papers](cli.md#related-notes-themes-and-papers), and [draw a map](cli.md#map) of your notes. It runs on your computer, and your notes stay there.
 
-[The guide](guide.md) shows the dashboard. A nightly job can also [find related notes and themes](cli.md#related-notes-themes-and-papers) on your computer.
+### Keep it up to date
 
-## 7. Take it on your phone
-
-The Android app opens your whole vault, and its widget keeps today's tasks on your home screen. It talks straight to your private repository: there is no site to set up. On your computer, tell your assistant:
-
-> Put hyvault on my phone.
-
-It tells you what to tap: you download the app from the public page of hyvault, make a key on GitHub for this repository only, and paste it in the app yourself. It takes about ten minutes, once. [The same by hand, and all that the app does](phone.md).
+The Android app offers its updates itself. For the rest, [an update](operations.md#update-your-installation) takes a few commands. The format of your files stays the same, or is converted for you.
