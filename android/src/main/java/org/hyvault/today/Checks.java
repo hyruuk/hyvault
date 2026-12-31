@@ -45,7 +45,7 @@ final class Checks {
         return out;
     }
 
-    /** `saved` is false when the server no longer knows the task: the box goes back to empty. */
+    /** `saved` is false when the server no longer knows the task: the circle goes back to empty. */
     void answered(String ref, boolean saved, long now) throws JSONException {
         JSONObject tick = all.optJSONObject(ref);
         if (tick == null) return;

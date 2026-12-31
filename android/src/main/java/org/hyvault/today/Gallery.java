@@ -45,8 +45,9 @@ public class Gallery extends Activity {
     }
     static void save(Context c,List<String> tasks,JSONObject settings) {
         SharedPreferences p=Today.prefs(c);
-        JSONArray slides=settings.optJSONArray("gallery");
-        StringBuilder key=new StringBuilder().append(settings.optInt("minutes"));
+        JSONObject shown=chosen(p,settings);
+        JSONArray slides=shown.optJSONArray("gallery");
+        StringBuilder key=new StringBuilder().append(shown.optInt("minutes"));
         if (slides!=null) for(int i=0;i<slides.length();i++) {
             JSONObject view=slides.optJSONObject(i);
             if(view!=null) key.append('/').append(view.optString("id"));
@@ -56,6 +57,16 @@ public class Gallery extends Activity {
         edit.putString("cycle",key.toString()).putString("slides",settings.toString())
                 .putString("tasks",new JSONArray(tasks).toString()).apply();
         move(c,0);
+    }
+    /** A copy of the feed with the choices made on this phone. */
+    private static JSONObject chosen(SharedPreferences p,JSONObject feed) {
+        try { return Choices.apply(p,new JSONObject(feed.toString())); }
+        catch(JSONException impossible) { return feed; }
+    }
+    /** After a change in the settings. A new set of pictures starts from its first. */
+    static void changed(Context c,boolean pictures) {
+        if (pictures) Today.prefs(c).edit().remove("position").remove("due").apply();
+        redraw(c);
     }
     static boolean handle(Context c,String name) {
         if (!TICK.equals(name) && !NEXT.equals(name) && !PREV.equals(name)) return false;
@@ -68,7 +79,7 @@ public class Gallery extends Activity {
         SharedPreferences p=Today.prefs(c);
         if (!p.contains("slides") || !p.contains("sealed")) return;
         try {
-            JSONObject settings=new JSONObject(p.getString("slides",""));
+            JSONObject settings=chosen(p,new JSONObject(p.getString("slides","")));
             JSONArray slides=settings.optJSONArray("gallery");
             int count=slides==null ? 0 : slides.length();
             List<String> rows=new ArrayList<>();
@@ -88,12 +99,13 @@ public class Gallery extends Activity {
     private void display() {
         SharedPreferences p=Today.prefs(this);
         try {
-            JSONObject data=new JSONObject(p.getString("slides",""));
+            JSONObject data=chosen(p,new JSONObject(p.getString("slides","")));
             JSONObject scene=data.getJSONArray("gallery").getJSONObject(p.getInt("position",0));
-            String theme=data.optString("theme");
-            int color=theme.equals("paper") ? 0xfff8f3eb : theme.equals("forest") ? 0xff0c2e28 : 0xff100e12;
-            image.setBackgroundColor(color);
-            image.setImageBitmap(Drawing.render(scene,theme.equals("paper"),theme.equals("forest"),1080));
+            Look look=Look.of(data.optBoolean("light"));
+            image.setBackgroundColor(look.page);
+            title.setBackgroundColor(look.surface);
+            title.setTextColor(look.muted);
+            image.setImageBitmap(Drawing.render(scene,look.light,1080));
             title.setText(scene.optString("label")+"\n‹   Swipe to change   ›     ·     Tap to close");
         } catch(JSONException invalid) { finish(); }
     }

@@ -76,9 +76,9 @@ public class Refresh extends JobService {
         } finally { conn.disconnect(); }
     }
 
-    static Result fetch(String host, String sealed, String since) throws Exception {
-        // A server that does not know check=1 or sticky=1 leaves out what they add.
-        HttpsURLConnection conn = open(host,sealed,"?v=7&sticky=1&check=1"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since)));
+    static Result fetch(String host, String sealed, String since, String choices) throws Exception {
+        // A server that does not know own=1, check=1 or sticky=1 leaves out what they add.
+        HttpsURLConnection conn = open(host,sealed,"?v=7&sticky=1&check=1"+choices+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since)));
         try {
             if (!since.isEmpty()) conn.setReadTimeout(115000);
             if (!since.isEmpty() && conn.getResponseCode()==204) return null;
@@ -97,7 +97,7 @@ public class Refresh extends JobService {
                 String title = titles.getString(i);
                 rows.add(title);
             }
-            return new Result(rows,payload);
+            return new Result(rows,payload,choices);
         } finally { conn.disconnect(); }
     }
 
@@ -108,9 +108,12 @@ public class Refresh extends JobService {
         final JSONObject settings;
         final int version;
         final String revision;
+        /** The settings it was asked with. */
+        final String choices;
 
-        Result(List<String> rows, JSONObject data) {
+        Result(List<String> rows, JSONObject data, String choices) {
             this.rows = rows;
+            this.choices = choices;
             JSONObject options = data.optJSONObject("settings");
             settings = options == null ? new JSONObject() : options;
             version = data.optInt("versionCode",0);
@@ -122,7 +125,8 @@ public class Refresh extends JobService {
         SharedPreferences p = Today.prefs(this);
         String host = p.getString("host",""), sealed = p.getString("sealed","");
         if (host.isEmpty()) return false;
-        FutureTask<Result> task = new FutureTask<Result>(() -> fetch(host, sealed, "")) {
+        String choices = Choices.query(p);
+        FutureTask<Result> task = new FutureTask<Result>(() -> fetch(host, sealed, "", choices)) {
             @Override protected void done() {
                 // Serialize publication with disconnect and changes to lock-screen privacy.
                 getMainExecutor().execute(() -> {

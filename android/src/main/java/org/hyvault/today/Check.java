@@ -10,7 +10,7 @@ import java.util.concurrent.*;
 import org.json.*;
 
 /**
- * A box ticked on the widget shows at once and is saved a few seconds later,
+ * A circle ticked on the widget shows at once and is saved a few seconds later,
  * so that a second tap takes it back. Without a network, the job waits.
  * Everything but the requests runs on the main thread.
  */
@@ -84,6 +84,7 @@ public class Check extends JobService {
         String host = p.getString("host",""), sealed = p.getString("sealed","");
         Map<String,String> waiting = read(p).waiting();
         if (host.isEmpty() || sealed.isEmpty() || waiting.isEmpty()) return false;
+        String choices = Choices.query(p);
         running = worker.submit(() -> {
             Map<String,Boolean> answers = new HashMap<>();
             Refresh.Result next = null;
@@ -92,7 +93,7 @@ public class Check extends JobService {
                     Boolean saved = Refresh.check(host,sealed,tick.getKey(),tick.getValue());
                     if (saved != null) answers.put(tick.getKey(),saved);
                 }
-                if (!answers.isEmpty()) next = Refresh.fetch(host,sealed,"");
+                if (!answers.isEmpty()) next = Refresh.fetch(host,sealed,"",choices);
             } catch (Exception offline) { /* what is left is sent again */ }
             if (Thread.currentThread().isInterrupted()) return;
             Refresh.Result feed = next;

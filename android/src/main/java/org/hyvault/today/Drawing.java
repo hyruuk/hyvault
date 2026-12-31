@@ -5,8 +5,8 @@ import org.json.*;
 
 final class Drawing {
     // Match shared/scene.ts. Unknown primitives fall back to the task list.
-    static Bitmap render(JSONObject drawing, boolean paper, boolean forest, int width) {
-        return render(drawing,paper,forest,width,0);
+    static Bitmap render(JSONObject drawing, boolean light, int width) {
+        return render(drawing,light,width,0);
     }
 
     static boolean hasPlants(JSONObject drawing) {
@@ -15,13 +15,12 @@ final class Drawing {
     }
 
     // Garden commands 0..5 are sky and soil. Keep shadows fixed at the roots.
-    static Bitmap render(JSONObject drawing, boolean paper, boolean forest, int width, int layer) {
+    static Bitmap render(JSONObject drawing, boolean light, int width, int layer) {
         if (drawing == null) return null;
         JSONArray shapes = drawing.optJSONArray("shapes");
         if (shapes == null || shapes.length() > 200) return null;
-        int[] colors = paper ? new int[]{0xffee9d40,0xffa64762,0xffd39791,0xfff1d7bc,0xff515489}
-            : forest ? new int[]{0xffffe19a,0xff93deba,0xff427f78,0xff23534d,0xffb0c9fc}
-                     : new int[]{0xffffda9d,0xffeca6b9,0xff855e79,0xff49364f,0xffb8c5ed};
+        int[] colors = light ? new int[]{0xffee9d40,0xffa64762,0xffd39791,0xfff1d7bc,0xff515489}
+            : new int[]{0xffffda9d,0xffeca6b9,0xff855e79,0xff49364f,0xffb8c5ed};
         Bitmap bitmap = Bitmap.createBitmap(width,width*3/10,Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(width/360f,width/360f);

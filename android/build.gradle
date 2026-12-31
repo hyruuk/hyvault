@@ -9,8 +9,8 @@ android {
         applicationId 'org.hyvault.today'
         minSdk 33
         targetSdk 35
-        versionCode 11
+        versionCode 12
         buildConfigField 'String', 'WIDGET_HOST', '"' + widgetHost + '"'
-        versionName '0.14.0'
+        versionName '0.15.0'
     }
 }

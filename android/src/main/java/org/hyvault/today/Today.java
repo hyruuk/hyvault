@@ -40,7 +40,7 @@ public class Today extends AppWidgetProvider {
 
     @Override public void onUpdate(Context c, AppWidgetManager manager, int[] ids) {
         if (prefs(c).contains("host")) Refresh.schedule(c, false);
-        else show(c, List.of(), "Open hyvault Today to connect");
+        else show(c, List.of(), "Open hyvault to connect");
     }
 
     private static boolean isKeyguard(android.os.Bundle options) {
@@ -56,10 +56,19 @@ public class Today extends AppWidgetProvider {
 
     static void show(Context c, List<String> rows, String status) {
         Gallery.clear(c);
-        render(c,rows,status,new JSONObject());
+        prefs(c).edit().putString("status",status).apply();
+        try { render(c,rows,status,Choices.apply(prefs(c),new JSONObject())); }
+        catch (JSONException impossible) { render(c,rows,status,new JSONObject()); }
     }
 
+    /** The open settings screen, which shows the widget as it is. */
+    static java.util.function.Consumer<RemoteViews> watcher;
+
     static void publish(Context c, Refresh.Result data) {
+        // Asked before a setting changed: ask again rather than show it.
+        if (!data.choices.equals(Choices.query(prefs(c)))) { Refresh.schedule(c,false); return; }
+        Choices.adopt(prefs(c),data.settings);
+        prefs(c).edit().remove("status").putLong("synced",System.currentTimeMillis()).apply();
         Check.settle(c,data.settings);
         Gallery.save(c,data.rows,data.settings);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -77,7 +86,7 @@ public class Today extends AppWidgetProvider {
         p.edit().putInt("offered",data.version).apply();
     }
 
-    /** A line that opens on one tap. Only a task has a box. */
+    /** A line that opens on one tap. Only a task has a circle. */
     private static RemoteViews line(Context c, String text, String ref, boolean ticked, int ink, int accent, int size) {
         RemoteViews line = new RemoteViews(c.getPackageName(),R.layout.line);
         boolean task = Checks.isTask(ref);
@@ -111,16 +120,15 @@ public class Today extends AppWidgetProvider {
         boolean sticky = groups!=null && groups.length()>0;
         RemoteViews card = new RemoteViews(c.getPackageName(), sticky ? R.layout.sticky : R.layout.today);
 
-        String theme = settings.optString("theme");
-        boolean paper = theme.equals("paper"), forest = theme.equals("forest");
+        Look look = Look.of(settings.optBoolean("light"));
         Intent refresh = new Intent(c,Today.class).setAction(REFRESH);
         card.setOnClickPendingIntent(R.id.refresh,host.isEmpty() ? open :
             PendingIntent.getBroadcast(c,5,refresh,PendingIntent.FLAG_IMMUTABLE));
         PendingIntent header = PendingIntent.getActivity(c,7,new Intent(c,OpenView.class),PendingIntent.FLAG_IMMUTABLE);
         card.setOnClickPendingIntent(R.id.card,host.isEmpty() ? open : header);
         boolean compact = settings.optString("layout").equals("compact");
-        card.setInt(R.id.card,"setBackgroundResource",paper ? R.drawable.paper : forest ? R.drawable.forest : R.drawable.card);
-        int accent = Color.parseColor(paper ? "#854052" : forest ? "#93DEBA" : "#E1BDC9");
+        card.setInt(R.id.card,"setBackgroundResource",look.card);
+        int accent = look.accent;
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
         card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
@@ -132,7 +140,7 @@ public class Today extends AppWidgetProvider {
                 .setViewTypeCount(3);
         Checks checks = Check.shown(c);
         JSONArray picked = settings.optJSONArray("refs");
-        int ink = Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8");
+        int ink = look.ink;
         for (int i=0; i<rows.size(); i++) {
             String ref = picked==null ? "" : picked.optString(i);
             if (Checks.isRef(ref)) {
@@ -187,7 +195,7 @@ public class Today extends AppWidgetProvider {
         boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
                 && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
         boolean wind = animate && drawing!=null && Drawing.hasPlants(drawing);
-        Bitmap image = Drawing.render(drawing,paper,forest,600,wind ? 1 : 0);
+        Bitmap image = Drawing.render(drawing,look.light,600,wind ? 1 : 0);
         card.setViewVisibility(R.id.scene,image==null ? View.GONE : View.VISIBLE);
         if (image!=null) {
             RemoteViews panel = card;
@@ -198,7 +206,7 @@ public class Today extends AppWidgetProvider {
             panel.setTextViewText(R.id.label,drawing.optString("label"));
             panel.setImageViewBitmap(R.id.drawing,image);
             panel.setContentDescription(R.id.drawing,drawing.optString("label"));
-            Bitmap plants = wind ? Drawing.render(drawing,paper,forest,600,2) : null;
+            Bitmap plants = wind ? Drawing.render(drawing,look.light,600,2) : null;
             panel.setViewVisibility(R.id.wind,plants==null ? View.GONE : View.VISIBLE);
             if (plants!=null) {
                 plants.setDensity(72);
@@ -216,6 +224,7 @@ public class Today extends AppWidgetProvider {
             panel.setViewVisibility(R.id.breathe,glow==null ? View.GONE : View.VISIBLE);
             HitGrid.bind(c,panel,drawing);
         }
+        if (watcher!=null) watcher.accept(card);
         // Each instance has its own host. Keep artwork, point hints and task
         // adapters out of the keyguard RemoteViews entirely.
         boolean reveal = p.getBoolean("reveal",false);
