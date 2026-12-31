@@ -10,6 +10,10 @@ Your tasks, your notes and the links between them, as plain Markdown files in a 
 | --- | --- |
 | ![Daily tasks beneath the hills](docs/images/today.png) | ![Opening a branch of conference notes](docs/images/tree.png) |
 
+**[On your phone](docs/phone.md)**, the same vault and a widget for today, straight from your repository:
+
+![The app: today, a note, the graph and the widget](docs/images/phone.png)
+
 *Screenshots use fictional data. Your Markdown lives in a separate private GitHub repository.*
 
 ### Why
