@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { chainStep, stepBefore } from '../../shared/chains';
 import { addDays } from '../../shared/dates';
 import { pointsToPastDay, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { doneTask, dropTask, keepTask, laterTask, pickTask, reviveTask, waitTask } from '../lib/actions';
-import { toast } from '../store';
+import { getState, toast } from '../store';
 import { shortTitle } from '../lib/text';
 import { DeleteConfirm, MergePicker, MoreActions } from './TaskTriage';
 import { taskHref } from '../lib/data';
@@ -11,8 +12,8 @@ import { laterChoices, relDay } from '../lib/format';
 import { AskFile } from './AskFile';
 import { Icon } from './ui';
 
-/** `triage`: a row of “À trier” (Garder, Plus tard, Au compost, “…” with Supprimer and Fusionner). */
-export type TaskVariant = 'today' | 'proposed' | 'backlog' | 'waiting' | 'later' | 'compost' | 'done' | 'triage';
+/** `triage`: a row of “À trier” (Garder, Plus tard, Au compost, “…” with Supprimer and Fusionner); `next`: a step waiting for the one before it. */
+export type TaskVariant = 'today' | 'proposed' | 'backlog' | 'waiting' | 'later' | 'compost' | 'done' | 'triage' | 'next';
 
 const RECURRENCE: Record<string, string> = { daily: 'daily', weekdays: 'weekdays' };
 const WEEKDAYS: Record<string, string> = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
@@ -72,6 +73,11 @@ export function TaskRow({ task, variant, today, projectTitle, badge, onGone }: P
   };
   const title = titleOf(task);
   const m = meta(task, variant, today, projectTitle);
+  const items = getState().snap?.items ?? [];
+  const before = variant === 'next' && stepBefore(items, task);
+  if (before) m.unshift(`after “${shortTitle(titleOf(before))}”`);
+  const step = chainStep(items, task);
+  if (step) m.push(`step ${step.step} of ${step.total}`);
   const canCheck = variant === 'today' || variant === 'backlog' || variant === 'waiting' || triage;
   const compostHint = variant === 'backlog' && pointsToPastDay(task, today);
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
@@ -153,12 +159,12 @@ export function TaskRow({ task, variant, today, projectTitle, badge, onGone }: P
               Ask
             </button>
           )}
-          {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || triage) && (
+          {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || variant === 'next' || triage) && (
             <button type="button" ref={laterBtn} class="btn btn-quiet btn-sm" aria-expanded={panel === 'later'} onClick={() => toggle('later')}>
               Later
             </button>
           )}
-          {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || variant === 'later' || triage) && (
+          {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || variant === 'later' || variant === 'next' || triage) && (
             <button type="button" class="btn btn-quiet btn-sm" onClick={gone(() => dropTask(task))}>
               Compost
             </button>

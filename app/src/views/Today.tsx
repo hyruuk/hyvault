@@ -1,6 +1,7 @@
 import { AGENT_ID } from '../roles';
 import type { Resolver } from '../lib/markdown';
 import { useEffect, useReducer, useState } from 'preact/hooks';
+import { isBlocked } from '../../shared/chains';
 import { doneToday, proposedTasks, slugOf, todayTasks, upcoming, type AgendaEntry } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { Gallery } from '../components/Gallery';
@@ -33,7 +34,7 @@ export function Today() {
   const briefSlugs = brief && brief.fm.date === today && Array.isArray(brief.fm.proposed) ? (brief.fm.proposed as string[]) : [];
   const mine = todayTasks(items);
   const done = doneToday(items, today);
-  const proposed = proposedTasks(items, today, briefSlugs);
+  const proposed = proposedTasks(items, today, briefSlugs).filter((t) => !isBlocked(items, t));
   const messages = openForOwner(items);
   const agenda = upcoming(items, today, 7);
   const resolve = linkResolver(items);

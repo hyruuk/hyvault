@@ -557,6 +557,7 @@ button.check:hover {
   text-decoration-color: var(--faint);
 }
 .task--compost .task-title,
+.task--next .task-title,
 .task--later .task-title {
   color: var(--muted);
 }
@@ -1036,6 +1037,59 @@ dialog.sheet {
 }
 .reserve-more {
   margin: 4px 0 0 36px;
+}
+
+/* ------------------------------------------------------------ steps of a chain */
+
+.chain-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chain-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 22px;
+  list-style: decimal;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.chain-step::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chain-step.is-current::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.chain-step.is-done > .task-link,
+.chain-step.is-coming > .task-link,
+.chain-state {
+  color: var(--muted);
+}
+.chain-state {
+  font-size: 0.8125rem;
+}
+.chain-step.is-current > .chain-state {
+  color: var(--accent);
+}
+.chain-forks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chain-form {
+  margin: 8px 0 0;
+}
+.chain-form .form-actions {
+  margin-top: 0;
 }
 
 /* ------------------------------------------------------------ disclosure */

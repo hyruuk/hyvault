@@ -21,7 +21,7 @@ const TO_STRING = { lineWidth: 0, flowCollectionPadding: false } as const;
 
 /** Key order per type; keys not listed go after the listed ones, in file order. */
 export const KEY_ORDER: Record<string, string[]> = {
-  task: ['type', 'title', 'status', 'project', 'priority', 'due', 'scheduled', 'recurrence', 'waiting_on', 'follow_up', 'proposed', 'picked', 'done', 'dropped', 'created', 'updated', 'source', 'tags'],
+  task: ['type', 'title', 'status', 'project', 'priority', 'due', 'scheduled', 'recurrence', 'waiting_on', 'follow_up', 'after', 'proposed', 'picked', 'done', 'dropped', 'created', 'updated', 'source', 'tags'],
   capture: ['type', 'created', 'updated', 'source', 'hint', 'tags'],
   note: ['type', 'kind', 'id', 'title', 'project', 'created', 'updated', 'source', 'tags', 'citekey', 'doi', 'url', 'zotero', 'migrated_from'],
   project: ['type', 'title', 'status', 'area', 'summary', 'links', 'status_note', 'created', 'updated', 'source', 'tags'],

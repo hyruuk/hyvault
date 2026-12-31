@@ -1,15 +1,17 @@
 import { OWNER_ID, AGENT_ID } from '../roles';
 // User actions → frontmatter patches and commit messages.
 
+import { mergeLinks, unlockedBy, wouldLoop } from '../../shared/chains';
 import { applyPatch, serializeFile, type FrontmatterPatch } from '../../shared/frontmatter';
 import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
 import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, revivePatch, slugOf, titleOf, unpickPatch, waitingPatch } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { paperKey } from '../../shared/refused';
-import { clock, commitChanges, createItem, localItem, patchItem, pathTaken, refusePair, refusePaper } from '../store';
+import { clock, commitChanges, createItem, getState, localItem, patchItem, pathTaken, refusePair, refusePaper, toast } from '../store';
 import { existingLiterature, literatureNote, literatureTitle, type Paper } from './knowledge';
-import { incoming } from './data';
+import { incoming, taskHref } from './data';
 import { appendLink, appendParagraph, noteTitleOf } from './links';
+import { shortTitle } from './text';
 
 const q = (s: string) => `"${s.length > 60 ? s.slice(0, 57) + '…' : s}"`;
 
@@ -21,9 +23,18 @@ export const pickTask = (t: Item) => {
   const c = clock();
   return decideTask(t, pickPatch(c.date, c.now), `pick task ${q(titleOf(t))}`);
 };
-export const doneTask = (t: Item) => {
+/** Done, then a word about the step(s) of its chain that this unlocks. */
+export const doneTask = async (t: Item) => {
   const c = clock();
-  return decideTask(t, donePatch(t.fm, c.date, c.now), `done task ${q(titleOf(t))}`);
+  const patch = donePatch(t.fm, c.date, c.now);
+  const next = unlockedBy(getState().snap?.items ?? [], t, patch, c.date);
+  const ok = await decideTask(t, patch, `done task ${q(titleOf(t))}`);
+  if (ok && next.length === 1) toast(`Next: “${shortTitle(titleOf(next[0]))}”.`, 6000, { href: taskHref(next[0]), label: 'open' });
+  else if (ok && next.length) {
+    const names = next.slice(0, 3).map((n) => `“${shortTitle(titleOf(n), 32)}”`);
+    toast(`Next: ${names.join(', ')}${next.length > 3 ? ` and ${next.length - 3} more` : ''}.`, 8000, { href: taskHref(t), label: 'see steps' });
+  }
+  return ok;
 };
 export const laterTask = (t: Item, date: string) => decideTask(t, laterPatch(date, clock().now), `snooze task ${q(titleOf(t))} to ${date}`);
 export const dropTask = (t: Item) => {
@@ -36,21 +47,32 @@ export const waitTask = (t: Item, who: string, followUp?: string) => decideTask(
 /** « Garder »: confirmed as it is, `updated` only. */
 export const keepTask = (t: Item) => decideTask(t, keepPatch(clock().now), `keep task ${q(titleOf(t))}`);
 
+/** Set (or clear, with null) the task that must be finished before this one. Refuses to close a loop. */
+export function setTaskAfter(t: Item, after: string | null): Promise<boolean> {
+  if (after && wouldLoop(getState().snap?.items ?? [], t, after)) return Promise.resolve(false);
+  return patchItem(t.path, { after, updated: clock().now }, after ? `task ${q(titleOf(t))} comes after ${after}` : `task ${q(titleOf(t))} no longer follows another`);
+}
+
 /** « Supprimer »: the file goes (git history keeps it). */
 export function deleteTask(t: Item): Promise<boolean> {
   return commitChanges([{ path: t.path, content: null, latestSha: true }], `delete task ${q(titleOf(t))}`, (items) => items.filter((i) => i.path !== t.path));
 }
 
-/** « Fusionner »: `source` goes into `target` (see mergeTaskResult) and is deleted, in one commit. */
+/** « Fusionner »: `source` goes into `target` (see mergeTaskResult), its place in a chain too (mergeLinks), and is deleted, in one commit. */
 export function mergeTask(source: Item, target: Item): Promise<boolean> {
-  const { fm, body } = mergeTaskResult(source, target, clock().now);
+  const { now } = clock();
+  const { fm, body } = mergeTaskResult(source, target, now);
+  const links = mergeLinks(getState().snap?.items ?? [], source, target);
+  if (links.has(target.path)) fm.after = links.get(target.path);
+  links.delete(target.path);
   return commitChanges(
     [
       { path: target.path, fm, body, latestSha: true },
       { path: source.path, content: null, latestSha: true },
+      ...[...links].map(([path, after]) => ({ path, fm: { after, updated: now }, latestSha: true as const })),
     ],
     `merge task ${q(titleOf(source))} into ${q(titleOf(target))}`,
-    (items) => items.filter((i) => i.path !== source.path).map((i) => (i.path === target.path ? { ...i, fm: applyPatch(i.fm, fm), body } : i)),
+    (items) => items.filter((i) => i.path !== source.path).map((i) => (i.path === target.path ? { ...i, fm: applyPatch(i.fm, fm), body } : links.has(i.path) ? { ...i, fm: applyPatch(i.fm, { after: links.get(i.path), updated: now }) } : i)),
   );
 }
 
