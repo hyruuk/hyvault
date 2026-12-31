@@ -1,0 +1,8 @@
+.cache/
+.env*
+.dev.vars*
+.obsidian/
+.trash/
+*.pem
+*.key
+*.apk

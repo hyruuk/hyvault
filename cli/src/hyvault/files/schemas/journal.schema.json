@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/hyruuk/hyvault/schemas/journal.schema.json",
+  "title": "journal",
+  "description": "One day in journal/YYYY/YYYY-MM-DD.md. Body = free text of that day.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "journal"
+    },
+    "created": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
+      "description": "ISO 8601 date or date-time; local time of the vault (config.yaml) unless an offset is given"
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2})?(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
+      "description": "ISO 8601 date or date-time; local time of the vault (config.yaml) unless an offset is given"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^(owner|agent|app|migration|action|code(@[A-Za-z0-9._-]+)?)$",
+      "description": "who wrote the item: owner, agent, app, migration, action, or code@<host>"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^\\s#][^\\s]*$"
+      },
+      "uniqueItems": true
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "required": [
+    "type",
+    "date",
+    "source"
+  ],
+  "additionalProperties": true
+}

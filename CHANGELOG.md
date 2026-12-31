@@ -2,6 +2,24 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.11.0 — 2026-12-31
+
+### Added
+
+- `hyvault`, a [command line](docs/cli.md) for your data: `check`, `today`, `inbox`, `task`, `note`, `handoff`, `lit`.
+- `hyvault knowledge` groups related notes and themes with a local model and suggests papers. `hyvault map` writes linked Markdown pages to browse your vault in any editor, in English or French. `hyvault setup nightly` runs both every night.
+- `hyvault init` creates a vault with its rules and formats. `hyvault sync` updates them in `.hyvault/`, where any assistant can read them.
+- `hyvault setup github` checks each push.
+
+### Changed
+
+- `tools/init_data.py` is replaced by `hyvault init`.
+- Reading notes have a documented `reading_type` in the formats.
+
+### To convert
+
+- Existing vault: add `language`, `owner_id` and `agent_id` to `config.yaml` if you do not use the defaults, then run `hyvault sync` and `hyvault check`.
+
 ## 0.10.2 — 2026-12-30
 
 ### Changed

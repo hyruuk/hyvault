@@ -1,0 +1,49 @@
+# Written by `hyvault setup github`. Checks every push with the version in .hyvault/version.
+name: hyvault check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hyvault-check-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install hyvault
+        run: |
+          version="$(cat .hyvault/version)"
+          case "$version" in *[!0-9.]*|'') echo "Unexpected version in .hyvault/version"; exit 1;; esac
+          uv tool install "git+https://github.com/hyruuk/hyvault@v${version}#subdirectory=cli"
+
+      - name: Check
+        id: check
+        run: hyvault check
+
+      # On a failed push to the default branch, leave the assistant a message naming files and rules, never values.
+      # Not for the Action's own commits; pushes made with GITHUB_TOKEN do not start workflows either.
+      - name: Tell the assistant
+        if: >-
+          failure() && steps.check.outcome == 'failure' && github.event_name == 'push'
+          && github.ref_name == github.event.repository.default_branch
+          && !startsWith(github.event.head_commit.message, 'action:')
+        run: |
+          hyvault check --handoff || true
+          git add handoff/
+          if git diff --cached --quiet; then
+            echo "The same message is already open in handoff/."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "action: hyvault check failed"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

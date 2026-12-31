@@ -30,13 +30,13 @@ Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.m
 - **Patch**: fixes and small adjustments.
 - The Android `versionCode` is a separate integer. Raise it only when the Android app changes. Phones use it to detect updates.
 
-To release, set the same version in `app/package.json`, `app/package-lock.json` and `android/build.gradle`, add a changelog entry, commit, then tag `vX.Y.Z`.
+To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `android/build.gradle`, add a changelog entry, commit, then tag `vX.Y.Z`.
 
 To update an installation that `publish.py` has already set up, describe it once in your private data repository, for example in `.hyvault/install.json`:
 
 ```json
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -52,14 +52,21 @@ To update an installation that `publish.py` has already set up, describe it once
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.10.0
+git fetch --tags && git checkout v0.11.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
   python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 ```
 
-Add `--dry-run` to check and build only. Leave out `widget_version` if you do not use the Android widget. To go back, set the previous version and publish its tag.
+Then update the command line and the rules kept in your vault. `hyvault sync` commits them.
+
+```sh
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.11.0#subdirectory=cli"
+hyvault sync
+```
+
+Add `--dry-run` to `update.py` to check and build only. Leave out `widget_version` if you do not use the Android widget. To go back, set the previous version and publish its tag.
 
 ## Troubleshooting
 
@@ -68,7 +75,7 @@ Add `--dry-run` to check and build only. Leave out `widget_version` if you do no
 | Empty first run | An initialized repository starts empty. Create a capture and refresh. Check the data branch if it disappears. |
 | No data or sign-in loop | Check GitHub CLI access locally. On Pages, check the exact Access hostname, audience, allowed email, repository and production secrets. |
 | Save conflict | Copy your draft first. Cancel to see the latest file, merge the changes and save. Saving again after the conflict warning can replace someone else's edit. |
-| No projects or themes | Add a project file or supply the generated knowledge files described in the [data guide](agents.md). |
+| No projects or themes | Add a project file or build the knowledge files with [the command line](cli.md#related-notes-themes-and-papers). |
 | Widget has no tasks | Pick tasks for Today. Check hidden choices, private tags, phone hostname, service token expiration and the separate widget audience. Tap refresh. |
 | Sticky note is missing or incomplete | Check that it is on in Today → Widget and compare the preview. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |
 | Lock screen looks empty | Check Android notification permission, channel settings and the display style. Some phones display an icon until you expand the notification. |
@@ -81,6 +88,7 @@ From the repository root, run these checks without a production deployment.
 
 ```sh
 python3 tools/test_tools.py
+(cd cli && uv run pytest -q)
 (cd app && npm ci && npm run check && python3 scripts/test_publish.py && python3 scripts/test_update.py)
 ```
 

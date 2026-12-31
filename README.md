@@ -10,15 +10,16 @@ A quiet home for your tasks, notes and reading. Pick a few things for today, wat
 
 ### Run locally
 
-Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and `git pull` brings updates. Use Git, GitHub CLI, Node.js 24 and Python 3.10+. Choose an empty sibling directory and an unused private repository name.
+Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and `git pull` brings updates. Use Git, GitHub CLI, Node.js 24 and [uv](https://docs.astral.sh/uv/). Choose an empty sibling directory and an unused private repository name.
 
 ```sh
 gh auth login
 git clone https://github.com/hyruuk/hyvault.git
 cd hyvault
-python3 tools/init_data.py ../my-private-data --timezone UTC
+uv tool install ./cli
+hyvault init ../my-private-data --timezone UTC
 git -C ../my-private-data init -b main
-git -C ../my-private-data add .gitignore config.yaml
+git -C ../my-private-data add .
 git -C ../my-private-data commit -m "Start my vault"
 gh repo create my-private-data --private --source ../my-private-data --push
 cd app
@@ -37,9 +38,10 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 - **Library** — Search Markdown, follow backlinks and explore the notes graph, themes and suggested papers.
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
 - **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and rotate one illustration at a time above your tasks. Tap for a hint or double-tap to open the dashboard.
+- **[Command line](docs/cli.md)** — Add and check files from a terminal or a coding agent. Optionally let your computer group related notes, suggest papers and build a map of linked Markdown pages at night.
 - **[Optional assistant](docs/agents.md)** — Connect a persistent agent to the Markdown handoff files. Email signals are optional.
 
-[Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](docs/agents.md#data-layout)
+[Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](cli/src/hyvault/files/rules.md)
 
 Keep credentials, personal notes and Android signing keys out of this repo.
 
