@@ -635,7 +635,7 @@ public class Setup extends Activity {
                 if (isDestroyed() || turn!=asked) return;
                 go.setEnabled(true);
                 go.setText(p.contains("sealed") ? "Save" : "Open");
-                if (problem!=null) { message(problem); return; }
+                if (problem!=null) { show(dialog().setMessage(problem).setPositiveButton("OK",null)); return; } // a toast cuts it after two lines
                 if (!everyone) { alone(name,ref,use,key); return; }
                 show(dialog().setTitle("Anyone can read this repository")
                     .setMessage(name+" is public on GitHub. A vault should be private: you can change it in the settings of the repository.")
