@@ -13,7 +13,7 @@ It uses [Cloudflare Pages](https://pages.cloudflare.com) and its sign-in, free f
 Say "Update my dashboard" to your assistant. Or, from the folder where you cloned hyvault, with the version you want:
 
 ```sh
-git fetch --tags && git checkout v1.3.0
+git fetch --tags && git checkout v1.4.0
 cd app
 python3 scripts/update.py ../../my-vault/.hyvault/install.json
 ```
@@ -36,7 +36,7 @@ python3 scripts/update.py ../../my-vault/.hyvault/install.json
 
 ```json
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",

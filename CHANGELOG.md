@@ -2,7 +2,7 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
-## Next
+## 1.4.0 — 2026-12-31
 
 ### Changed
 
