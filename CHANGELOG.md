@@ -9,7 +9,7 @@ The first stable version. The app on your phone is now the whole of hyvault, and
 ### Added
 
 - **[The app](docs/phone.md)** opens your whole vault: read, write, capture, search, plan, answer your assistant, see and undo what it changed. It talks straight to your private repository on GitHub. There is no site to host, and Cloudflare is optional.
-- To connect: the name of your repository, and a key that GitHub makes on a page already filled in. The key opens that repository only, and stays on the phone, encrypted.
+- To connect: your repository, and a key that GitHub makes on a page already filled in. The key opens that repository only, and stays on the phone, encrypted.
 - Without a connection, your vault stays readable and searchable, and what you capture is kept and sent later.
 - The app prepares its widget itself. A tap on a task, a note or a picture opens it in the app.
 - The app updates itself from a release of your private repository: `bash android/build-local.sh --publish owner/my-vault`.
@@ -19,6 +19,14 @@ The first stable version. The app on your phone is now the whole of hyvault, and
 
 - A widget connected to a dashboard online keeps working as before. To let the app work alone: **Connection → Change → Use the app alone**.
 - The guide is [in one place for the phone](docs/phone.md). [Hosting](app/MOBILE.md) is a page of its own.
+
+### Fixed
+
+- A task opened from the widget closes again.
+- A change that could not be saved is taken back on the page, and a capture keeps its text.
+- A note kept from the web can no longer cover the page or slow the search.
+- On Android 13, the app stopped when it read a vault.
+- The public demo saves what you capture and edit.
 
 ### From now on
 
