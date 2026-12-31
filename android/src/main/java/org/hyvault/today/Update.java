@@ -96,7 +96,11 @@ public class Update extends Activity {
                         session.fsync(out);
                     }
                     Intent done = new Intent(c,Update.class).setAction(DONE);
-                    session.commit(PendingIntent.getActivity(c,8,done,PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+                    // From Android 14, the question of the installer opens only if this is said.
+                    Bundle open = null;
+                    if (android.os.Build.VERSION.SDK_INT>=34) open = ActivityOptions.makeBasic()
+                        .setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
+                    session.commit(PendingIntent.getActivity(c,8,done,PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT,open).getIntentSender());
                 }
             }
             return null;

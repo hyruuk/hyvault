@@ -1,11 +1,12 @@
-// Captures written without a connection. They wait on the phone and are sent
-// at the next refresh, of the pages or of the widget. Only captures: a new
+// Captures and messages written without a connection. They wait on the phone and are sent
+// at the next refresh, of the pages or of the widget. Only those: a new
 // file can always be added later, an edit could undo someone else's.
 
 import { gitBlobSha } from '../../functions/lib/bytes';
 import type { GitHub } from '../../functions/lib/github';
 import { HttpError } from '../../functions/lib/github';
 import { parseFile } from '../../shared/frontmatter';
+import { guessType } from '../../shared/paths';
 import type { Item } from '../../shared/types';
 
 interface Capture { path: string; text: string; message: string }
@@ -36,7 +37,9 @@ export class Waiting {
         } catch (err) {
           if (!(err instanceof HttpError) || err.status !== 409) throw err;
           // Sent before, but the answer was lost. Otherwise the name is taken by something else.
-          if ((await gh.getFile(to, ref))?.text !== text) { if (n < 9) continue; throw err; }
+          const there = await gh.getFile(to, ref);
+          if (!there) throw err; // the branch was moving: next time
+          if (there.text !== text) { if (n < 9) continue; throw err; }
         }
         break;
       }
@@ -45,6 +48,6 @@ export class Waiting {
   }
 
   async items(): Promise<Item[]> {
-    return Promise.all(this.list().map(async ({ path, text }) => ({ path, type: 'capture', ...parseFile(text), sha: await gitBlobSha(text) })));
+    return Promise.all(this.list().map(async ({ path, text }) => ({ path, type: guessType(path), ...parseFile(text), sha: await gitBlobSha(text) })));
   }
 }

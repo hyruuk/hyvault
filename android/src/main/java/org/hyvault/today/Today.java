@@ -70,7 +70,7 @@ public class Today extends AppWidgetProvider {
     /** Install it. A dashboard gives it in the browser, signed in: the phone's keys only open the widget's data. */
     static Intent download(Context c) {
         SharedPreferences p = prefs(c);
-        if (Home.alone(c)) return new Intent(c,Update.class);
+        if (Home.alone(c)) return new Intent(c,Update.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+p.getString("host","")+"/hyvault.apk"));
     }
 

@@ -125,6 +125,23 @@ describe('the pages inside the app', () => {
     expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
   });
 
+  it('keeps a message made offline, and files a waiting capture', async () => {
+    const { call, state, github } = phone();
+    await call('/api/snapshot?fresh=1');
+    state.offline = true;
+    const message = { path: 'handoff/20260504-0800-sam-to-helper-hello.md', fm: { type: 'handoff', from: 'sam', to: 'helper', status: 'open' }, body: 'Hello.\n', message: 'message', ref: 'main' };
+    const capture = { path: 'inbox/20260504-0800-shell.md', fm: { type: 'capture' }, body: 'A shell.\n', message: 'capture', ref: 'main' };
+    expect((await call('/api/create', message)).status).toBe(201);
+    const { sha } = (await call('/api/create', capture)).data.files[0];
+    expect((await call('/api/snapshot')).data.items.find((i: any) => i.path === message.path).type).toBe('handoff');
+    state.offline = false;
+    const filed = await call('/api/commit', { message: 'file', ref: 'main', changes: [{ path: capture.path, content: null, sha }, { path: 'tasks/shell.md', content: TASK }] });
+    expect(filed.status).toBe(200);
+    expect(github.head.files.has(message.path)).toBe(true);
+    expect(github.head.files.has('tasks/shell.md')).toBe(true);
+    expect(github.head.files.get(capture.path)).toBeNull();
+  });
+
   it('says when the key is refused', async () => {
     const { call, state } = phone();
     state.status = 401;

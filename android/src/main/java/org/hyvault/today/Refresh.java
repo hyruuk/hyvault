@@ -93,7 +93,6 @@ public class Refresh extends JobService {
             int newest = Update.look(c,Home.github(host,sealed));
             Engine.Answer answer = Engine.ask(c,host,sealed,query,null,newest,since.isEmpty() ? 60000 : 115000);
             if (!since.isEmpty() && answer.status==204) return null;
-            // Without a connection, what the widget shows stays.
             if (answer.status==503) throw new java.io.IOException();
             if (answer.status!=200) throw new SecurityException();
             return read(answer.text,choices);
@@ -185,7 +184,9 @@ public class Refresh extends JobService {
                         if (sealed.equals(p.getString("sealed","")))
                             Today.publish(Refresh.this, result);
                     } catch (ExecutionException e) {
-                        if (sealed.equals(p.getString("sealed","")))
+                        // Without a connection, what the widget shows stays.
+                        boolean lost = e.getCause() instanceof java.io.IOException || e.getCause() instanceof TimeoutException;
+                        if (sealed.equals(p.getString("sealed","")) && !(lost && p.getString("status","").isEmpty()))
                             Today.show(Refresh.this, List.of(), "Sync unavailable");
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();

@@ -17,7 +17,7 @@
         <activity android:name=".Vault" android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"/>
         <activity android:name=".Update" android:exported="false" android:launchMode="singleTop" android:taskAffinity="" android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:name=".Setup" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

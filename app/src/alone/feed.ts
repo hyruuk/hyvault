@@ -18,11 +18,14 @@ async function answer(query: string, body: string | null, version: number): Prom
 
 Object.assign(globalThis, {
   hyvaultAsk: async (id: number, query: string, body: string | null, version: number) => {
+    const before = alone.lost;
+    /** 503 when GitHub was not reached, whatever became of it on the way: the widget keeps what it shows. */
+    const status = (code: number) => (code >= 500 && alone.lost > before ? 503 : code);
     try {
       const res = await answer(query, body, version);
-      shell.answer(id, res.status, await res.text());
+      shell.answer(id, status(res.status), await res.text());
     } catch (err) {
-      shell.answer(id, err instanceof HttpError ? err.status : 503, '');
+      shell.answer(id, status(err instanceof HttpError ? err.status : 503), '');
     }
   },
 });

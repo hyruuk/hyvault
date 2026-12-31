@@ -38,7 +38,7 @@ Your vault has to be in a private repository on GitHub, as [`hyvault init --gith
 
 ## What it can do offline
 
-The app keeps a copy of your vault on the phone, and downloads it again only when it has changed. Without a connection you can read and search everything, capture a thought, and tick a task on the widget. What you captured and ticked is sent when the connection returns. To edit a note or a task, you need a connection. A text you could not save stays open.
+The app keeps a copy of your vault on the phone, and downloads it again only when it has changed. Without a connection you can read and search everything, capture a thought, write to your assistant, and tick a task on the widget. All of it is sent when the connection returns. To edit a note or a task, you need a connection. A text you could not save stays open.
 
 ## The key
 

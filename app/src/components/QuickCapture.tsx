@@ -16,15 +16,20 @@ const HINTS: Array<[Hint, string]> = [
   ['agent', `to ${AGENT_NAME}`],
 ];
 
-export function QuickCapture({ onClose }: { onClose: () => void }) {
+/** A text that could not be saved. The window opens again with it. */
+let unsent: { text: string; hint: Hint | null } | null = null;
+
+export function QuickCapture({ onClose, onFail }: { onClose: () => void; onFail: () => void }) {
+  const [back] = useState(unsent);
   const ref = useRef<HTMLDialogElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState('');
-  const [hint, setHint] = useState<Hint | null>(null);
+  const [text, setText] = useState(back?.text ?? '');
+  const [hint, setHint] = useState<Hint | null>(back?.hint ?? null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
+    unsent = null;
     if (d && !d.open) d.showModal();
     area.current?.focus();
     // closing it (not only removing it) gives the focus back to where it was
@@ -44,11 +49,13 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
     onClose();
     if (hint === 'agent') {
       const ok = await sendMessage(t, { to: AGENT_ID });
-      if (ok) toast(`Sent to ${AGENT_NAME}.`, 4500, { href: '#/assistant', label: 'view' });
+      if (ok) return toast(`Sent to ${AGENT_NAME}.`, 4500, { href: '#/assistant', label: 'view' });
     } else {
       const path = await addCapture(t, hint ?? undefined);
-      if (path) toast('Saved to inbox.', 4500, { href: '#/inbox', label: 'view' });
+      if (path) return toast('Saved to inbox.', 4500, { href: '#/inbox', label: 'view' });
     }
+    unsent = { text, hint };
+    onFail();
   };
 
   return (
@@ -90,6 +97,7 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
           value={text}
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
         />
+        {back && <p class="muted small" role="alert">Not saved. Your text is still here.</p>}
         <div class="chips capture-hints" role="group" aria-label="Type (optional)">
           {HINTS.map(([h, label]) => (
             <button type="button" key={h} class="chip" aria-pressed={hint === h} onClick={() => setHint(hint === h ? null : h)}>

@@ -24,7 +24,7 @@ final class Finder {
         Doc(String path, String text) {
             Matcher header = HEADER.matcher(text);
             Map<String,String> fm = header.find() ? fields(header.group(1)) : Map.of();
-            String type = fm.getOrDefault("type",""), name = path.substring(path.lastIndexOf('/')+1).replaceFirst("\\.md$","");
+            String type = fm.getOrDefault("type",FOLDER_TYPES.getOrDefault(path.split("/")[0],"")), name = path.substring(path.lastIndexOf('/')+1).replaceFirst("\\.md$","");
             this.path = path;
             title = type.equals("note") ? name : fm.getOrDefault("title",fm.getOrDefault("subject",name));
             kind = type.equals("note") ? NOTES.getOrDefault(fm.getOrDefault("kind",""),"Note") : TYPES.getOrDefault(type,"Other");
@@ -102,6 +102,9 @@ final class Finder {
     private static final Pattern HEADER = Pattern.compile("\\A\\uFEFF?---[ \\t]*\\r?\\n(.*?\\n)??---[ \\t]*(?:\\r?\\n|\\z)",Pattern.DOTALL);
     private static final Pattern FIELD = Pattern.compile("^([a-z][a-z0-9_]*):[ \\t]*(.*)$");
     private static final Set<String> MAIN = Set.of("note","task","project","journal");
+    /** As in app/shared/paths.ts, for a file that does not say. */
+    private static final Map<String,String> FOLDER_TYPES = Map.of("inbox","capture","tasks","task","projects","project","notes","note",
+        "admin","note","journal","journal","watches","watch","handoff","handoff","briefs","brief");
     private static final Map<String,String> TYPES = Map.of("task","Task","project","Project","journal","Journal","brief","Brief",
         "handoff","Message","watch","Watch","capture","Capture");
     private static final Map<String,String> NOTES = Map.of("fleeting","Idea","permanent","Permanent note","literature","Reading note",

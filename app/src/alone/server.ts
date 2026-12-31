@@ -109,10 +109,10 @@ export class Alone {
     } catch { return false; }
   }
 
-  /** A capture that did not leave stays here, as if it were saved. */
+  /** A capture or a message that did not leave stays here, as if it were saved. */
   private async keep(body: BodyInit | null | undefined): Promise<Response | undefined> {
     const { path, fm, body: text, message } = JSON.parse(String(body)) as CreateRequest;
-    if (!/^inbox\/[^/]+\.md$/.test(path)) return undefined;
+    if (!/^(inbox|handoff)\/[^/]+\.md$/.test(path)) return undefined;
     this.waiting.add({ path, text: serializeFile(fm, text ?? ''), message: appMessage(message) });
     const [item] = (await this.waiting.items()).slice(-1);
     return json({ commit: '', files: [{ path, sha: item.sha, fm: item.fm, body: item.body }] } satisfies WriteResponse, 201);
@@ -123,6 +123,8 @@ export class Alone {
     if (name === 'snapshot') return this.snapshot(url.searchParams.get('fresh') === '1');
     const handler = init.method === 'POST' ? routes[name]?.onRequestPost : routes[name]?.onRequestGet;
     if (!handler) return json({ error: 'not_found' }, 404);
+    // What waits goes first, so that it can be filed or answered.
+    if (init.method === 'POST' && await this.sendWaiting()) this.shell.changed();
     const { agent, timezone } = await this.names();
     const env: Env = { GITHUB_TOKEN: 'kept by the app', VAULT_REPO: this.repo, VAULT_REF: this.ref, HYVAULT_TIMEZONE: timezone, ...(agent ? { HYVAULT_AGENT: agent } : {}) };
     const res = await handler({ env, request: new Request(url, { method: init.method, headers: init.headers, body: init.body }) });

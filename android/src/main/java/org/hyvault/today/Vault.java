@@ -18,7 +18,7 @@ public class Vault extends Activity {
     private WebView web;
     private String opened = "";
     private long crashed;
-    private boolean shown;
+    private boolean shown, ready;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -75,6 +75,8 @@ public class Vault extends Activity {
                     return true;
                 }
 
+                @Override public void onPageFinished(WebView view, String url) { if (view==web) ready = true; }
+
                 @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                     if (view!=web) return true;
                     long now = android.os.SystemClock.elapsedRealtime();
@@ -96,6 +98,7 @@ public class Vault extends Activity {
             web.setWebChromeClient(new WebChromeClient()); // questions such as “Discard?”
             frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
             opened = host+sealed;
+            ready = false;
             pages.open(web,"index.html"+page);
         } catch (Exception unreadable) { // the phone's keys were reset
             Toast.makeText(this,"The key could not be read. Connect again.",Toast.LENGTH_LONG).show();
@@ -122,7 +125,10 @@ public class Vault extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         String page = page(intent);
-        if (web!=null && !page.isEmpty()) web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(page),null);
+        if (page.isEmpty()) return;
+        // Killed meanwhile, or still opening another page: open this one instead.
+        if (web==null || !ready) load(page);
+        else web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(page),null);
     }
 
     @Override protected void onResume() {

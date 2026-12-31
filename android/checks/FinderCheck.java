@@ -76,6 +76,9 @@ public class FinderCheck {
         assert all.search("water").get(0).excerpt()==null;
         assert all.recent(2).size()==2 && all.recent(2).get(0).doc==water;
 
+        Finder.Doc plain = new Finder.Doc("notes/shells.md","Found on the beach.\n");
+        assert plain.kind.equals("Note") && plain.weight==1 && plain.title.equals("shells") : plain.kind;
+
         // A page kept from the web can hold anything: it never blocks the search.
         long start = System.nanoTime();
         Finder.plain("[".repeat(300_000)+"![".repeat(50_000)+"[a](".repeat(50_000));

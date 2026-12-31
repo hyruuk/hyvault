@@ -287,7 +287,7 @@ export function App() {
         <button type="button" onClick={() => setCapturing(true)}><Icon name="plus" size={21} />Capture</button>
       </nav>
       {settings && <Settings onClose={() => setSettings(false)} />}
-      {capturing && s.snap && <QuickCapture onClose={() => setCapturing(false)} />}
+      {capturing && s.snap && <QuickCapture onClose={() => setCapturing(false)} onFail={() => setCapturing(true)} />}
       <Toasts toasts={s.toasts} />
     </Workspace>
   );
