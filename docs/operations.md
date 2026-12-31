@@ -66,7 +66,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -81,7 +81,7 @@ To update an installation that is [already online](../app/MOBILE.md#host-the-das
 `online.py check` adds the identifiers of the sign-in. Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v1.0.0
+git fetch --tags && git checkout v1.1.0
 cd app
 python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 ```
@@ -89,7 +89,7 @@ python3 scripts/update.py ../../my-private-data/.hyvault/install.json
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v1.0.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v1.1.0#subdirectory=cli"
 hyvault sync
 ```
 
@@ -110,7 +110,8 @@ The format has its own number, now **1**, kept in `.hyvault/format` of your vaul
 | --- | --- |
 | Empty first run | An initialized repository starts empty. Create a capture and refresh. Check the data branch if it disappears. |
 | No data or sign-in loop | Check GitHub CLI access locally. On Pages, check the exact Access hostname, audience, allowed email, repository and production secrets. |
-| Save conflict | Copy your draft first. Cancel to see the latest file, merge the changes and save. Saving again after the conflict warning can replace someone else's edit. |
+| The same passage twice in a note | It was rewritten in two places at once, so both versions were kept. Delete the one you do not want. Git history has each of them. |
+| “Not sent yet” stays in the app | Open a page with a connection. If a message says why GitHub refuses a change, follow it: the change stays on the phone until it leaves. |
 | No projects or themes | Add a project file or build the knowledge files with [the command line](cli.md#related-notes-themes-and-papers). |
 | Widget has no tasks | Pick tasks for Today. Check the tasks hidden in the phone app and private tags, then tap refresh. |
 | Sticky note is missing or incomplete | Check **Reminders and ideas** in the phone app. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |

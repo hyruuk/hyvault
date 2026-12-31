@@ -10,7 +10,7 @@
 4. Open **Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
 5. Press **8** and select today on the calendar to review what you saved.
 
-Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. Saving needs a connection. The [app on your phone](phone.md#what-it-can-do-offline) also opens your vault without one.
+Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. In the browser, saving needs a connection. The [app on your phone](phone.md#what-it-can-do-offline) works without one.
 
 ## Find your way
 
@@ -84,7 +84,9 @@ For a specific note on a given day, add a field such as `resurface: '2030-04-15'
 | **Ctrl/⌘ + click** | Open a link |
 | **Tab**, **Shift + Tab** | Move a list item in or out |
 
-The buttons under the text do the same. Paste a web address over selected words to link them. On a page you are only reading, a circle can be ticked without opening the editor. If the file changed elsewhere in the meantime, nothing is overwritten until you say so.
+The buttons under the text do the same. Paste a web address over selected words to link them. On a page you are only reading, a circle can be ticked without opening the editor. If the file changed elsewhere in the meantime, both changes are put together. When the same passage was rewritten twice, both versions stay and you are told.
+
+The camera button adds a photo: [how photos are kept](phone.md#photos).
 
 ![Writing a note with example data](images/editor.png)
 

@@ -6,6 +6,7 @@ The Android app opens your whole vault: read, write, search, tick, answer your a
 
 - [Install it](#install-it)
 - [What it can do offline](#what-it-can-do-offline)
+- [Photos](#photos)
 - [The key](#the-key)
 - [The widget](#the-widget)
 - [Updates](#updates)
@@ -25,7 +26,18 @@ Your vault has to be in a private repository on GitHub, as [`hyvault init --gith
 
 ## What it can do offline
 
-The app keeps a copy of your vault on the phone, and downloads it again only when it has changed. Without a connection you can read and search everything, capture a thought, write to your assistant, and tick a task on the widget. All of it is sent when the connection returns. To edit a note or a task, you need a connection. A text you could not save stays open.
+The app keeps a copy of your vault on the phone, and downloads it again only when it has changed. Without a connection you can read, search, capture, tick, edit your notes and tasks, take photos and write to your assistant. All of it is kept on the phone and sent when the connection returns, even with the app closed.
+
+**If a file changed elsewhere meanwhile**, both changes are put together by themselves. Where you and someone else rewrote the same passage, both versions stay in the note, one after the other, and the app tells you. Nothing is dropped. For a single value, such as a due date, yours counts. A file deleted elsewhere comes back with your changes, one that moved gets them in its new place.
+
+Only undoing a change of your assistant, and refusing one of its links or papers, need a connection.
+
+## Photos
+
+Open a note and tap the camera. The photo goes at the end of the note, or where you are writing if you are editing it. It is made lighter first, to about half a megabyte, and loses what the camera wrote in it: the place, the time, the device. It is not in your gallery.
+
+Photos are files of your repository, in `attachments/`. They are left out of the copy that the app downloads after each change, so they cost data only once, when you open their note. The ones you have opened stay readable offline. A photo that you no longer want has to be deleted on GitHub or on your computer.
+
 
 ## The key
 
@@ -33,7 +45,7 @@ The app keeps a copy of your vault on the phone, and downloads it again only whe
 - It stays on the phone, encrypted by Android. The pages of the app never see it.
 - GitHub ends it after a year. The app then says so: make a new one the same way, in **Settings → Widget and connection → Change**.
 - **If you lose your phone**, delete the key in [your GitHub settings](https://github.com/settings/personal-access-tokens). The app can then neither read nor write your vault. The copy already on the phone is protected by your screen lock.
-- **Disconnect**, in the same place, erases the key, the copy and the settings from the phone.
+- **Disconnect**, in the same place, erases the key, the copy, the photos and the settings from the phone. Let it send what you wrote offline first.
 
 Everything is in the copy, entries marked private or confidential included. It stays in the app's own storage, out of Android backups.
 

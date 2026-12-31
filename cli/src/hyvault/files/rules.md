@@ -60,9 +60,11 @@ What {{agent}} may do. In short: take the initiative, say what you did, and ask 
 | `handoff/` | messages, `type: handoff` | `YYYYMMDD-HHMM-<from>-to-<to>-<slug>.md` |
 | `briefs/` | `type: brief` | `YYYYMMDD-<kind>.md` |
 | `archive/` | kept out of sight, any type | free |
+| `attachments/YYYY/` | photos added in the app, shown in a note by `![Photo](/attachments/…)` | `YYYYMMDD-HHMMSS-<letters>.jpg` |
 | `knowledge/`, `map/`, `.hyvault/` | generated: never edit, except `knowledge/refused.json` written by the dashboard | |
 
 - A slug is lowercase words without accents joined by hyphens (`a-z0-9-`). If it is taken, add `-2`.
+- When you move, merge or file a note, keep its photo lines as they are. Delete a photo only with the last file that shows it. Leave `attachments/.gitattributes` in place: it keeps photos out of what the phone downloads.
 - Note titles avoid `/ \ : * ? " < > | # ^ [ ]`.
 - In a message's file name, `code@<host>` is written `code`.
 - Times are local, in the `timezone` of `config.yaml`: `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`.

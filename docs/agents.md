@@ -91,7 +91,7 @@ For an agent that supports GitHub push triggers, configure its authenticated int
 
 ## Extending an existing vault
 
-Start on a private test branch. The browser receives a repository archive, so keep unrelated files, secrets and large attachments elsewhere. Use relative links or source URLs where appropriate. Git tracks a folder only when it contains a file.
+Start on a private test branch. The browser receives a repository archive, so keep unrelated files, secrets and large attachments elsewhere. Photos added in the app are left out of it by `attachments/.gitattributes`: keep that file. Use relative links or source URLs where appropriate. Git tracks a folder only when it contains a file.
 
 Create `config.yaml` with at least `timezone`, an IANA zone such as `Europe/Paris`, and match `HYVAULT_TIMEZONE` on the server. Then run `hyvault sync` and `hyvault check`: it names each file to correct.
 

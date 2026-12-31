@@ -85,7 +85,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
           script: |
             adb shell wm size 720x1560 && adb shell wm density 280
             PYTHONUNBUFFERED=1 python3 android/checks/phone/drive.py ${{ matrix.part }} hyvault-*.apk phone

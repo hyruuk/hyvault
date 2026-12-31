@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 SERVER, REPO, KEY = 18080, 'sam/my-vault', 'github_pat_ONLY_FOR_THE_TEST_ON_A_PHONE'
 DARK, LIGHT = '#100e12', '#f8f3eb'
 part, old, newer, new, out = sys.argv[1], *map(Path, sys.argv[2:6])
+SLOW = 'notes/permanent/Slow looking.md'
 steps, results, shots, allowed = [], [], 0, False
 placed = False
 
@@ -484,11 +485,10 @@ def offline():
     in_front('.Vault')
     settled()
     until("document.querySelector('main').innerText.includes('Choose a cover')", 'the copy kept on the phone')
-    until("!!find('.notice', 'Could not refresh')", 'a word about it')
+    until("!!find('.notice', 'What you change is kept here')", 'a word about it')
     shot('offline')
     press('main .check', 'Return the tide gauge')
-    until("!!find('.toast', 'Offline. Nothing was saved')")
-    until("!!find('main .task--today', 'Return the tide gauge')", 'the task back in its place')
+    until("!find('main .task--today', 'Return the tide gauge')", 'the task done')
     shot('offline-tick')
     capture('Fog on the quay')
     until("find('.toast', 'Saved to inbox')")
@@ -499,8 +499,89 @@ def offline():
     if len(commits()) != before:
         raise Failed('a commit was made')
     press('.nav-tools .sync')
+    saved('Return the tide gauge', before)
     saved('Fog on the quay', before)
-    until("!find('.notice', 'Could not refresh')", 'the notice gone')
+    until("!find('.notice', 'What you change')", 'the notice gone')
+
+
+def text_of(path):
+    """The file as the last commit that touched it left it."""
+    return next(c['files'][path] for c in commits() if path in c['files'])
+
+
+@step('pages')
+def edited_on_both_sides():
+    github('commit', {'message': 'agent: a note for two', 'files': {'notes/reference/Two hands.md':
+           f'---\ntype: note\nkind: reference\ncreated: {today()}\nsource: owner\n---\nFirst.\n\nSecond.\n\nThird.\n'}})
+    two = 'notes/reference/Two hands.md'
+    go('#/today')
+    press('.nav-tools .sync')
+    until("!document.querySelector('.nav-tools .sync[disabled]') && !document.querySelector('.spin')")
+    go('#/notes/' + quote(two, safe=''))
+    before = len(commits())
+    github('state', {'offline': True})
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    write(' Written on the ferry.')
+    press('.note-editor .btn-accent', 'Save')
+    until("!!find('.toast', 'Saved on this phone')")
+    shot('edited-offline')
+    stop()  # it must survive that
+    launch()
+    in_front('.Vault')
+    settled()
+    go('#/notes/' + quote(two, safe=''))
+    until("document.querySelector('.note-body').innerText.includes('Written on the ferry')", 'the text kept on the phone')
+    github('commit', {'message': 'agent: from elsewhere', 'files': {two: text_of(two).replace('First.', 'First, from a computer.')}})
+    github('state', {'offline': False})
+    press('.nav-tools .sync')
+    saved('edit note "Two hands"', before)
+    text = text_of(two)
+    if text.count('Written on the ferry') != 1 or 'First, from a computer.' not in text:
+        raise Failed(text)
+    until("document.querySelector('.note-body').innerText.includes('from a computer')", 'both changes on the page')
+    shot('edited-on-both-sides')
+
+
+@step('pages')
+def a_photo():
+    go('#/notes/' + quote(SLOW, safe=''))
+    before = len(commits())
+    press('.note-photo-btn')
+    wait('the camera', lambda: 'amera' in focus()[0] or 'ermission' in focus()[0], 40)
+    # Each version of Android has its own camera, with its own first questions.
+    asked = '(?i)^(next|continue|got it|ok|no thanks|skip|don.t allow|deny|while using the app)$'
+    for _ in range(12):
+        time.sleep(2)
+        if '.Vault' in focus()[0]:
+            break
+        try:
+            on = nodes()
+        except Failed:
+            continue
+        shot('camera')
+        pick = next((n for pattern in ('(?i)^(done|accept|use photo|save)', asked, '(?i)shutter|^(take|capture)( a)? (photo|picture)')
+                     for n in on if re.search(pattern, n.text) or re.search(pattern, n.about)), None)
+        if pick:
+            pick.tap()
+        else:
+            key('CAMERA')
+    in_front('.Vault')
+    until("[...document.querySelectorAll('.note-body img')].some((i) => i.naturalWidth > 100)", 'the photo in the note')
+    change = saved('add a photo to note', before)
+    if SLOW not in change['files'] or not any(path.endswith('.jpg') for path in change['files']):
+        raise Failed(change)
+    js("document.querySelector('.note-body img').scrollIntoView({ block: 'center' })")
+    time.sleep(1)
+    shot('photo')
+    github('state', {'offline': True})
+    stop()
+    launch()
+    in_front('.Vault')
+    settled()
+    go('#/notes/' + quote(SLOW, safe=''))
+    until("[...document.querySelectorAll('.note-body img')].some((i) => i.naturalWidth > 100)", 'the photo, without a connection')
+    github('state', {'offline': False})
 
 
 @step('pages')
@@ -618,6 +699,22 @@ def tick_without_a_network():
     put_away()
     github('state', {'offline': False})
     wait('the tick sent again', lambda: (shell(f'cmd jobscheduler run -f {APP} 3'), any('Return the tide gauge' in c['message'] for c in commits()[:len(commits()) - before]))[1], 90, 3)
+
+
+@step('widget')
+def sent_with_the_app_closed():
+    before = len(commits())
+    go('#/notes/' + quote(SLOW, safe=''))
+    github('state', {'offline': True})
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    write('Left in a tunnel. ')
+    press('.note-editor .btn-accent', 'Save')
+    until("!!find('.toast', 'Saved on this phone')")
+    put_away()
+    github('state', {'offline': False})
+    say('  ' + shell(f'cmd jobscheduler run -f {APP} 1').strip())
+    saved('edit note "Slow looking"', before, 90)
 
 
 @step('widget')
@@ -827,6 +924,10 @@ def disconnect():
     home()
     on_widget('(?i)open hyvault to connect')
     shot('widget-disconnected')
+    # a photo would be in the database of the pages
+    kept = shell(f"run-as {APP} find . -size +60k -path '*IndexedDB*' 2>/dev/null").split()
+    if kept:
+        raise Failed(f'photos are still on the phone: {kept}')
     left = shell(f"run-as {APP} grep -rlE 'terns|tide gauge|draft of the first|github_pat' . 2>/dev/null").split()
     if left:
         raise Failed(f'something of the vault is still on the phone: {left}')
