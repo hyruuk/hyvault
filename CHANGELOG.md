@@ -2,6 +2,15 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.23.0 — 2026-12-31
+
+The phone app did not change. Run `hyvault sync` to get the new skill.
+
+### Added
+
+- A skill, `put-online`: your assistant puts the dashboard online with you and connects your phone. You type the secrets, it never sees them.
+- `app/scripts/online.py`, in three steps: `create`, `check` and `secrets`. `check` says in words what is still open, and finds the identifiers you had to copy. It replaces the questions of `publish.py`. An installation already online has nothing to do.
+
 ## 0.22.0 — 2026-12-31
 
 The phone app did not change. Run `hyvault sync` to get the new skills.

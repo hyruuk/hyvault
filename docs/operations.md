@@ -6,13 +6,13 @@
 
 | Setting | Where it belongs | Purpose |
 | --- | --- | --- |
-| `VAULT_REPO` | Local shell | Private data repository in owner/name form. Production uses the repository supplied to the publisher. |
+| `VAULT_REPO` | Local shell | Private data repository in owner/name form. Production uses the one of the installation file. |
 | `VAULT_REF` | Local shell or Pages configuration | Existing data branch, default main. Keep every writer on the intended branch. |
 | `PORT` | Local shell | Dashboard port, default 8788. |
 | `VITE_AGENT_ID`, `VITE_OWNER_ID` | Before building | Browser role names. Defaults are agent and owner. |
 | `VITE_AGENT_NAME`, `VITE_CODE_NAME` | Before building | Names shown on screen. Defaults are Assistant and Coding agent. |
 | `HYVAULT_AGENT`, `HYVAULT_TIMEZONE` | Shell or production variables | Enable daily handoffs and set their local date. Use the same zone as config.yaml. |
-| `GITHUB_TOKEN`, `VAULT_ACCESS` | Production secrets | Repository credential and Access configuration. The publisher sets these. |
+| `GITHUB_TOKEN`, `VAULT_ACCESS` | Production secrets | Repository credential and Access configuration. `online.py secrets` sets these. |
 | `HYVAULT_APK` | Publisher's shell | Absolute path to a signed APK to host privately. |
 | `HYVAULT_APP_ID` | Shell, before `build-local.sh` | Android package name, default org.hyvault.today. Keep it stable: a new name installs a second app. |
 | `HYVAULT_RESEND_KEY` | Optional production secret | Owner-only email alerts after opting in. |
@@ -33,11 +33,11 @@ The public demo is the same dashboard with an invented vault and its server insi
 
 To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`.
 
-To update an installation that `publish.py` has already set up, describe it once in your private data repository, for example in `.hyvault/install.json`:
+To update an installation that is [already online](../app/MOBILE.md#host-the-dashboard), describe it once in your private data repository, for example in `.hyvault/install.json`:
 
 ```json
 {
-  "version": "0.22.0",
+  "version": "0.23.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -49,10 +49,10 @@ To update an installation that `publish.py` has already set up, describe it once
 }
 ```
 
-Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
+`online.py check` adds the identifiers of the sign-in. Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.22.0
+git fetch --tags && git checkout v0.23.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -62,7 +62,7 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.22.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.23.0#subdirectory=cli"
 hyvault sync
 ```
 

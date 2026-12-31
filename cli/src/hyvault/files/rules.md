@@ -307,6 +307,7 @@ How to do the common jobs, step by step. Read the one you need before you start.
 | file what the owner says, or what waits in `inbox/` | [file-captures](skills/file-captures/SKILL.md) |
 | give a task its context and steps | [fill-in-task](skills/fill-in-task/SKILL.md) |
 | add tags and links, bring out themes and doubles | [link-notes](skills/link-notes/SKILL.md) |
+| put the dashboard online, connect a phone | [put-online](skills/put-online/SKILL.md) |
 | find a place for loose notes | [sort-notes](skills/sort-notes/SKILL.md) |
 | split, order and group tasks | [organize-tasks](skills/organize-tasks/SKILL.md) |
 | prepare the day | [morning-brief](skills/morning-brief/SKILL.md) |

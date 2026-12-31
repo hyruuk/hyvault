@@ -1,7 +1,7 @@
 """Publish a tagged hyvault version to an existing private installation.
 
 The installation file lives in the private data repository. It holds names and
-settings, never credentials: the secrets set by publish.py stay on Cloudflare.
+settings, never credentials: the secrets set by online.py stay on Cloudflare.
 """
 import argparse
 import json
@@ -21,7 +21,7 @@ FIELDS = {  # name: (pattern, required)
     'version': (r'\d+\.\d+\.\d+', True),
     'project': (r'[a-z0-9][a-z0-9-]{0,57}', True),
     'host': (r'[a-z0-9-]+[.]pages[.]dev', True),
-    'team': (r'[a-z0-9-]+', True),
+    'team': (r'[a-z0-9-]+', False),
     'repo': (r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', True),
     'ref': (r'[A-Za-z0-9_./-]+', False),
     'timezone': (r'[A-Za-z0-9_+/-]+', False),
@@ -29,6 +29,11 @@ FIELDS = {  # name: (pattern, required)
     'agent_id': (ROLE, False),
     'agent_name': (NAME, False),
     'code_name': (NAME, False),
+    # filled by online.py, for the sign-in
+    'email': (r'[^\s@]+@[^\s@]+', False),
+    'dashboard_aud': (r'[a-f0-9]{64}', False),
+    'widget_aud': (r'[a-f0-9]{64}', False),
+    'widget_client': (r'[a-zA-Z0-9_-]+[.]access', False),
 }
 
 
@@ -80,6 +85,8 @@ def release(version):
 
 
 def check_access(data):
+    if not data.get('team'):
+        sys.exit('"team" is missing in the installation file: run online.py check first.')
     for path in ['/', '/api/snapshot', '/widget']:
         if not publish.protected(data['host'], path, data['team'], path == '/widget'):
             sys.exit(f'{path} is not protected by Access. Fix the policies before going on.')

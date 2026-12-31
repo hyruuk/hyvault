@@ -36,7 +36,16 @@ npm ci
 VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
 ```
 
-Open [localhost:8788](http://localhost:8788). It is empty, and says what to do next. Later, [put it online](../app/MOBILE.md#host-the-dashboard) behind your own sign-in, to reach it from anywhere.
+Open [localhost:8788](http://localhost:8788). It is empty, and says what to do next.
+
+The dashboard is optional. An assistant and the [command line](cli.md) are enough to keep a vault:
+
+| You want | You need |
+| --- | --- |
+| Talk to your assistant about your tasks and notes | The vault |
+| See, read, search and undo on this computer | The dashboard, as above |
+| The same from anywhere | The dashboard [online](#7-take-it-on-your-phone) |
+| Tasks and search on an Android home screen | The dashboard online, and the phone app |
 
 ## 3. Connect an assistant
 
@@ -138,4 +147,8 @@ To do a job your own way, describe it in `AGENTS.md`: it wins over the skill. Fo
 
 ## 7. Take it on your phone
 
-The Android widget shows today's tasks, reminders and a search field on your home screen. It needs the dashboard online first: [hosting and Android](../app/MOBILE.md).
+The Android widget shows today's tasks, reminders and a search field on your home screen. It reads your tasks from the dashboard, and opens them there, so put that online first. On your computer, tell your assistant:
+
+> Put my dashboard online with me.
+
+It takes about half an hour, once. It uses Cloudflare, which is free for this but asks for payment details. Your assistant runs the commands and says what to click. You type the secrets yourself. [The same by hand](../app/MOBILE.md#host-the-dashboard).

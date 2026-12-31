@@ -1,16 +1,25 @@
 # Private hosting and Android
 
-First verify the [local dashboard](../README.md) with a private test repository. Use your own accounts. Read the [Pages Access instructions](https://developers.cloudflare.com/pages/platform/known-issues/) before publishing.
+The dashboard online is what the phone needs: the widget reads its tasks from it, and opens them there. Without it, your vault, your assistant and the [command line](../docs/cli.md) work as before, and the dashboard still runs [on your computer](../README.md#run-locally).
+
+**The easy way is to do it with your assistant.** On your computer, tell it "Put my dashboard online with me". It follows [this skill](../cli/src/hyvault/files/skills/put-online/SKILL.md): it runs the commands and tells you what to click. You type the secrets yourself, and it never sees them. The same steps by hand are below.
 
 ## Host the dashboard
 
-1. Set up Cloudflare Zero Trust and add One-time PIN under Integrations → Identity providers. Retain the team slug, the part before `.cloudflareaccess.com`.
-2. In `app/wrangler.toml`, choose a unique Pages project name. Under `[vars]` optionally add `HYVAULT_AGENT = "agent"` and `HYVAULT_TIMEZONE = "UTC"`. Keep these aligned with [your roles](../docs/agents.md). Never set LOCAL_DEV in production.
-3. Run `npm ci`, `./node_modules/.bin/wrangler login` and `python3 scripts/publish.py` from the app directory. Enter the project name and NEW. The initial upload contains a placeholder. Pause at the hostname prompt to configure Access.
-4. In Pages → Settings → General enable an Access policy. Protect **both** the production hostname and its wildcard preview hostname. The initial Pages option may only cover the wildcard. In Access controls → Applications edit the generated application and include the production domain. Allow only your exact email through One-time PIN. Remove broader rules. Collect the production application's audience tag (AUD).
-5. For Android, create a separate [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) per phone in Zero Trust → Access controls → Service credentials. The current server configuration supports one device credential. Keep the ID and secret in a password manager. Create a separate self-hosted application for the production hostname at path `/widget`. Attach only a **Service Auth** policy including that specific token. Record the distinct widget AUD. Never authorize the service token for the dashboard or /api.
-6. Resume the script. Supply the actual production hostname, team slug, email, AUDs, phone client ID and private repository name. A blank widget AUD disables phone access. The script checks anonymous access and the target deployment before asking for a GitHub fine-grained token. Give that token Contents read and write only on your private data repo. Enter it in the hidden prompt. Keep both production secrets out of previews.
-7. Test a private browser window. Expect a login prompt on production, preview and /api/snapshot. An unauthenticated /widget must return no titles. Sign in to production and check a reversible edit. Preview deployments cannot read your data because the API checks the production hostname. Revoke the GitHub token and phone token to disconnect the installation.
+It uses [Cloudflare Pages](https://pages.cloudflare.com) and its sign-in, Access, both free for this use. Cloudflare asks for payment details when you open Zero Trust, even for the free plan. Use your own accounts.
+
+1. Check out the version you want, run `npm ci` in `app`, then `./node_modules/.bin/wrangler login`.
+2. Describe your site in `.hyvault/install.json`, in your private data repository. [An example](../docs/operations.md#versions-and-updates). Add `"email"`, the only address that may sign in. `team` is found for you.
+3. `python3 scripts/online.py create FILE` makes the project, with an empty page.
+4. In Zero Trust → Integrations → Identity providers, add One-time PIN.
+5. In Workers & Pages → your project → Settings, choose **Enable access policy**. It protects the address of each version only. Manage it, open the application of the project, delete the `*` in the subdomain of its public hostname and save: it now protects the main address. Then enable the policy again for the versions. [Cloudflare's own steps](https://developers.cloudflare.com/pages/platform/known-issues/#enable-access-on-your-pagesdev-domain). In both applications keep a single policy, Allow, with your exact email.
+6. For Android, create a [service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/) for the phone in Zero Trust → Access controls → Service credentials. The server accepts one phone credential. Keep the secret in a password manager. Create a separate self-hosted application for the main address with the path `widget`, and a single **Service Auth** policy with that token. Add the client ID to the file as `"widget_client"`. Never allow the service token on the dashboard itself.
+7. `python3 scripts/online.py check FILE` says what is still open, then fills in the identifiers of the applications.
+8. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) with Contents read and write on your private data repository only. Run `python3 scripts/online.py secrets FILE` and paste it: it stays hidden, and goes to Cloudflare only.
+9. Publish with [`update.py`](../docs/operations.md#versions-and-updates), as for any later version.
+10. In a private browser window, expect a sign-in on the site and on /api/snapshot. Sign in and try a change you can undo. The API answers on the main address only, so the address of a version cannot read your data. To disconnect the installation, revoke the GitHub token and the service token.
+
+Never set LOCAL_DEV in production.
 
 ## Build and update the phone app
 
@@ -26,7 +35,7 @@ These settings stay on the phone. Colours, spacing and pictures never leave it. 
 
 The optional lock-screen notification has separate controls for showing titles. Anyone holding the phone may read them when enabled. Live sync opens a foreground service while running. The server checks for a new Git revision approximately every 12 seconds and returns a fresh view when it changes. This uses data, battery and GitHub API quota. Stop it from the notification or restart it from the app after reboot. Background jobs request updates every 20 minutes subject to Android scheduling.
 
-To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. For later releases, build with the same application ID and key. The app shows the hyvault version it comes from. When the site offers a newer one, an **Update** button appears at the top of the widget and in the phone app, with a notification. It downloads /hyvault.apk in the browser, where you are signed in to the dashboard. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
+To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running `update.py`. For later releases, build with the same application ID and key. The app shows the hyvault version it comes from. When the site offers a newer one, an **Update** button appears at the top of the widget and in the phone app, with a notification. It downloads /hyvault.apk in the browser, where you are signed in to the dashboard. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
 
 ### Visualizations and rotation
 
