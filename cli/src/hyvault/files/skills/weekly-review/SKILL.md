@@ -1,12 +1,12 @@
 ---
 name: weekly-review
-description: Go through old tasks, quiet projects and notes worth growing with the owner, in about ten minutes of short questions. Use once a week, on a schedule or when the owner asks to tidy up or take stock.
+description: Sort the week's notes, tidy and reorganize tasks, and look at old tasks and quiet projects with the owner, in about ten minutes of short questions. Use once a week, on a schedule or when the owner asks to tidy up or take stock.
 ---
 <!-- Copied from hyvault {{version}} by `hyvault sync`: do not edit. Your own way of doing goes in AGENTS.md. -->
 
 # Do the weekly review
 
-Goal: the backlog stays true with ten minutes of the owner's time. You prepare, they decide.
+Goal: notes and tasks stay clear with ten minutes of the owner's time. You prepare, they decide.
 
 Before you start, read `AGENTS.md`, `config.yaml`, and “Question” in `.hyvault/rules.md`.
 
@@ -18,12 +18,15 @@ Gather at most twelve questions, in this order. What does not fit waits for next
    `choices: [Keep, In a month, Waiting for someone, Let it go]`
 2. **Quiet projects**, three at most: `active`, with no change to the project or its tasks for as long. Never `permanent` or `side` ones.
    `choices: [Still active, Pause, Done]`
-3. **Notes worth growing**, up to `weekly_review.fleeting_to_offer` (3 by default): recent fleeting notes that connect to others in `knowledge/related.json`. Name the links, and ask whether the owner wants to write a permanent note from one. They write it, not you.
-4. **Themes and doubles** that you were not sure about (skill `link-notes`).
+3. **Tasks that could be easier**, two at most: one to split, to put in order or to group (skill `organize-tasks`). Start with a project the owner worked on this week.
+4. **Notes of the week**, up to `weekly_review.fleeting_to_offer` (3 by default): those without a place, or that others lean on (skill `sort-notes`).
+5. **Themes and doubles** that you were not sure about (skill `link-notes`).
+
+A quiet week has few questions. Do not fill up to twelve.
 
 ## Ask
 
-- With the owner there: one question at a time, short answers welcome ("yes", "drop it", "in two weeks").
+- With the owner there: start with one good thing that moved this week, then one question at a time, short answers welcome ("yes", "drop it", "in two weeks").
 - Otherwise: write the first five as questions for the dashboard, one message each, and no more than five open at once, older ones included. They answer when they like. Do not send a reminder.
 
 ## Apply
@@ -37,6 +40,7 @@ Gather at most twelve questions, in this order. What does not fit waits for next
 | Pause a project | `status: paused`, and `resume` if they gave a day |
 | Done | `status: done` |
 | Still active | `updated` of the project set to now |
+| Yes to a new shape for a task, or a place for a note | what the skill says |
 | No answer | nothing |
 
 One commit per decision, so that each can be undone alone.

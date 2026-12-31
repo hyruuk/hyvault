@@ -1066,6 +1066,15 @@ a.wikilink.is-quiet {
   text-transform: none;
   letter-spacing: -0.02em;
 }
+.first-sentence {
+  margin: 12px 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent-line);
+  font-size: 1.1rem;
+}
+.first-sentence + p { margin: 0 0 12px; }
+.section[aria-labelledby="first-steps-title"] { margin-bottom: 40px; }
+.day .messages + .messages-more, .day .messages:last-child { margin-bottom: 28px; }
 .day .section[aria-labelledby="today-title"],
 .day .light-day {
   margin-top: 8px;

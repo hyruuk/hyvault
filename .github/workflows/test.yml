@@ -33,7 +33,7 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
-      - run: npm run check
+      - run: npm run check && npm run demo
         working-directory: app
       - run: python3 scripts/test_publish.py && python3 scripts/test_update.py
         working-directory: app

@@ -55,6 +55,10 @@ def last_steps(root: Path) -> list[str]:
         "Then:",
         f"  hyvault use {shlex.quote(str(root))}        # commands work from any folder",
         "  hyvault setup nightly      # related notes and map every night (Linux)",
+        "",
+        "Last, open your assistant in this folder and tell it:",
+        "  Read AGENTS.md, then let's have the first conversation.",
+        "Step by step: https://github.com/hyruuk/hyvault/blob/main/docs/start.md",
     ]
 
 
@@ -80,8 +84,10 @@ def next_steps(root: Path) -> str:
         f"{git} remote add origin ADDRESS",
         f"{git} push -u origin main",
         "",
+        "Once it is on GitHub, to have each push checked:",
+        f"  hyvault --root {folder} setup github",
+        "",
         *last_steps(root),
-        "  hyvault setup github       # check each push (GitHub only)",
     ])
 
 

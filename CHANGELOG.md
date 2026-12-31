@@ -2,6 +2,21 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.22.0 — 2026-12-31
+
+The phone app did not change. Run `hyvault sync` to get the new skills.
+
+### Added
+
+- [A public demo](https://hyruuk.github.io/hyvault/): the whole dashboard with an invented vault, in the browser. What you change stays in the page.
+- [Set up your vault](docs/start.md), step by step: create it, connect an assistant, have a first conversation, choose a rhythm.
+- Three skills. `first-conversation` sets up a new vault by talking, `sort-notes` finds a place for loose notes, `organize-tasks` offers to split, order and group tasks.
+- An empty vault says what to do first, on Today and at the end of `hyvault init`.
+
+### Changed
+
+- The weekly review also sorts the notes of the week and suggests a better shape for up to two tasks.
+
 ## 0.21.0 — 2026-12-31
 
 Update the phone app with its button.

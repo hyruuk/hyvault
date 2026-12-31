@@ -29,13 +29,15 @@ Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.m
 - **Patch**: fixes and small adjustments.
 - **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Android's own number is computed from it.
 
+The public demo is the same dashboard with an invented vault and its server inside the page: `npm run demo` in `app` builds it in `app/dist-demo`. Its content is in `app/demo/vault.txt`, with dates counted from today. A push to `main` publishes it on GitHub Pages.
+
 To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`.
 
 To update an installation that `publish.py` has already set up, describe it once in your private data repository, for example in `.hyvault/install.json`:
 
 ```json
 {
-  "version": "0.21.0",
+  "version": "0.22.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -50,7 +52,7 @@ To update an installation that `publish.py` has already set up, describe it once
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.21.0
+git fetch --tags && git checkout v0.22.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -60,7 +62,7 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.21.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.22.0#subdirectory=cli"
 hyvault sync
 ```
 

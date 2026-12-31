@@ -1,0 +1,99 @@
+@@@ {{0}} 06:55 agent: morning brief
+=== briefs/{{0 file}}-morning.md
+(none)
+=== briefs/{{0 file}}-sticky.md
+(none)
+=== tasks/renew-the-harbour-permit.md
+---
+type: task
+title: Renew the harbour permit
+project: old-harbour
+status: open
+due: {{+4}}
+created: {{-12}}T09:20
+source: owner
+---
+## Context
+Without it there is no walk on the east quay. Last year's number is in [[Harbour permit]].
+
+## Steps
+- [ ] Find last year's number
+- [ ] Fill in the form, five minutes
+- [ ] Keep the receipt with the permit
+=== tasks/repair-the-field-microphone.md
+---
+type: task
+title: Repair the field microphone
+project: night-sounds
+status: open
+priority: high
+created: {{-12}}T09:20
+source: owner
+---
+It crackles when the cable moves.
+
+## Steps
+- [ ] Try the other cable first
+- [ ] Look at the plug with a lamp
+- [ ] Ask the workshop if it still crackles
+@@@ {{0}} 06:45 agent: add steps to "return the tide gauge"
+=== tasks/return-the-tide-gauge.md
+---
+type: task
+title: Return the tide gauge to the field station
+project: salt-marsh
+status: today
+picked: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+@@@ {{-1}} 18:48 agent: write an idea of mine about silence
+=== notes/fleeting/Two notes about the same silence.md
+(none)
+@@@ {{-1}} 18:45 agent: link "Green glass is older" to "Glass in the sand"
+=== notes/fleeting/Green glass is older.md
+---
+type: note
+kind: fleeting
+created: {{-4}}T10:12
+source: owner
+tags: [shore, glass]
+---
+Or only more common before. Ask at the museum.
+@@@ {{-2}} 09:05 agent: file "same stone, same hour" as an idea
+=== notes/fleeting/Same stone, same hour.md
+(none)
+=== inbox/{{-2 file}}-0810-same-stone.md
+---
+type: capture
+created: {{-2}}T08:10
+source: app
+---
+A photograph from the same stone every two weeks is worth more than fifty good ones.
+@@@ {{-3}} 12:40 agent: pause the tide tables until spring, as you answered
+=== projects/tide-tables.md
+---
+type: project
+title: Tide tables
+status: active
+area: research
+summary: A pocket tide table that anyone can read.
+created: {{-120}}
+source: owner
+---
+@@@ {{-5}} 17:15 agent: split the field school in three steps
+=== tasks/write-to-the-parents.md
+(none)
+=== tasks/pack-the-field-bags.md
+(none)
+@@@ {{-5}} 17:10 agent: let the raft go, as you said
+=== tasks/build-a-raft.md
+---
+type: task
+title: Build a raft for the class
+status: open
+project: field-school
+created: {{-60}}
+source: owner
+---
+A lovely idea for another year.

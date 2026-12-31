@@ -4,6 +4,8 @@
 
 Your tasks, your notes and the links between them, as plain Markdown files in a private Git repository. You throw things in. An assistant files them, connects them and brings back the right one at the right time. You think, decide and write.
 
+**[Try the demo](https://hyruuk.github.io/hyvault/)**: an invented vault, in your browser, with nothing to install. **[Set up yours](docs/start.md)**: from nothing to a first conversation with your assistant.
+
 | Today | Knowledge growth |
 | --- | --- |
 | ![Daily tasks beneath the hills](docs/images/today.png) | ![Opening a branch of conference notes](docs/images/tree.png) |
@@ -30,6 +32,8 @@ The assistant is the one you already use, as long as it can read and write a Git
 
 ### Run locally
 
+The short version. [Set up your vault](docs/start.md) goes step by step, with the assistant, its weekly review and the phone.
+
 Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and `git pull` brings updates. Use Git, GitHub CLI, Node.js 24 and [uv](https://docs.astral.sh/uv/). Choose an empty sibling directory and an unused private repository name.
 
 ```sh
@@ -47,7 +51,7 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 
 ### Explore hyvault
 
-[Start here](docs/guide.md) for a five-minute walkthrough, keyboard shortcuts and all ten visualizations.
+[The guide](docs/guide.md) has a five-minute walkthrough, keyboard shortcuts and all ten visualizations.
 
 - **Home** — Pick a few things for today, tick them off, and browse ten views of your work. Your assistant's questions and changes are one tab away.
 - **Tasks** — Sort captures, manage projects and schedule what comes back.
@@ -56,7 +60,7 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
 - **[Android and private hosting](app/MOBILE.md)** — Set up private access, build the widget and choose what it shows from its own app.
 - **[Command line](docs/cli.md)** — Add and check files from a terminal or a coding agent. Optionally let your computer group related notes, suggest papers and build a map of linked Markdown pages at night.
-- **[Assistant](docs/agents.md)** — Connect yours, and decide [what it may do](docs/contract.md). Email signals are optional.
+- **[Assistant](docs/agents.md)** — [Set it up in a conversation](docs/start.md#4-have-the-first-conversation), give it [skills](docs/agents.md#skills), and decide [what it may do](docs/contract.md). Email signals are optional.
 
 [Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](cli/src/hyvault/files/rules.md)
 

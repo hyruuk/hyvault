@@ -1,0 +1,1426 @@
+=== admin/Harbour permit.md
+---
+type: note
+kind: reference
+created: {{-361}}
+source: owner
+tags: [harbour]
+---
+Number of last year: on the receipt, in the blue folder. Valid one year.
+=== briefs/{{-5 file}}-weekly.md
+---
+type: brief
+kind: weekly
+date: {{-5}}
+created: {{-5}}T17:20
+source: agent
+---
+The eight texts are chosen, and plots 3 and 7 are green.
+
+You let the raft go and kept the owls. I split the field school in three steps, and gave a place to four loose notes.
+=== briefs/{{0 file}}-morning.md
+---
+type: brief
+kind: morning
+date: {{0}}
+proposed: [renew-the-harbour-permit, repair-the-field-microphone]
+created: {{0}}T06:50
+source: agent
+---
+## Since yesterday
+Noor prefers the second picture for the cover, you the third. I filed your line about the terns and linked it to [[Counting terns]].
+
+## To look at
+The harbour permit runs out in four days. The form takes five minutes.
+
+## You may like
+[[Two notes about the same silence]]: your note and a paper that do not agree.
+
+## For today
+- [[renew-the-harbour-permit]]: the last calm day before the date.
+- [[repair-the-field-microphone]]: the next night out is in three days.
+=== briefs/{{0 file}}-sticky.md
+---
+type: brief
+kind: sticky
+date: {{0}}
+created: {{0}}T06:50
+source: agent
+---
+- The spring tide is in three days, good for the low pools
+- [The quiet hour](../notes/fleeting/The%20hour%20nobody%20owns.md) could go with the cover
+=== config.yaml
+timezone: {{zone}}
+language: en
+themes_file: docs/themes.md
+=== handoff/{{-1 file}}-1850-agent-to-owner-two-kinds-of-silence.md
+---
+type: handoff
+from: agent
+to: owner
+subject: "A text on silence for the spring issue?"
+status: open
+created: {{-1}}T18:50
+source: agent
+choices: ["Make it a task", "Keep it as an idea", "No"]
+about: ["notes/fleeting/Two notes about the same silence.md"]
+---
+Your note [[The hour nobody owns]] and the paper [[Sound as a sign of life]] disagree about silence. I wrote down why it could make a text, in [[Two notes about the same silence]].
+=== handoff/{{-3 file}}-0700-agent-to-owner-tide-tables.md
+---
+type: handoff
+from: agent
+to: owner
+subject: "Leave the tide tables aside until spring?"
+status: done
+created: {{-3}}T07:00
+source: agent
+choices: ["Pause it", "Still active"]
+about: ["projects/tide-tables.md"]
+---
+Nothing moved there for a month, and the field school takes your Saturdays.
+=== handoff/{{-3 file}}-1230-owner-to-agent-tide-tables.md
+---
+type: handoff
+from: owner
+to: agent
+subject: "Leave the tide tables aside until spring?"
+status: done
+created: {{-3}}T12:30
+source: owner
+reply_to: {{-3 file}}-0700-agent-to-owner-tide-tables
+answer: Pause it
+---
+Pause it
+=== handoff/{{0 file}}-0655-agent-to-owner-order-of-the-issue.md
+---
+type: handoff
+from: agent
+to: owner
+subject: "Put the last steps of the spring issue in order?"
+status: open
+created: {{0}}T06:55
+source: agent
+choices: ["Do it", "Leave them as they are"]
+about: ["projects/sea-glass.md"]
+---
+Three tasks wait for each other: choose the paper, write the caption, read the proofs. I would show only the first, and bring the next one when it is done.
+=== inbox/{{-1 file}}-2115-lamp.md
+---
+type: capture
+created: {{-1}}T21:15
+source: app
+hint: task
+---
+lamp for the night walk, ask Tomas?
+=== inbox/{{0 file}}-0640-second-line.md
+---
+type: capture
+created: {{0}}T06:40
+source: app
+hint: note
+---
+second line: "warm on one side, like something just put down"
+=== journal/{{-1 year}}/{{-1}}.md
+---
+type: journal
+date: {{-1}}
+source: owner
+---
+**08:10** — Fog until ten. Heard the terns without seeing them, which is a way of counting too. [[Counting terns]]
+
+**18:40** — Noor likes the second picture. I like the third.
+=== journal/{{-13 year}}/{{-13}}.md
+---
+type: journal
+date: {{-13}}
+source: owner
+---
+**16:00** — First visit to the class. Eleven crabs.
+=== journal/{{-16 year}}/{{-16}}.md
+---
+type: journal
+date: {{-16}}
+source: owner
+---
+**12:20** — Plots 3 and 7 are green.
+=== journal/{{-2 year}}/{{-2}}.md
+---
+type: journal
+date: {{-2}}
+source: owner
+---
+**17:30** — Plot 3 from the same stone. The station called about the gauge.
+=== journal/{{-23 year}}/{{-23}}.md
+---
+type: journal
+date: {{-23}}
+source: owner
+---
+**19:00** — Read about glass all evening.
+=== journal/{{-30 year}}/{{-30}}.md
+---
+type: journal
+date: {{-30}}
+source: owner
+---
+**11:00** — The two maps, side by side on the floor.
+=== journal/{{-4 year}}/{{-4}}.md
+---
+type: journal
+date: {{-4}}
+source: owner
+---
+**13:00** — Lunch on the quay with Tomas. He remembers the café.
+=== journal/{{-6 year}}/{{-6}}.md
+---
+type: journal
+date: {{-6}}
+source: owner
+---
+**05:10** — Up for the recording. [[The hour nobody owns]].
+=== journal/{{-9 year}}/{{-9}}.md
+---
+type: journal
+date: {{-9}}
+source: owner
+---
+**21:00** — Listened to all of March. Tired, happy.
+=== knowledge/graph.json
+{"nodes":[{"id":"notes/permanent/A shore is an archive.md","title":"A shore is an archive","theme":"shore","tags":["shore","memory"]},{"id":"notes/permanent/Slow looking.md","title":"Slow looking","theme":"looking","tags":["attention","drawing"]},{"id":"notes/permanent/Order of return.md","title":"Order of return","theme":"marsh","tags":["marsh","recovery"]},{"id":"notes/fleeting/Listening is a kind of drawing.md","title":"Listening is a kind of drawing","theme":"sound","tags":["sound","attention"]},{"id":"notes/fleeting/Lists are small archives.md","title":"Lists are small archives","theme":"shore","tags":["memory"]},{"id":"notes/fleeting/The hour nobody owns.md","title":"The hour nobody owns","theme":"sound","tags":["sound","night"]},{"id":"notes/fleeting/Green glass is older.md","title":"Green glass is older","theme":"shore","tags":["shore","glass"]},{"id":"notes/fleeting/A map that forgets.md","title":"A map that forgets","theme":"tides","tags":["maps","memory"]},{"id":"notes/fleeting/Children count better than I do.md","title":"Children count better than I do","theme":"looking","tags":["attention","school"]},{"id":"notes/fleeting/Same stone, same hour.md","title":"Same stone, same hour","theme":"marsh","tags":["marsh","method"]},{"id":"notes/fleeting/Two notes about the same silence.md","title":"Two notes about the same silence","theme":"sound","tags":["sound","night"]},{"id":"notes/drafts/Opening text for the spring issue.md","title":"Opening text for the spring issue","theme":"shore","tags":["glass","writing"]},{"id":"notes/reference/How to read a tide table.md","title":"How to read a tide table","theme":"tides","tags":["tides","method"]},{"id":"notes/literature/An atlas of salt marshes.md","title":"An atlas of salt marshes","theme":"marsh","tags":["marsh","maps"]},{"id":"notes/literature/Field audio at dawn.md","title":"Field audio at dawn","theme":"sound","tags":["sound","method"]},{"id":"notes/literature/The language of tides.md","title":"The language of tides","theme":"tides","tags":["tides"]},{"id":"notes/literature/When wetlands breathe.md","title":"When wetlands breathe","theme":"marsh","tags":["marsh","recovery"]},{"id":"notes/literature/Shorebirds after the storm.md","title":"Shorebirds after the storm","theme":null,"tags":["birds","recovery"]},{"id":"notes/literature/Reeds and recovery.md","title":"Reeds and recovery","theme":"marsh","tags":["marsh","recovery"]},{"id":"notes/literature/Mapping shallow pools.md","title":"Mapping shallow pools","theme":"tides","tags":["maps","method"]},{"id":"notes/literature/Sound as a sign of life.md","title":"Sound as a sign of life","theme":"sound","tags":["sound","recovery"]},{"id":"notes/literature/Glass in the sand.md","title":"Glass in the sand","theme":"shore","tags":["glass","shore"]},{"id":"notes/literature/Counting terns.md","title":"Counting terns","theme":null,"tags":["birds","method"]},{"id":"notes/literature/The edge of the sea room.md","title":"The edge of the sea room","theme":"shore","tags":["shore","writing"]},{"id":"notes/literature/A year of tides.md","title":"A year of tides","theme":"tides","tags":["tides","writing"]},{"id":"notes/literature/Small harbours.md","title":"Small harbours","theme":null,"tags":["harbour","memory"]},{"id":"notes/literature/Coastal fieldwork days.md","title":"Coastal fieldwork days","theme":null,"tags":["method","marsh"]},{"id":"notes/literature/Listening to water.md","title":"Listening to water","theme":"sound","tags":["sound"]},{"id":"notes/literature/Drawing plants.md","title":"Drawing plants","theme":"looking","tags":["drawing"]},{"id":"notes/literature/Reading charts.md","title":"Reading charts","theme":"tides","tags":["maps","tides"]},{"id":"notes/literature/Knots.md","title":"Knots","theme":null,"tags":["harbour"]},{"id":"notes/literature/A letter from the station.md","title":"A letter from the station","theme":"marsh","tags":["marsh","birds"]}],"edges":[{"source":"notes/permanent/A shore is an archive.md","target":"notes/literature/Glass in the sand.md","kind":"link","weight":1},{"source":"notes/permanent/A shore is an archive.md","target":"notes/permanent/Order of return.md","kind":"link","weight":1},{"source":"notes/permanent/A shore is an archive.md","target":"notes/fleeting/Lists are small archives.md","kind":"link","weight":1},{"source":"notes/permanent/A shore is an archive.md","target":"notes/literature/Small harbours.md","kind":"similar","weight":0.641},{"source":"notes/permanent/Slow looking.md","target":"notes/literature/Drawing plants.md","kind":"link","weight":1},{"source":"notes/permanent/Slow looking.md","target":"notes/fleeting/Listening is a kind of drawing.md","kind":"link","weight":1},{"source":"notes/permanent/Order of return.md","target":"notes/literature/Reeds and recovery.md","kind":"link","weight":1},{"source":"notes/permanent/Order of return.md","target":"notes/literature/When wetlands breathe.md","kind":"link","weight":1},{"source":"notes/fleeting/Listening is a kind of drawing.md","target":"notes/literature/Field audio at dawn.md","kind":"link","weight":1},{"source":"notes/fleeting/Listening is a kind of drawing.md","target":"notes/literature/Listening to water.md","kind":"similar","weight":0.717},{"source":"notes/fleeting/Listening is a kind of drawing.md","target":"notes/fleeting/The hour nobody owns.md","kind":"similar","weight":0.649},{"source":"notes/fleeting/Lists are small archives.md","target":"notes/literature/Small harbours.md","kind":"similar","weight":0.712},{"source":"notes/fleeting/The hour nobody owns.md","target":"notes/literature/Sound as a sign of life.md","kind":"link","weight":1},{"source":"notes/fleeting/The hour nobody owns.md","target":"notes/fleeting/Two notes about the same silence.md","kind":"similar","weight":0.91},{"source":"notes/fleeting/Green glass is older.md","target":"notes/literature/Glass in the sand.md","kind":"link","weight":1},{"source":"notes/fleeting/A map that forgets.md","target":"notes/literature/Mapping shallow pools.md","kind":"link","weight":1},{"source":"notes/fleeting/A map that forgets.md","target":"notes/fleeting/Lists are small archives.md","kind":"similar","weight":0.711},{"source":"notes/fleeting/A map that forgets.md","target":"notes/permanent/A shore is an archive.md","kind":"similar","weight":0.652},{"source":"notes/fleeting/Children count better than I do.md","target":"notes/permanent/Slow looking.md","kind":"link","weight":1},{"source":"notes/fleeting/Children count better than I do.md","target":"notes/fleeting/Listening is a kind of drawing.md","kind":"similar","weight":0.642},{"source":"notes/fleeting/Two notes about the same silence.md","target":"notes/fleeting/The hour nobody owns.md","kind":"link","weight":1},{"source":"notes/fleeting/Two notes about the same silence.md","target":"notes/literature/Sound as a sign of life.md","kind":"link","weight":1},{"source":"notes/drafts/Opening text for the spring issue.md","target":"notes/permanent/A shore is an archive.md","kind":"link","weight":1},{"source":"notes/drafts/Opening text for the spring issue.md","target":"notes/literature/The edge of the sea room.md","kind":"similar","weight":0.648},{"source":"notes/reference/How to read a tide table.md","target":"notes/literature/The language of tides.md","kind":"similar","weight":0.702},{"source":"notes/literature/An atlas of salt marshes.md","target":"notes/permanent/Order of return.md","kind":"link","weight":1},{"source":"notes/literature/An atlas of salt marshes.md","target":"notes/literature/Coastal fieldwork days.md","kind":"similar","weight":0.652},{"source":"notes/literature/Field audio at dawn.md","target":"notes/literature/Listening to water.md","kind":"similar","weight":0.704},{"source":"notes/literature/Field audio at dawn.md","target":"notes/fleeting/Same stone, same hour.md","kind":"similar","weight":0.653},{"source":"notes/literature/The language of tides.md","target":"notes/reference/How to read a tide table.md","kind":"link","weight":1},{"source":"notes/literature/Shorebirds after the storm.md","target":"notes/permanent/Order of return.md","kind":"link","weight":1},{"source":"notes/literature/Shorebirds after the storm.md","target":"notes/literature/When wetlands breathe.md","kind":"similar","weight":0.653},{"source":"notes/literature/Reeds and recovery.md","target":"notes/literature/When wetlands breathe.md","kind":"link","weight":1},{"source":"notes/literature/Mapping shallow pools.md","target":"notes/fleeting/Same stone, same hour.md","kind":"similar","weight":0.649},{"source":"notes/literature/Sound as a sign of life.md","target":"notes/literature/Field audio at dawn.md","kind":"link","weight":1},{"source":"notes/literature/Sound as a sign of life.md","target":"notes/fleeting/The hour nobody owns.md","kind":"similar","weight":0.651},{"source":"notes/literature/Glass in the sand.md","target":"notes/fleeting/Green glass is older.md","kind":"similar","weight":0.917},{"source":"notes/literature/Counting terns.md","target":"notes/literature/Shorebirds after the storm.md","kind":"link","weight":1},{"source":"notes/literature/Counting terns.md","target":"notes/literature/Field audio at dawn.md","kind":"similar","weight":0.653},{"source":"notes/literature/Counting terns.md","target":"notes/fleeting/Same stone, same hour.md","kind":"similar","weight":0.652},{"source":"notes/literature/The edge of the sea room.md","target":"notes/permanent/A shore is an archive.md","kind":"link","weight":1},{"source":"notes/literature/A year of tides.md","target":"notes/literature/The language of tides.md","kind":"link","weight":1},{"source":"notes/literature/A year of tides.md","target":"notes/reference/How to read a tide table.md","kind":"similar","weight":0.652},{"source":"notes/literature/Small harbours.md","target":"notes/permanent/A shore is an archive.md","kind":"link","weight":1},{"source":"notes/literature/Coastal fieldwork days.md","target":"notes/fleeting/Same stone, same hour.md","kind":"similar","weight":0.905},{"source":"notes/literature/Coastal fieldwork days.md","target":"notes/literature/When wetlands breathe.md","kind":"similar","weight":0.653},{"source":"notes/literature/Listening to water.md","target":"notes/literature/The language of tides.md","kind":"link","weight":1},{"source":"notes/literature/Listening to water.md","target":"notes/fleeting/The hour nobody owns.md","kind":"similar","weight":0.719},{"source":"notes/literature/Listening to water.md","target":"notes/fleeting/Two notes about the same silence.md","kind":"similar","weight":0.713},{"source":"notes/literature/Drawing plants.md","target":"notes/permanent/Slow looking.md","kind":"similar","weight":0.713},{"source":"notes/literature/Reading charts.md","target":"notes/reference/How to read a tide table.md","kind":"link","weight":1},{"source":"notes/literature/Reading charts.md","target":"notes/literature/The language of tides.md","kind":"similar","weight":0.704},{"source":"notes/literature/Knots.md","target":"notes/literature/Small harbours.md","kind":"similar","weight":0.7},{"source":"notes/literature/A letter from the station.md","target":"notes/literature/Counting terns.md","kind":"link","weight":1},{"source":"notes/literature/A letter from the station.md","target":"notes/literature/Shorebirds after the storm.md","kind":"similar","weight":0.651},{"source":"notes/literature/A letter from the station.md","target":"notes/permanent/Order of return.md","kind":"similar","weight":0.651}]}
+=== knowledge/papers.json
+{"by_theme":{"marsh":[{"title":"An invented paper on mud that remembers","authors":["A. Example","B. Example"],"year":2024,"venue":"Journal of Imaginary Shores","openalex_id":"demo-1","why":"Order of return"}],"sound":[{"title":"An invented paper on what owls leave out","authors":["C. Example"],"year":2023,"venue":"Journal of Imaginary Shores","openalex_id":"demo-2","why":"The hour nobody owns"}]}}
+=== knowledge/related.json
+{"notes":{"notes/permanent/A shore is an archive.md":[{"path":"notes/fleeting/Lists are small archives.md","score":0.705},{"path":"notes/literature/Small harbours.md","score":0.641},{"path":"notes/fleeting/A map that forgets.md","score":0.641},{"path":"notes/literature/Glass in the sand.md","score":0.636},{"path":"notes/literature/The edge of the sea room.md","score":0.635}],"notes/permanent/Slow looking.md":[{"path":"notes/literature/Drawing plants.md","score":0.715},{"path":"notes/fleeting/Listening is a kind of drawing.md","score":0.652},{"path":"notes/fleeting/Children count better than I do.md","score":0.649}],"notes/permanent/Order of return.md":[{"path":"notes/literature/When wetlands breathe.md","score":0.906},{"path":"notes/literature/Reeds and recovery.md","score":0.902},{"path":"notes/literature/Coastal fieldwork days.md","score":0.652},{"path":"notes/literature/A letter from the station.md","score":0.65},{"path":"notes/literature/An atlas of salt marshes.md","score":0.644}],"notes/fleeting/Listening is a kind of drawing.md":[{"path":"notes/literature/Listening to water.md","score":0.717},{"path":"notes/fleeting/The hour nobody owns.md","score":0.649},{"path":"notes/permanent/Slow looking.md","score":0.649},{"path":"notes/literature/Sound as a sign of life.md","score":0.648},{"path":"notes/literature/Field audio at dawn.md","score":0.646}],"notes/fleeting/Lists are small archives.md":[{"path":"notes/permanent/A shore is an archive.md","score":0.718},{"path":"notes/literature/Small harbours.md","score":0.712},{"path":"notes/fleeting/A map that forgets.md","score":0.702}],"notes/fleeting/The hour nobody owns.md":[{"path":"notes/fleeting/Two notes about the same silence.md","score":0.91},{"path":"notes/literature/Listening to water.md","score":0.702},{"path":"notes/fleeting/Listening is a kind of drawing.md","score":0.647},{"path":"notes/literature/Sound as a sign of life.md","score":0.643},{"path":"notes/literature/Field audio at dawn.md","score":0.637}],"notes/fleeting/Green glass is older.md":[{"path":"notes/literature/Glass in the sand.md","score":0.911},{"path":"notes/permanent/A shore is an archive.md","score":0.652},{"path":"notes/drafts/Opening text for the spring issue.md","score":0.651},{"path":"notes/literature/The edge of the sea room.md","score":0.639}],"notes/fleeting/A map that forgets.md":[{"path":"notes/fleeting/Lists are small archives.md","score":0.711},{"path":"notes/permanent/A shore is an archive.md","score":0.652},{"path":"notes/literature/An atlas of salt marshes.md","score":0.651},{"path":"notes/literature/Mapping shallow pools.md","score":0.65},{"path":"notes/literature/Small harbours.md","score":0.644}],"notes/fleeting/Children count better than I do.md":[{"path":"notes/permanent/Slow looking.md","score":0.645},{"path":"notes/fleeting/Listening is a kind of drawing.md","score":0.642}],"notes/fleeting/Same stone, same hour.md":[{"path":"notes/literature/Coastal fieldwork days.md","score":0.909},{"path":"notes/literature/An atlas of salt marshes.md","score":0.65},{"path":"notes/literature/Reeds and recovery.md","score":0.646},{"path":"notes/literature/Counting terns.md","score":0.644},{"path":"notes/literature/A letter from the station.md","score":0.64}],"notes/fleeting/Two notes about the same silence.md":[{"path":"notes/fleeting/The hour nobody owns.md","score":0.904},{"path":"notes/literature/Listening to water.md","score":0.713},{"path":"notes/fleeting/Listening is a kind of drawing.md","score":0.653},{"path":"notes/literature/Field audio at dawn.md","score":0.642},{"path":"notes/literature/Sound as a sign of life.md","score":0.637}],"notes/drafts/Opening text for the spring issue.md":[{"path":"notes/literature/The edge of the sea room.md","score":0.648},{"path":"notes/literature/Glass in the sand.md","score":0.64},{"path":"notes/literature/A year of tides.md","score":0.64},{"path":"notes/fleeting/Green glass is older.md","score":0.639}],"notes/reference/How to read a tide table.md":[{"path":"notes/literature/The language of tides.md","score":0.702},{"path":"notes/literature/Field audio at dawn.md","score":0.651},{"path":"notes/literature/A year of tides.md","score":0.649},{"path":"notes/literature/Coastal fieldwork days.md","score":0.646},{"path":"notes/fleeting/Same stone, same hour.md","score":0.645}],"notes/literature/An atlas of salt marshes.md":[{"path":"notes/literature/A letter from the station.md","score":0.653},{"path":"notes/literature/Coastal fieldwork days.md","score":0.652},{"path":"notes/literature/Mapping shallow pools.md","score":0.651},{"path":"notes/literature/Reading charts.md","score":0.648},{"path":"notes/literature/Reeds and recovery.md","score":0.647}],"notes/literature/Field audio at dawn.md":[{"path":"notes/literature/Listening to water.md","score":0.704},{"path":"notes/fleeting/Same stone, same hour.md","score":0.653},{"path":"notes/literature/Mapping shallow pools.md","score":0.652},{"path":"notes/literature/Counting terns.md","score":0.65},{"path":"notes/fleeting/Two notes about the same silence.md","score":0.649}],"notes/literature/The language of tides.md":[{"path":"notes/reference/How to read a tide table.md","score":0.709},{"path":"notes/literature/Reading charts.md","score":0.708},{"path":"notes/literature/A year of tides.md","score":0.703}],"notes/literature/When wetlands breathe.md":[{"path":"notes/permanent/Order of return.md","score":0.919},{"path":"notes/literature/Reeds and recovery.md","score":0.903},{"path":"notes/literature/Sound as a sign of life.md","score":0.649},{"path":"notes/literature/Coastal fieldwork days.md","score":0.641},{"path":"notes/fleeting/Same stone, same hour.md","score":0.64}],"notes/literature/Shorebirds after the storm.md":[{"path":"notes/literature/When wetlands breathe.md","score":0.653},{"path":"notes/literature/Reeds and recovery.md","score":0.642},{"path":"notes/literature/Sound as a sign of life.md","score":0.637},{"path":"notes/permanent/Order of return.md","score":0.635},{"path":"notes/literature/Counting terns.md","score":0.635}],"notes/literature/Reeds and recovery.md":[{"path":"notes/permanent/Order of return.md","score":0.903},{"path":"notes/literature/When wetlands breathe.md","score":0.901},{"path":"notes/literature/Coastal fieldwork days.md","score":0.653},{"path":"notes/fleeting/Same stone, same hour.md","score":0.647},{"path":"notes/literature/Shorebirds after the storm.md","score":0.643}],"notes/literature/Mapping shallow pools.md":[{"path":"notes/literature/An atlas of salt marshes.md","score":0.653},{"path":"notes/fleeting/Same stone, same hour.md","score":0.649},{"path":"notes/fleeting/A map that forgets.md","score":0.644},{"path":"notes/literature/Field audio at dawn.md","score":0.643},{"path":"notes/reference/How to read a tide table.md","score":0.642}],"notes/literature/Sound as a sign of life.md":[{"path":"notes/literature/Listening to water.md","score":0.704},{"path":"notes/fleeting/The hour nobody owns.md","score":0.651},{"path":"notes/fleeting/Two notes about the same silence.md","score":0.65},{"path":"notes/literature/Field audio at dawn.md","score":0.643},{"path":"notes/permanent/Order of return.md","score":0.642}],"notes/literature/Glass in the sand.md":[{"path":"notes/fleeting/Green glass is older.md","score":0.917},{"path":"notes/permanent/A shore is an archive.md","score":0.638},{"path":"notes/drafts/Opening text for the spring issue.md","score":0.636},{"path":"notes/literature/The edge of the sea room.md","score":0.634}],"notes/literature/Counting terns.md":[{"path":"notes/literature/Field audio at dawn.md","score":0.653},{"path":"notes/fleeting/Same stone, same hour.md","score":0.652},{"path":"notes/literature/Mapping shallow pools.md","score":0.651},{"path":"notes/literature/A letter from the station.md","score":0.649},{"path":"notes/literature/Coastal fieldwork days.md","score":0.646}],"notes/literature/The edge of the sea room.md":[{"path":"notes/literature/A year of tides.md","score":0.651},{"path":"notes/permanent/A shore is an archive.md","score":0.648},{"path":"notes/fleeting/Green glass is older.md","score":0.643},{"path":"notes/literature/Glass in the sand.md","score":0.638},{"path":"notes/drafts/Opening text for the spring issue.md","score":0.635}],"notes/literature/A year of tides.md":[{"path":"notes/literature/The language of tides.md","score":0.707},{"path":"notes/reference/How to read a tide table.md","score":0.652},{"path":"notes/drafts/Opening text for the spring issue.md","score":0.651},{"path":"notes/literature/Reading charts.md","score":0.649},{"path":"notes/literature/The edge of the sea room.md","score":0.646}],"notes/literature/Small harbours.md":[{"path":"notes/fleeting/Lists are small archives.md","score":0.716},{"path":"notes/literature/Knots.md","score":0.713},{"path":"notes/permanent/A shore is an archive.md","score":0.646},{"path":"notes/fleeting/A map that forgets.md","score":0.644}],"notes/literature/Coastal fieldwork days.md":[{"path":"notes/fleeting/Same stone, same hour.md","score":0.905},{"path":"notes/literature/When wetlands breathe.md","score":0.653},{"path":"notes/literature/Reeds and recovery.md","score":0.653},{"path":"notes/reference/How to read a tide table.md","score":0.652},{"path":"notes/literature/An atlas of salt marshes.md","score":0.652}],"notes/literature/Listening to water.md":[{"path":"notes/fleeting/The hour nobody owns.md","score":0.719},{"path":"notes/fleeting/Two notes about the same silence.md","score":0.713},{"path":"notes/literature/Sound as a sign of life.md","score":0.703},{"path":"notes/fleeting/Listening is a kind of drawing.md","score":0.703},{"path":"notes/literature/Field audio at dawn.md","score":0.701}],"notes/literature/Drawing plants.md":[{"path":"notes/permanent/Slow looking.md","score":0.713}],"notes/literature/Reading charts.md":[{"path":"notes/literature/The language of tides.md","score":0.704},{"path":"notes/literature/An atlas of salt marshes.md","score":0.652},{"path":"notes/literature/A year of tides.md","score":0.652},{"path":"notes/reference/How to read a tide table.md","score":0.648},{"path":"notes/fleeting/A map that forgets.md","score":0.645}],"notes/literature/Knots.md":[{"path":"notes/literature/Small harbours.md","score":0.7}],"notes/literature/A letter from the station.md":[{"path":"notes/literature/Shorebirds after the storm.md","score":0.651},{"path":"notes/permanent/Order of return.md","score":0.651},{"path":"notes/literature/Counting terns.md","score":0.651},{"path":"notes/literature/An atlas of salt marshes.md","score":0.65},{"path":"notes/literature/When wetlands breathe.md","score":0.649}]}}
+=== knowledge/themes.json
+{"themes":[{"id":"marsh","label":"The marsh and its return","keywords":["marsh","storm","reeds","return"],"notes":["notes/permanent/Order of return.md","notes/fleeting/Same stone, same hour.md","notes/literature/An atlas of salt marshes.md","notes/literature/When wetlands breathe.md","notes/literature/Shorebirds after the storm.md","notes/literature/Reeds and recovery.md","notes/literature/Sound as a sign of life.md","notes/literature/Coastal fieldwork days.md","notes/literature/A letter from the station.md"],"size":9,"named":true,"research":true},{"id":"sound","label":"Sound and night","keywords":["recording","dawn","silence"],"notes":["notes/fleeting/Listening is a kind of drawing.md","notes/fleeting/The hour nobody owns.md","notes/fleeting/Two notes about the same silence.md","notes/literature/Field audio at dawn.md","notes/literature/Sound as a sign of life.md","notes/literature/Listening to water.md"],"size":6,"named":true,"research":true},{"id":"shore","label":"What the shore keeps","keywords":["glass","archive","memory"],"notes":["notes/permanent/A shore is an archive.md","notes/fleeting/Lists are small archives.md","notes/fleeting/Green glass is older.md","notes/fleeting/A map that forgets.md","notes/drafts/Opening text for the spring issue.md","notes/literature/Glass in the sand.md","notes/literature/The edge of the sea room.md","notes/literature/Small harbours.md"],"size":8,"named":true,"research":true},{"id":"looking","label":"Ways of looking","keywords":["drawing","attention","plants"],"notes":["notes/permanent/Slow looking.md","notes/fleeting/Listening is a kind of drawing.md","notes/fleeting/Children count better than I do.md","notes/literature/Drawing plants.md"],"size":4,"named":true,"research":true},{"id":"tides","label":"Tides and maps","keywords":["tide","charts","pools"],"notes":["notes/fleeting/A map that forgets.md","notes/reference/How to read a tide table.md","notes/literature/An atlas of salt marshes.md","notes/literature/The language of tides.md","notes/literature/Mapping shallow pools.md","notes/literature/A year of tides.md","notes/literature/Reading charts.md"],"size":7,"named":true,"research":true}]}
+=== notes/drafts/Opening text for the spring issue.md
+---
+type: note
+kind: draft
+created: {{-3}}T10:12
+source: owner
+tags: [glass, writing]
+---
+You find it by not looking for it. A green dot among the grey ones, warm on one side.
+
+Somebody drank from it once. (find a better second line)
+
+## Links
+- [[A shore is an archive]]
+=== notes/fleeting/A map that forgets.md
+---
+type: note
+kind: fleeting
+created: {{-30}}T10:12
+source: owner
+tags: [maps, memory]
+---
+The two old maps do not agree about the north shore. Maybe both were right.
+
+## Links
+- [[Mapping shallow pools]]
+=== notes/fleeting/Children count better than I do.md
+---
+type: note
+kind: fleeting
+created: {{-13}}T10:12
+source: owner
+tags: [attention, school]
+---
+They found eleven crabs in the pool where I had three.
+
+## Links
+- [[Slow looking]]
+=== notes/fleeting/Green glass is older.md
+---
+type: note
+kind: fleeting
+created: {{-4}}T10:12
+source: owner
+tags: [shore, glass]
+---
+Or only more common before. Ask at the museum.
+
+## Links
+- [[Glass in the sand]]
+=== notes/fleeting/Listening is a kind of drawing.md
+---
+type: note
+kind: fleeting
+created: {{-9}}T10:12
+source: owner
+tags: [sound, attention]
+---
+On the tape the shore has a near side and a far side. I could draw it.
+
+## Links
+- [[Field audio at dawn]]
+=== notes/fleeting/Lists are small archives.md
+---
+type: note
+kind: fleeting
+created: {{-21}}T10:12
+source: owner
+tags: [memory]
+---
+Ten birds, eight texts, twelve plots. A list is what I decided to keep.
+=== notes/fleeting/Same stone, same hour.md
+---
+type: note
+kind: fleeting
+created: {{-2}}T10:12
+source: owner
+tags: [marsh, method]
+---
+A photograph from the same stone every two weeks is worth more than fifty good ones.
+=== notes/fleeting/The hour nobody owns.md
+---
+type: note
+kind: fleeting
+created: {{-6}}T10:12
+source: owner
+tags: [sound, night]
+---
+Between four and five the boats have not left and the birds have not started.
+
+## Links
+- [[Sound as a sign of life]]
+=== notes/fleeting/Two notes about the same silence.md
+---
+type: note
+kind: fleeting
+created: {{-1}}T10:12
+source: agent
+tags: [sound, night]
+author: agent
+---
+Your note on the hour nobody owns and the paper on sound as a sign of life say opposite things about silence: for you it is a pause, for the paper it is a loss. That could be the subject of a text for the spring issue.
+
+## Links
+- [[The hour nobody owns]]
+- [[Sound as a sign of life]]
+=== notes/literature/A letter from the station.md
+---
+type: note
+kind: literature
+created: {{-7}}T10:12
+source: owner
+tags: [marsh, birds]
+reading_type: other
+---
+The terns came nine days early. They would like the gauge back.
+
+## Links
+- [[Counting terns]]
+=== notes/literature/A year of tides.md
+---
+type: note
+kind: literature
+created: {{-110}}T10:12
+source: owner
+tags: [tides, writing]
+reading_type: book
+---
+One page a day. The dull days are the best ones.
+
+## Links
+- [[The language of tides]]
+=== notes/literature/An atlas of salt marshes.md
+---
+type: note
+kind: literature
+created: {{-75}}T10:12
+source: owner
+tags: [marsh, maps]
+reading_type: talk
+---
+Every marsh drawn at the same scale. The small ones matter more than their size.
+
+## Links
+- [[Order of return]]
+=== notes/literature/Coastal fieldwork days.md
+---
+type: note
+kind: literature
+created: {{-44}}T10:12
+source: owner
+tags: [method, marsh]
+reading_type: conference
+---
+Two days in a hall, one in the mud. The third was the good one.
+=== notes/literature/Counting terns.md
+---
+type: note
+kind: literature
+created: {{-11}}T10:12
+source: owner
+tags: [birds, method]
+reading_type: paper
+---
+Count twice, from two places, and keep both numbers.
+
+## Links
+- [[Shorebirds after the storm]]
+=== notes/literature/Drawing plants.md
+---
+type: note
+kind: literature
+created: {{-130}}T10:12
+source: owner
+tags: [drawing]
+reading_type: course
+---
+Start with the shape of the air around it.
+=== notes/literature/Field audio at dawn.md
+---
+type: note
+kind: literature
+created: {{-26}}T10:12
+source: owner
+tags: [sound, method]
+reading_type: talk
+---
+Arrive an hour before you record. The place needs time to forget you.
+=== notes/literature/Glass in the sand.md
+---
+type: note
+kind: literature
+created: {{-23}}T10:12
+source: owner
+tags: [glass, shore]
+reading_type: paper
+---
+It takes forty years for an edge to go. The colour says where, the shape says how long.
+=== notes/literature/Knots.md
+---
+type: note
+kind: literature
+created: {{-101}}T10:12
+source: owner
+tags: [harbour]
+reading_type: course
+---
+A good knot is one you can undo.
+=== notes/literature/Listening to water.md
+---
+type: note
+kind: literature
+created: {{-15}}T10:12
+source: owner
+tags: [sound]
+reading_type: conference
+---
+Somebody played a whole tide in four minutes.
+
+## Links
+- [[The language of tides]]
+=== notes/literature/Mapping shallow pools.md
+---
+type: note
+kind: literature
+created: {{-33}}T10:12
+source: owner
+tags: [maps, method]
+reading_type: paper
+---
+A pool is never the same size twice, so they map its habits.
+=== notes/literature/Reading charts.md
+---
+type: note
+kind: literature
+created: {{-84}}T10:12
+source: owner
+tags: [maps, tides]
+reading_type: course
+---
+The numbers are depths, the letters are what is at the bottom.
+
+## Links
+- [[How to read a tide table]]
+=== notes/literature/Reeds and recovery.md
+---
+type: note
+kind: literature
+created: {{-58}}T10:12
+source: owner
+tags: [marsh, recovery]
+reading_type: paper
+---
+Twelve years, forty plots. Reeds come third, not first.
+
+## Links
+- [[When wetlands breathe]]
+=== notes/literature/Shorebirds after the storm.md
+---
+type: note
+kind: literature
+created: {{-40}}T10:12
+source: owner
+tags: [birds, recovery]
+reading_type: paper
+---
+The birds return before their food does. Nobody knows what they wait for.
+
+## Links
+- [[Order of return]]
+=== notes/literature/Small harbours.md
+---
+type: note
+kind: literature
+created: {{-52}}T10:12
+source: owner
+tags: [harbour, memory]
+reading_type: book
+---
+What closes first is the café.
+
+## Links
+- [[A shore is an archive]]
+=== notes/literature/Sound as a sign of life.md
+---
+type: note
+kind: literature
+created: {{-18}}T10:12
+source: owner
+tags: [sound, recovery]
+reading_type: paper
+---
+You can hear a reef recover before you can see it. Silence is a loss.
+
+## Links
+- [[Field audio at dawn]]
+=== notes/literature/The edge of the sea room.md
+---
+type: note
+kind: literature
+created: {{-95}}T10:12
+source: owner
+tags: [shore, writing]
+reading_type: book
+---
+A house where one wall is weather.
+
+## Links
+- [[A shore is an archive]]
+=== notes/literature/The language of tides.md
+---
+type: note
+kind: literature
+created: {{-64}}T10:12
+source: owner
+tags: [tides]
+reading_type: talk
+---
+Fishermen had eleven words for low water. Three are left.
+
+## Links
+- [[How to read a tide table]]
+=== notes/literature/When wetlands breathe.md
+---
+type: note
+kind: literature
+created: {{-48}}T10:12
+source: owner
+tags: [marsh, recovery]
+reading_type: talk
+---
+Mud takes and gives back. The rhythm is slower than a season.
+=== notes/permanent/A shore is an archive.md
+---
+type: note
+kind: permanent
+created: {{-88}}T10:12
+source: owner
+tags: [shore, memory]
+---
+What the sea leaves is a record, but nobody chose what goes in it. A bottle, a nail, a word on a plank: each says that something happened, and almost never what.
+
+So a shore is read the way old papers are read: by what is next to what.
+
+## Links
+- [[Glass in the sand]]
+- [[Order of return]]
+- [[Lists are small archives]]
+=== notes/permanent/Order of return.md
+---
+type: note
+kind: permanent
+created: {{-60}}T10:12
+source: owner
+tags: [marsh, recovery]
+---
+After a storm the marsh does not come back all at once. First the ones that hold the mud, then the ones that need it held.
+
+The order matters more than the number. A full list of plants in the wrong order would not be a marsh.
+
+## Links
+- [[Reeds and recovery]]
+- [[When wetlands breathe]]
+=== notes/permanent/Slow looking.md
+---
+type: note
+kind: permanent
+created: {{-140}}T10:12
+source: owner
+tags: [attention, drawing]
+---
+Drawing is not a way to show what I saw. It is a way to see it. After ten minutes the plant changes: the hairs, the bend, the leaf that is not like the others.
+
+A photograph lets me leave. A pencil makes me stay.
+
+## Links
+- [[Drawing plants]]
+- [[Listening is a kind of drawing]]
+=== notes/personal/lists/Books.md
+---
+type: note
+kind: personal
+created: {{-200}}
+source: owner
+---
+- The one about lighthouses that Noor lent me
+- Something on knots
+- A novel with no sea in it
+=== notes/personal/lists/Gifts.md
+---
+type: note
+kind: personal
+created: {{-150}}
+source: owner
+---
+- Noor: a print of the sea holly
+- Tomas: good rope
+=== notes/reference/How to read a tide table.md
+---
+type: note
+kind: reference
+created: {{-70}}T10:12
+source: owner
+tags: [tides, method]
+---
+Heights are above the lowest tide. Add an hour in summer. The pools are out for about two hours around low water.
+=== projects/field-school.md
+---
+type: project
+title: Field school
+status: active
+area: teaching
+summary: Four Saturdays outside with a class of twelve.
+created: {{-120}}
+source: owner
+---
+What I want them to leave with: [[Slow looking]].
+=== projects/home.md
+---
+type: project
+title: Home
+status: permanent
+area: perso
+summary: The flat, the bike, the papers.
+created: {{-120}}
+source: owner
+---
+=== projects/night-sounds.md
+---
+type: project
+title: Night sounds
+status: active
+area: research
+summary: Recordings of the shore between dusk and dawn.
+created: {{-120}}
+source: owner
+---
+One hour before dawn, the same three places. The recordings stay on the station's drive.
+=== projects/old-harbour.md
+---
+type: project
+title: Old harbour
+status: active
+area: community
+summary: An afternoon of walks and stories with the people who worked there.
+created: {{-120}}
+source: owner
+---
+Walks at two, stories at four, soup at six.
+=== projects/plant-atlas.md
+---
+type: project
+title: Plant atlas
+status: active
+area: art
+summary: A drawn atlas of the plants between the harbour and the north shore.
+created: {{-120}}
+source: owner
+---
+One plate per plant: the whole, the seed, the place.
+=== projects/salt-marsh.md
+---
+type: project
+title: Salt marsh
+status: active
+area: research
+summary: What comes back in a marsh after a storm, and in which order.
+created: {{-120}}
+source: owner
+---
+Twelve plots, visited every second week.
+
+- {{-16}}: plots 3 and 7 are green again. See [[Order of return]].
+- {{-2}}: the station asked for the tide gauge back.
+=== projects/sea-glass.md
+---
+type: project
+title: Sea glass
+status: active
+area: art
+summary: The spring issue of a small magazine about the shore.
+created: {{-120}}
+source: owner
+---
+Thirty-two pages, eight texts, one long photograph in the middle. Noor does the layout.
+
+The idea behind it: [[A shore is an archive]].
+=== projects/tide-tables.md
+---
+type: project
+title: Tide tables
+status: paused
+area: research
+summary: A pocket tide table that anyone can read.
+created: {{-120}}
+source: owner
+resume: {{+24}}
+---
+=== tasks/answer-the-museum.md
+---
+type: task
+title: Answer the museum
+project: salt-marsh
+status: done
+done: {{-23}}
+created: {{-29}}T09:20
+source: owner
+---
+=== tasks/ask-about-the-boat.md
+---
+type: task
+title: Ask about the boat for the east quay
+project: old-harbour
+status: waiting
+waiting_on: Tomas
+follow_up: {{+1}}
+created: {{-12}}T09:20
+source: owner
+---
+Six people, one hour, only if the sea is flat.
+=== tasks/ask-for-stories.md
+---
+type: task
+title: Ask three people for a story
+project: old-harbour
+status: open
+created: {{-35}}T09:20
+source: owner
+---
+=== tasks/ask-noor-about-the-format.md
+---
+type: task
+title: Ask Noor about the format
+project: sea-glass
+status: done
+done: {{-2}}
+created: {{-8}}T09:20
+source: owner
+---
+=== tasks/back-up-the-recordings.md
+---
+type: task
+title: Back up the recordings
+project: night-sounds
+status: done
+done: {{-11}}
+created: {{-17}}T09:20
+source: owner
+---
+=== tasks/book-the-classroom.md
+---
+type: task
+title: Book the room for rainy days
+project: field-school
+status: open
+due: {{+9}}
+created: {{-20}}T09:20
+source: owner
+---
+=== tasks/build-a-raft.md
+---
+type: task
+title: Build a raft for the class
+status: dropped
+dropped: {{-5}}
+project: field-school
+created: {{-60}}
+source: owner
+---
+A lovely idea for another year.
+=== tasks/buy-rope.md
+---
+type: task
+title: Buy rope
+project: plant-atlas
+status: done
+done: {{-6}}
+created: {{-12}}T09:20
+source: owner
+---
+=== tasks/call-the-plumber.md
+---
+type: task
+title: Call about the tap
+project: home
+status: open
+created: {{-33}}T09:20
+source: owner
+---
+=== tasks/change-the-tyre.md
+---
+type: task
+title: Change the tyre
+project: old-harbour
+status: done
+done: {{-28}}
+created: {{-34}}T09:20
+source: owner
+---
+=== tasks/choose-a-cover.md
+---
+type: task
+title: Choose a cover for the spring issue
+project: sea-glass
+status: today
+priority: high
+picked: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+Something quiet. Not a boat.
+
+## Context
+Noor needs it to start the layout. Three pictures are left from last week, and [[A shore is an archive]] says what the issue is about.
+
+## Steps
+- [x] Put the three pictures side by side
+- [ ] Look at them small, the size of a stamp
+- [ ] Send the one that still works to Noor
+=== tasks/choose-eight-texts.md
+---
+type: task
+title: Choose eight texts
+project: salt-marsh
+status: done
+done: {{-1}}
+created: {{-7}}T09:20
+source: owner
+---
+=== tasks/choose-the-paper.md
+---
+type: task
+title: Choose the paper with the printer
+project: sea-glass
+status: open
+created: {{-19}}T09:20
+source: owner
+---
+=== tasks/clean-the-lenses.md
+---
+type: task
+title: Clean the lenses
+project: field-school
+status: done
+done: {{0}}
+created: {{-6}}T09:20
+source: owner
+---
+=== tasks/copy-the-march-readings.md
+---
+type: task
+title: Copy the March readings
+project: old-harbour
+status: done
+done: {{-1}}
+created: {{-7}}T09:20
+source: owner
+---
+=== tasks/count-the-pools.md
+---
+type: task
+title: Count the pools
+project: sea-glass
+status: done
+done: {{-30}}
+created: {{-36}}T09:20
+source: owner
+---
+=== tasks/count-the-terns.md
+---
+type: task
+title: Count the terns with the station
+project: salt-marsh
+status: open
+created: {{-21}}T09:20
+source: owner
+---
+=== tasks/cut-the-plates.md
+---
+type: task
+title: Cut the plates
+project: field-school
+status: done
+done: {{-35}}
+created: {{-41}}T09:20
+source: owner
+---
+=== tasks/draw-the-marram-grass.md
+---
+type: task
+title: Draw the marram grass
+project: sea-glass
+status: done
+done: {{-3}}
+created: {{-9}}T09:20
+source: owner
+---
+=== tasks/draw-the-north-shore.md
+---
+type: task
+title: Draw the north shore from the rocks
+project: plant-atlas
+status: open
+created: {{-5}}T09:20
+source: owner
+---
+=== tasks/draw-the-sea-holly.md
+---
+type: task
+title: Draw the sea holly
+project: home
+status: done
+done: {{-1}}
+created: {{-7}}T09:20
+source: owner
+---
+=== tasks/draw-the-sea-lavender.md
+---
+type: task
+title: Draw the sea lavender
+project: night-sounds
+status: done
+done: {{-47}}
+created: {{-53}}T09:20
+source: owner
+---
+=== tasks/draw-the-thrift.md
+---
+type: task
+title: Draw the thrift
+project: night-sounds
+status: done
+done: {{-20}}
+created: {{-26}}T09:20
+source: owner
+---
+=== tasks/dry-the-samples.md
+---
+type: task
+title: Dry the samples
+project: old-harbour
+status: done
+done: {{-18}}
+created: {{-24}}T09:20
+source: owner
+---
+=== tasks/find-a-second-lamp.md
+---
+type: task
+title: Find a second lamp
+project: home
+status: done
+done: {{-25}}
+created: {{-31}}T09:20
+source: owner
+---
+=== tasks/find-last-years-list.md
+---
+type: task
+title: Find last year's list
+project: plant-atlas
+status: done
+done: {{0}}
+created: {{-6}}T09:20
+source: owner
+---
+=== tasks/fix-the-bike-light.md
+---
+type: task
+title: Fix the bike light
+project: home
+status: open
+created: {{-31}}T09:20
+source: owner
+---
+=== tasks/label-the-samples.md
+---
+type: task
+title: Label the samples of plot 7
+project: salt-marsh
+status: open
+created: {{-3}}T09:20
+source: owner
+---
+=== tasks/list-the-birds.md
+---
+type: task
+title: Make a list of ten birds a child can find
+project: field-school
+status: open
+created: {{-29}}T09:20
+source: owner
+---
+=== tasks/listen-to-the-dawn-tape.md
+---
+type: task
+title: Listen to the dawn tape
+project: plant-atlas
+status: done
+done: {{-3}}
+created: {{-9}}T09:20
+source: owner
+---
+=== tasks/mark-the-plots-again.md
+---
+type: task
+title: Mark the plots again
+project: salt-marsh
+status: done
+done: {{-2}}
+created: {{-8}}T09:20
+source: owner
+---
+=== tasks/mend-the-net.md
+---
+type: task
+title: Mend the small net
+project: field-school
+status: open
+created: {{-27}}T09:20
+source: owner
+---
+=== tasks/name-the-pools.md
+---
+type: task
+title: Name the pools
+project: field-school
+status: done
+done: {{-44}}
+created: {{-50}}T09:20
+source: owner
+---
+=== tasks/name-the-recordings.md
+---
+type: task
+title: Give the March recordings real names
+project: night-sounds
+status: open
+created: {{-13}}T09:20
+source: owner
+---
+=== tasks/order-the-soup-bowls.md
+---
+type: task
+title: Order the soup bowls
+project: home
+status: done
+done: {{-2}}
+created: {{-8}}T09:20
+source: owner
+---
+=== tasks/pack-the-field-bags.md
+---
+type: task
+title: Pack twelve field bags
+project: field-school
+status: open
+after: write-to-the-parents
+created: {{-20}}T09:20
+source: agent
+---
+=== tasks/pay-the-station-fee.md
+---
+type: task
+title: Pay the station fee
+project: sea-glass
+status: done
+done: {{-40}}
+created: {{-46}}T09:20
+source: owner
+---
+=== tasks/photograph-plot-3.md
+---
+type: task
+title: Photograph plot 3 from the same stone
+project: salt-marsh
+status: open
+priority: high
+created: {{-23}}T09:20
+source: owner
+---
+=== tasks/plan-the-walk.md
+---
+type: task
+title: Walk the route once with a watch
+project: old-harbour
+status: open
+created: {{-9}}T09:20
+source: owner
+---
+=== tasks/print-the-tide-tables.md
+---
+type: task
+title: Print the tide tables
+project: tide-tables
+status: scheduled
+scheduled: {{+24}}
+created: {{-12}}T09:20
+source: owner
+---
+=== tasks/read-the-harbour-minutes.md
+---
+type: task
+title: Read the harbour minutes
+project: sea-glass
+status: done
+done: {{-4}}
+created: {{-10}}T09:20
+source: owner
+---
+=== tasks/record-the-owls.md
+---
+type: task
+title: Record the owls behind the station
+project: night-sounds
+status: open
+created: {{-11}}T09:20
+source: owner
+---
+=== tasks/renew-the-harbour-permit.md
+---
+type: task
+title: Renew the harbour permit
+project: old-harbour
+status: open
+due: {{+4}}
+proposed: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+## Context
+Without it there is no walk on the east quay. Last year's number is in [[Harbour permit]].
+
+## Steps
+- [ ] Find last year's number
+- [ ] Fill in the form, five minutes
+- [ ] Keep the receipt with the permit
+=== tasks/repair-the-field-microphone.md
+---
+type: task
+title: Repair the field microphone
+project: night-sounds
+status: open
+priority: high
+proposed: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+It crackles when the cable moves.
+
+## Steps
+- [ ] Try the other cable first
+- [ ] Look at the plug with a lamp
+- [ ] Ask the workshop if it still crackles
+=== tasks/repair-the-gate-of-plot-5.md
+---
+type: task
+title: Repair the gate of plot 5
+project: night-sounds
+status: done
+done: {{-4}}
+created: {{-10}}T09:20
+source: owner
+---
+=== tasks/return-the-tide-gauge.md
+---
+type: task
+title: Return the tide gauge to the field station
+project: salt-marsh
+status: today
+picked: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+## Context
+The station lent it for the winter and needs it for a class. It is in the blue box. The desk closes at five (to confirm).
+
+## Steps
+- [ ] Copy the last readings
+- [ ] Dry the cable
+- [ ] Take it back on the way to the marsh
+=== tasks/scan-the-old-maps.md
+---
+type: task
+title: Scan the two old maps
+project: old-harbour
+status: open
+created: {{-7}}T09:20
+source: owner
+---
+=== tasks/send-the-first-four-texts.md
+---
+type: task
+title: Send the first four texts
+project: field-school
+status: done
+done: {{-4}}
+created: {{-10}}T09:20
+source: owner
+---
+=== tasks/sharpen-the-pencils.md
+---
+type: task
+title: Buy two soft pencils
+project: plant-atlas
+status: open
+created: {{-25}}T09:20
+source: owner
+---
+=== tasks/sign-the-print-order.md
+---
+type: task
+title: Sign the print order
+project: plant-atlas
+status: done
+done: {{-32}}
+created: {{-38}}T09:20
+source: owner
+---
+=== tasks/sketch-the-seed-pods.md
+---
+type: task
+title: Sketch the seed pods before they open
+project: plant-atlas
+status: today
+picked: {{0}}
+created: {{-12}}T09:20
+source: owner
+---
+The ones by the old wall.
+
+## Steps
+- [ ] Pick two, closed
+- [ ] Ten minutes each, pencil only
+=== tasks/sort-the-glass.md
+---
+type: task
+title: Sort the glass by colour for the long photograph
+project: sea-glass
+status: open
+created: {{-15}}T09:20
+source: owner
+---
+=== tasks/test-the-new-cable.md
+---
+type: task
+title: Test the new cable
+project: old-harbour
+status: done
+done: {{-37}}
+created: {{-43}}T09:20
+source: owner
+---
+=== tasks/thank-the-printer.md
+---
+type: task
+title: Read the proofs of the first texts
+project: sea-glass
+status: open
+created: {{-37}}T09:20
+source: owner
+---
+=== tasks/thank-the-volunteers.md
+---
+type: task
+title: Thank the volunteers
+project: home
+status: done
+done: {{-52}}
+created: {{-58}}T09:20
+source: owner
+---
+=== tasks/tidy-the-drawer-of-maps.md
+---
+type: task
+title: Tidy the drawer of maps
+project: old-harbour
+status: done
+done: {{-3}}
+created: {{-9}}T09:20
+source: owner
+---
+=== tasks/try-the-red-pencil.md
+---
+type: task
+title: Try the red pencil
+project: field-school
+status: done
+done: {{-8}}
+created: {{-14}}T09:20
+source: owner
+---
+=== tasks/visit-the-school.md
+---
+type: task
+title: Visit the school
+project: salt-marsh
+status: done
+done: {{-13}}
+created: {{-19}}T09:20
+source: owner
+---
+=== tasks/walk-the-east-quay.md
+---
+type: task
+title: Walk the east quay
+project: plant-atlas
+status: done
+done: {{-42}}
+created: {{-48}}T09:20
+source: owner
+---
+=== tasks/water-the-balcony.md
+---
+type: task
+title: Water the balcony
+project: home
+status: scheduled
+scheduled: {{+2}}
+recurrence: every:3d
+done: {{-1}}
+created: {{-12}}T09:20
+source: owner
+---
+=== tasks/weigh-the-glass.md
+---
+type: task
+title: Weigh the glass
+project: salt-marsh
+status: done
+done: {{-49}}
+created: {{-55}}T09:20
+source: owner
+---
+=== tasks/write-the-caption.md
+---
+type: task
+title: Write the caption of the long photograph
+project: sea-glass
+status: open
+created: {{-17}}T09:20
+source: owner
+---
+=== tasks/write-the-first-page.md
+---
+type: task
+title: Write the first page
+project: home
+status: done
+done: {{-16}}
+created: {{-22}}T09:20
+source: owner
+---
+=== tasks/write-to-the-parents.md
+---
+type: task
+title: Write to the parents
+project: field-school
+status: open
+after: book-the-classroom
+created: {{-20}}T09:20
+source: agent
+---
+## Steps
+- [ ] What to bring
+- [ ] Where we meet
+- [ ] Who to call
+=== tasks/write-to-the-station.md
+---
+type: task
+title: Write to the station
+project: night-sounds
+status: done
+done: {{0}}
+created: {{-6}}T09:20
+source: owner
+---
+=== watches/morning-brief.md
+---
+type: watch
+title: Morning brief
+kind: routine
+schedule: daily 06:50
+status: active
+owner: agent
+last_run: {{0}}T06:50
+next_run: {{+1}}T06:50
+created: {{-90}}
+source: agent
+---
+One minute on the day: what matters, and one to three tasks to choose from.
+
+## Log
+- {{-1}} — a quiet day, one task.
+- {{0}} — two tasks suggested, the permit first.
+=== watches/tern-counts.md
+---
+type: watch
+title: Tern counts of the station
+kind: watch
+schedule: every:7d 08:00
+status: active
+owner: agent
+last_run: {{-3}}T08:00
+next_run: {{+4}}T08:00
+created: {{-40}}
+source: agent
+---
+Look at the page of the station and tell when the count changes.
+
+## Log
+- {{-10}} — nothing new.
+- {{-3}} — 212 pairs, 30 more than the week before.
+=== watches/weekly-review.md
+---
+type: watch
+title: Weekly review
+kind: routine
+schedule: every:7d 17:00
+status: active
+owner: agent
+last_run: {{-5}}T17:00
+next_run: {{+2}}T17:00
+created: {{-90}}
+source: agent
+---
+Ten minutes to sort notes and tasks together.
+
+## Log
+- {{-5}} — one project paused, four notes sorted, the field school split in three steps.

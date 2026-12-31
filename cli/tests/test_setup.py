@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -96,7 +97,21 @@ def test_skills_are_complete_and_reach_the_vault(vault):
         assert meta["name"] == name and set(meta) == {"name", "description"} and len(meta["description"]) <= 1024
         assert f"(skills/{name}/SKILL.md)" in rules and "{{" not in text and "AGENTS.md" in body
         assert set(re.findall(r"(?:skills?|with) `([a-z]+-[a-z-]+)`", body)) <= set(names)
+    put(vault, "skills/plan-my-class/SKILL.md", "---\nname: plan-my-class\n---\nOne of the owner's own.\n")
     assert check.run(vault).issues == []
+
+
+def test_the_vault_of_the_demo_passes_the_check(tmp_path):
+    """app/demo/vault.txt, with its dates as app/src/demo/vault.ts writes them."""
+    root = setup.init(tmp_path / "vault")
+    forms = {None: "%Y-%m-%d", "file": "%Y%m%d", "year": "%Y"}
+    today = date.today()
+    text = (REPO / "app/demo/vault.txt").read_text().replace("{{zone}}", "UTC")
+    text = re.sub(r"{{([+-]?\d+)(?: (file|year))?}}", lambda m: (today + timedelta(int(m[1]))).strftime(forms[m[2]]), text)
+    for block in re.split(r"^=== ", text, flags=re.M)[1:]:
+        path, content = block.split("\n", 1)
+        put(root, path, content)
+    assert check.run(root).issues == []
 
 
 def test_every_format_has_its_type():

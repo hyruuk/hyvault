@@ -15,7 +15,7 @@ Before you start, read `AGENTS.md` and “The text of a task” in `.hyvault/rul
 1. **Read the task** and leave it alone if it already has its context and steps, or is marked `review: obsidian`.
 2. **Gather what is known**, in this order, and stop when you have enough: the project's file, the notes and journal days that speak of it, the tasks before and after it, then the places you can read outside the vault (mail, calendar, documents). Keep the links.
 3. **Write the context** in two or three sentences: why, for whom, where it stands, with the links. Leave out what the title already says.
-4. **Write three to six steps.** The first takes a few minutes and needs nothing: open a file, find a number, write one line. Each step starts with a verb and can be ticked without wondering.
+4. **Write three to six steps**, or a single first one when the task is too big and should rather be split (skill `organize-tasks`). The first takes a few minutes and needs nothing: open a file, find a number, write one line. Each step starts with a verb and can be ticked without wondering.
 5. **Mark every guess** `(to confirm)`, in the owner's language. If you know nothing at all, write only a first small step.
 6. **Read it again as the owner would**: about ten lines, their words first and unchanged, nothing secret.
 7. **Save**, one commit per task: `{{agent}}: add steps to "order the seeds"`. Change `updated` only if the task itself moved: otherwise an old task would look recent, and the weekly review would miss it.

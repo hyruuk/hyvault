@@ -41,13 +41,13 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <section>
           <h3>Phone widget</h3>
           <p class="muted small">Everything about the widget is set in its app, on the phone.</p>
-          <a class="btn btn-sm" href="/hyvault.apk" download>Install or update the app</a>
+          {import.meta.env.MODE !== 'demo' && <a class="btn btn-sm" href="/hyvault.apk" download>Install or update the app</a>}
         </section>
         <section class="settings-keys">
           <h3>Keys</h3>
           <dl>{KEYS.map(([key, what]) => <div key={key}><dt>{key.split(' ').map((k) => <kbd key={k}>{k}</kbd>)}</dt><dd>{what}</dd></div>)}</dl>
         </section>
-        <section><EmailAlerts /></section>
+        {import.meta.env.MODE !== 'demo' && <section><EmailAlerts /></section>}
       </div>
     </dialog>
   );

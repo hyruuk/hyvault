@@ -4,6 +4,7 @@ import { useEffect, useReducer, useState } from 'preact/hooks';
 import { isBlocked } from '../../shared/chains';
 import { doneToday, proposedTasks, slugOf, todayTasks, upcoming, type AgendaEntry } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
+import { FirstSteps } from '../components/FirstSteps';
 import { Gallery } from '../components/Gallery';
 import { Ideas } from '../components/Ideas';
 import { Question } from '../components/Question';
@@ -56,6 +57,7 @@ export function Today() {
         </label>
       </header>
       <StickyLink items={items} />
+      <FirstSteps items={items} />
       <Gallery key={today} items={items} today={today} done={done} />
 
       {messages.length > 0 && (

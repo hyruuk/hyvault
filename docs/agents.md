@@ -1,6 +1,6 @@
 # Connecting a persistent assistant
 
-[What it may do](contract.md) is a page of its own.
+[Set up your vault](start.md) is the place to begin. This page has the details. [What it may do](contract.md) is a page of its own.
 
 An assistant needs permission to read the private data repository. Grant write access only for work it should save. A human or an authorized scheduler runs the assistant. The dashboard has no direct control over that schedule.
 
@@ -29,18 +29,21 @@ A skill is a page of instructions for one job. An assistant reads it when the jo
 
 | Skill | When |
 | --- | --- |
+| [first-conversation](../cli/src/hyvault/files/skills/first-conversation/SKILL.md) | The vault is new, or you want to set things up again |
 | [file-captures](../cli/src/hyvault/files/skills/file-captures/SKILL.md) | You say "note this", or captures wait in the inbox |
 | [fill-in-task](../cli/src/hyvault/files/skills/fill-in-task/SKILL.md) | A task is created, or about to be suggested |
 | [link-notes](../cli/src/hyvault/files/skills/link-notes/SKILL.md) | A note is new, or the related notes were computed again |
+| [sort-notes](../cli/src/hyvault/files/skills/sort-notes/SKILL.md) | Loose notes need a place |
+| [organize-tasks](../cli/src/hyvault/files/skills/organize-tasks/SKILL.md) | Tasks are too big, in no order, or a project is stuck |
 | [morning-brief](../cli/src/hyvault/files/skills/morning-brief/SKILL.md) | Every morning |
-| [weekly-review](../cli/src/hyvault/files/skills/weekly-review/SKILL.md) | Once a week, for about ten minutes |
+| [weekly-review](../cli/src/hyvault/files/skills/weekly-review/SKILL.md) | Once a week, for about ten minutes. It uses the two above. |
 
 They are plain Markdown files, linked from the rules, so any assistant that reads the repository can follow them. hyvault does not start them: ask your assistant, or schedule it. For example, every morning: "In my vault, read `AGENTS.md` and follow `.hyvault/skills/morning-brief/SKILL.md`."
 
-Each one is a `SKILL.md` with a `name` and a `description`, the layout that several coding agents load on their own from a folder of theirs. For Claude Code, link that folder once, from the root of your vault:
+Each one is a `SKILL.md` with a `name` and a `description`, the layout that several coding agents load on their own from a folder of theirs. For Claude Code, link each skill, from the root of your vault. Do it again when an update brings a new one:
 
 ```sh
-mkdir -p .claude && ln -s ../.hyvault/skills .claude/skills
+mkdir -p .claude/skills && ln -sf ../../.hyvault/skills/* .claude/skills/
 ```
 
 To do a job your way, write it in `AGENTS.md`: it wins over the skill. Keep skills of your own outside `.hyvault/`.

@@ -9,7 +9,7 @@ The idea in one sentence: **it takes the initiative, tells you what it did, and 
 | **Your words** | Files what you say, adds context and steps to a task | Rewriting a passage it finds unclear: it puts its version beside yours | Replaces your text without being asked |
 | **Its ideas** | Writes a note of its own, marked as its own | | Passes its idea off as yours, writes in your permanent notes |
 | **Links and themes** | Adds links and tags, creates a theme that keeps coming back, points out two notes that disagree, merges two that say the same | When two notes only look alike, or the theme is a guess | Offers again what you refused |
-| **Tasks** | Suggests one to three for the day | Setting one aside, moving a deadline | Fills your day, finishes a task for you |
+| **Tasks** | Suggests one to three for the day, puts one in its obvious project | Setting one aside, moving a deadline, splitting, renaming or reordering | Fills your day, finishes a task for you |
 | **Deleting** | A capture once it is filed, a duplicate once it is merged | Anything else | Deletes a task or a note without your yes |
 | **Interrupting you** | A real deadline | | Reminds you of a question you left open |
 

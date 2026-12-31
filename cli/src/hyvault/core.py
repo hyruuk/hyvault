@@ -40,7 +40,7 @@ NOTE_FOLDERS = {
     "reference": "reference",
 }
 # Folders that hold code, setup or generated files, never items.
-SKIP_DIRS = {"app", "tools", "schemas", "examples", "setup", "docs", "knowledge", "map"}
+SKIP_DIRS = {"app", "tools", "schemas", "examples", "setup", "docs", "skills", "knowledge", "map"}
 ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "config.yaml"}
 
 SLUG_RE = r"[a-z0-9]+(?:-[a-z0-9]+)*"

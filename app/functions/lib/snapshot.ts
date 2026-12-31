@@ -10,29 +10,32 @@ import { gunzip, parseTar, stripTop } from './tar';
 
 export async function snapshotFromTarball(gz: Uint8Array, meta: { repo: string; ref: string; sha: string }): Promise<Snapshot> {
   const { entries, global } = parseTar(await gunzip(gz));
+  const files = entries.filter((e) => e.kind === '0').map((e) => ({ path: stripTop(e.path), data: e.data }));
+  return snapshotFromFiles(files, { ...meta, sha: global.comment && /^[0-9a-f]{40}$/.test(global.comment) ? global.comment : meta.sha });
+}
+
+export async function snapshotFromFiles(files: Array<{ path: string; data: Uint8Array }>, meta: { repo: string; ref: string; sha: string }): Promise<Snapshot> {
   const items: Item[] = [];
   const knowledge: Record<string, unknown> = {};
   let config: Record<string, unknown> = {};
 
-  for (const e of entries) {
-    if (e.kind !== '0') continue;
-    const path = stripTop(e.path);
+  for (const { path, data } of files) {
     if (isContentPath(path)) {
-      const text = fromUtf8(e.data);
+      const text = fromUtf8(data);
       const { fm, body, error } = parseFile(text);
       const type = typeof fm.type === 'string' ? fm.type : guessType(path);
-      const item: Item = { path, type, fm, body, sha: await gitBlobSha(e.data) };
+      const item: Item = { path, type, fm, body, sha: await gitBlobSha(data) };
       if (error) item.error = error;
       items.push(item);
     } else if (isKnowledgePath(path)) {
       try {
-        knowledge[path.slice('knowledge/'.length, -'.json'.length)] = JSON.parse(fromUtf8(e.data));
+        knowledge[path.slice('knowledge/'.length, -'.json'.length)] = JSON.parse(fromUtf8(data));
       } catch {
         /* a broken generated file is skipped, not fatal */
       }
     } else if (path === 'config.yaml') {
       try {
-        config = (parseYaml(fromUtf8(e.data)) as Record<string, unknown>) ?? {};
+        config = (parseYaml(fromUtf8(data)) as Record<string, unknown>) ?? {};
       } catch {
         config = {};
       }
@@ -42,7 +45,7 @@ export async function snapshotFromTarball(gz: Uint8Array, meta: { repo: string; 
   return {
     repo: meta.repo,
     ref: meta.ref,
-    sha: global.comment && /^[0-9a-f]{40}$/.test(global.comment) ? global.comment : meta.sha,
+    sha: meta.sha,
     fetchedAt: new Date().toISOString(),
     items,
     knowledge,

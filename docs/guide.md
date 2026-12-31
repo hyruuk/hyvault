@@ -1,6 +1,6 @@
 # Using hyvault
 
-[Setup](../README.md) · [Data and assistants](agents.md) · [Hosting and Android](../app/MOBILE.md) · [Troubleshooting](operations.md)
+[Set up your vault](start.md) · [Data and assistants](agents.md) · [Hosting and Android](../app/MOBILE.md) · [Troubleshooting](operations.md)
 
 ## Your first five minutes
 
