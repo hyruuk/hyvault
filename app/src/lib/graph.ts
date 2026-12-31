@@ -3,21 +3,24 @@
 // from knowledge/graph.json and themes.json when they exist.
 
 import { pairKey } from '../../shared/refused';
-import { researchThemeIds, type Knowledge } from './knowledge';
+import { researchThemeIds, themesOfNote, type Knowledge } from './knowledge';
 import { kindOf, noteTitleOf, type NoteIndex } from './links';
 
 export interface GNode {
   id: string;
   title: string;
   kind: string;
+  /** the theme that places and colours it */
   theme?: string;
+  /** every theme it is in, `theme` first */
+  themes: string[];
   /** number of written links (both directions) */
   links: number;
   /** number of similarity edges */
   similar: number;
   /** written links + half the similarity edges: drives the size */
   degree: number;
-  /** a personal note: in a theme that is not a research theme, or personal / paperwork without a theme */
+  /** a personal note: by its kind and folder, or in a clustered theme that is not a research theme */
   personal: boolean;
   // set by the force engine
   x?: number;
@@ -34,23 +37,31 @@ export interface GLink {
 export interface GraphData {
   nodes: GNode[];
   links: GLink[];
-  /** themes present, in themes.json order */
-  themes: Array<{ id: string; label: string; count: number; research: boolean }>;
+  /** themes present, in themes.json order; `personal` when all their notes are */
+  themes: Array<{ id: string; label: string; count: number; personal: boolean }>;
   /** false when knowledge/graph.json is missing (written links only) */
   computed: boolean;
 }
 
 export function buildGraph(index: NoteIndex, k: Knowledge): GraphData {
-  const themeOf = new Map<string, string>();
-  for (const n of k.graph?.nodes ?? []) if (n.theme) themeOf.set(n.id, n.theme);
-  for (const t of k.themes ?? []) for (const p of t.notes) themeOf.set(p, t.id);
+  // the nightly job's choice first, when themes.json still has it
+  const chosen = new Map((k.graph?.nodes ?? []).map((n) => [n.id, n.theme]));
+  const listed = themesOfNote(k);
+  const themesOf = (path: string): string[] => {
+    const ids = (listed.get(path) ?? []).map((t) => t.id);
+    const first = chosen.get(path);
+    if (!first) return ids;
+    return ids.length && !ids.includes(first) ? ids : [first, ...ids.filter((id) => id !== first)];
+  };
 
   const research = researchThemeIds(k, index);
-  const personal = (path: string, kind: string, theme?: string) => (theme && k.themes?.some((t) => t.id === theme) ? !research.has(theme) : kind === 'personal' || path.startsWith('admin/'));
+  const clustered = new Set((k.themes ?? []).filter((t) => !t.tag).map((t) => t.id));
+  const personal = (path: string, kind: string, theme?: string) => (theme && clustered.has(theme) ? !research.has(theme) : kind === 'personal' || path.startsWith('admin/'));
   const nodes = new Map<string, GNode>();
   for (const n of index.notes) {
-    const theme = themeOf.get(n.path);
-    nodes.set(n.path, { id: n.path, title: noteTitleOf(n), kind: kindOf(n), theme, links: 0, similar: 0, degree: 0, personal: personal(n.path, kindOf(n), theme) });
+    const themes = themesOf(n.path);
+    const theme = themes[0];
+    nodes.set(n.path, { id: n.path, title: noteTitleOf(n), kind: kindOf(n), theme, themes, links: 0, similar: 0, degree: 0, personal: personal(n.path, kindOf(n), theme) });
   }
 
   const links: GLink[] = [];
@@ -82,18 +93,29 @@ export function buildGraph(index: NoteIndex, k: Knowledge): GraphData {
   }
 
   const counts = new Map<string, number>();
-  for (const n of nodes.values()) if (n.theme) counts.set(n.theme, (counts.get(n.theme) ?? 0) + 1);
-  const themes = (k.themes ?? []).filter((t) => counts.has(t.id)).map((t) => ({ id: t.id, label: t.label, count: counts.get(t.id)!, research: research.has(t.id) }));
-  for (const id of counts.keys()) if (!themes.some((t) => t.id === id)) themes.push({ id, label: id, count: counts.get(id)!, research: true });
+  const open = new Set<string>();
+  for (const n of nodes.values())
+    for (const id of n.themes) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      if (!n.personal) open.add(id);
+    }
+  const themes = (k.themes ?? []).filter((t) => counts.has(t.id)).map((t) => ({ id: t.id, label: t.label, count: counts.get(t.id)!, personal: !open.has(t.id) }));
+  for (const id of counts.keys()) if (!themes.some((t) => t.id === id)) themes.push({ id, label: id, count: counts.get(id)!, personal: !open.has(id) });
 
   return { nodes: [...nodes.values()], links, themes, computed: !!k.graph };
 }
+
+/** The first of a note's themes that is not hidden: its colour. */
+export const visibleTheme = (n: GNode, hidden: Set<string>): string | undefined => n.themes.find((id) => !hidden.has(id));
+
+/** Hidden only when all its themes are. */
+export const isThemeVisible = (n: GNode, hidden: Set<string>): boolean => !n.themes.length || visibleTheme(n, hidden) !== undefined;
 
 /** Node radius in graph units. */
 export const nodeRadius = (n: GNode) => 3 + 1.7 * Math.sqrt(n.degree);
 
 export interface GraphView {
-  /** show personal notes (non-research themes) */
+  /** show personal notes */
   perso: boolean;
   /** hide notes without a shown edge */
   hideIsolated: boolean;

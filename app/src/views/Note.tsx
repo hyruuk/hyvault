@@ -12,7 +12,7 @@ import { themeColor } from '../lib/color';
 import { Editor, useEditor } from '../components/Workspace';
 import { fileHref, linkResolver, noteIndex, projectsBySlug, projectTitle } from '../lib/data';
 import { fullDate } from '../lib/format';
-import { readKnowledge, themeOfNote } from '../lib/knowledge';
+import { readKnowledge, themesOfNote } from '../lib/knowledge';
 import { KIND_ONE, kindOf, noteTitleOf, subfolderOf, tagsOf } from '../lib/links';
 import { clock, getState, useStore } from '../store';
 import { startGrow, startNewNote } from './Notes';
@@ -49,8 +49,7 @@ export function NoteReader({ path }: { path: string }) {
   const sub = subfolderOf(note);
   const title = noteTitleOf(note);
   const k = readKnowledge(s.snap!.knowledge);
-  const theme = themeOfNote(k).get(note.path);
-  const themeIndex = theme ? (k.themes ?? []).findIndex((t) => t.id === theme.id) : -1;
+  const themes = themesOfNote(k).get(note.path) ?? [];
 
   return (
     <article class="note-page">
@@ -93,13 +92,15 @@ export function NoteReader({ path }: { path: string }) {
       <aside class="note-aside" aria-label="Related">
         <Backlinks item={note} items={items} />
         <Related note={note} />
-        {theme && (
+        {themes.length > 0 && (
           <section class="aside-block">
-            <h2 class="aside-title">Theme</h2>
-            <a class="theme-link" href={`#/themes/${encodeURIComponent(theme.id)}`}>
-              <ThemeDot color={themeColor(themeIndex, dark)} />
-              {theme.label}
-            </a>
+            <h2 class="aside-title">{themes.length > 1 ? 'Themes' : 'Theme'}</h2>
+            {themes.map((t) => (
+              <a key={t.id} class="theme-link" href={`#/themes/${encodeURIComponent(t.id)}`}>
+                <ThemeDot color={themeColor(k.themes!.indexOf(t), dark)} />
+                {t.label}
+              </a>
+            ))}
             <a class="aside-quiet" href={`#/graph/${encodeURIComponent(note.path)}`}>
               View in graph
             </a>

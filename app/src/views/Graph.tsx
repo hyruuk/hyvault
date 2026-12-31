@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PageHeader, ThemeDot, useDark } from '../components/ui';
 import { themeColor, withAlpha } from '../lib/color';
 import { noteIndex } from '../lib/data';
-import { buildGraph, isolatedShare, nodeRadius, themeAnchors, viewOf, type GLink, type GNode } from '../lib/graph';
+import { buildGraph, isolatedShare, isThemeVisible, nodeRadius, themeAnchors, viewOf, visibleTheme, type GLink, type GNode } from '../lib/graph';
 import { readKnowledge } from '../lib/knowledge';
 import { KIND_ONE, noteHref } from '../lib/links';
 import { fold } from '../lib/search';
@@ -52,10 +52,10 @@ export function Graph({ sub }: { sub: string }) {
   const [similar, setSimilar] = useState(memory.similar);
   // a note or theme named in the route is always shown
   const routeNode = routeNote ? data.nodes.find((n) => n.id === routeNote) : undefined;
-  const [perso, setPerso] = useState(() => memory.perso || !!routeNode?.personal || (!!soloTheme && data.themes.some((t) => t.id === soloTheme && !t.research)));
+  const [perso, setPerso] = useState(() => memory.perso || !!routeNode?.personal || (!!soloTheme && data.themes.some((t) => t.id === soloTheme && t.personal)));
   const [hideIsolated, setHideIsolated] = useState(() => (routeNode && routeNode.links === 0 ? false : (memory.isolated ?? isolatedShare(data) > ISOLATED_SHARE)));
   const shown = useMemo(() => viewOf(data, { perso, hideIsolated, similar }), [data, perso, hideIsolated, hideIsolated && similar]);
-  const legendThemes = data.themes.filter((t) => perso || t.research);
+  const legendThemes = data.themes.filter((t) => perso || !t.personal);
   const anchors = useMemo(() => themeAnchors(legendThemes, shown.nodes.length), [data, perso, shown.nodes.length]);
   const [focus, setFocus] = useState<string | null>(routeNote || null);
   const [hover, setHover] = useState<string | null>(null);
@@ -211,9 +211,7 @@ export function Graph({ sub }: { sub: string }) {
     return { nodes: shown.nodes.map((n) => ({ ...n })), links: shown.links.map((l) => ({ ...l, source: endId(l.source), target: endId(l.target) })) };
   }
   function isVisible(n: GNode | string): boolean {
-    const node = typeof n === 'string' ? undefined : n;
-    const theme = node?.theme;
-    return !theme || !live.current.hidden.has(theme);
+    return typeof n === 'string' || isThemeVisible(n, live.current.hidden);
   }
   function lit(id: string): boolean | null {
     const center = live.current.hover ?? live.current.focus;
@@ -234,7 +232,8 @@ export function Graph({ sub }: { sub: string }) {
     const L = live.current.look!;
     const r = nodeRadius(n);
     const on = lit(n.id);
-    const colour = (n.theme && L.colors.get(n.theme)) || L.faint;
+    const theme = visibleTheme(n, live.current.hidden);
+    const colour = (theme && L.colors.get(theme)) || L.faint;
     ctx.globalAlpha = on === false ? 0.22 : 1;
     ctx.beginPath();
     ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI);
@@ -285,7 +284,7 @@ export function Graph({ sub }: { sub: string }) {
     const nodes = fg.current.graphData().nodes;
     const n = nodes.find((x) => fold(x.title) === f) ?? nodes.find((x) => fold(x.title).startsWith(f)) ?? nodes.find((x) => fold(x.title).includes(f));
     if (!n) return;
-    if (n.theme && hidden.has(n.theme)) toggleTheme(n.theme);
+    if (n.theme && !isThemeVisible(n, hidden)) toggleTheme(n.theme);
     setFocus(n.id);
     fg.current.centerAt(n.x, n.y, 600);
     fg.current.zoom(2.8, 600);
@@ -293,7 +292,7 @@ export function Graph({ sub }: { sub: string }) {
 
   const center = hover ?? focus;
   const centerNode = center ? data.nodes.find((n) => n.id === center) : undefined;
-  const centerTheme = centerNode?.theme ? data.themes.find((t) => t.id === centerNode.theme) : undefined;
+  const centerThemes = data.themes.filter((t) => centerNode?.themes.includes(t.id));
   const nLinks = shown.links.filter((l) => l.kind === 'link').length;
   const nSimilar = shown.links.length - nLinks;
 
@@ -396,8 +395,10 @@ export function Graph({ sub }: { sub: string }) {
         {centerNode && (
           <div class="graph-card">
             <p class="graph-card-kind">
-              {centerTheme && <ThemeDot color={look.colors.get(centerTheme.id) ?? look.faint} />}
-              {[KIND_ONE[centerNode.kind] ?? centerNode.kind, centerTheme?.label].filter(Boolean).join(' · ')}
+              {centerThemes.map((t) => (
+                <ThemeDot key={t.id} color={look.colors.get(t.id) ?? look.faint} />
+              ))}
+              {[KIND_ONE[centerNode.kind] ?? centerNode.kind, ...centerThemes.map((t) => t.label)].filter(Boolean).join(' · ')}
             </p>
             <a class="graph-card-title" href={noteHref(centerNode.id)}>
               {centerNode.title}

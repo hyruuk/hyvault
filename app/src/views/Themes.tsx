@@ -49,7 +49,7 @@ export function Themes({ sub }: { sub: string }) {
         title="Themes"
         lead={
           <>
-            Notes grouped by meaning, with suggested reading. Assistant names each theme during the weekly review.
+            {themes.some(({ t }) => t.tag) ? 'Your themes, one per tag, with suggested reading.' : 'Notes grouped by meaning, with suggested reading. Assistant names each theme during the weekly review.'}
             {generated && <span class="lead-note"> Updated {generated}.</span>}
           </>
         }
@@ -112,7 +112,7 @@ function ThemeCard({ t, color, notes, papers, query, literature }: { t: Theme; c
           ))}
         </p>
       )}
-      {list(shown)}
+      {shown.length ? list(shown) : <Empty>No notes yet.</Empty>}
       {rest.length > 0 && <Disclosure label={`${rest.length} more notes`}>{list(rest)}</Disclosure>}
       {papers && papers.length > 0 && (
         <div class="theme-papers">

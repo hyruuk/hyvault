@@ -119,7 +119,7 @@ A separate generator can write these optional JSON files under `knowledge/` in t
 | File | Input used by the dashboard |
 | --- | --- |
 | `graph.json` | `nodes` with an id equal to a note path and `edges` with source, target, kind (`link` or `similar`) and numeric weight. |
-| `themes.json` | `themes` with id, label, keywords and a list of note paths in notes. |
+| `themes.json` | `themes` with id, label, keywords and a list of note paths in notes. A note can be in several themes. Set `tag` when a note tag defines the theme; a reading note created from its suggestions then gets that tag. |
 | `related.json` | `notes` mapping a path to an array of related path and score objects. |
 | `papers.json` | `by_theme` mapping theme IDs to suggested papers, optionally accompanied by queries. |
 | `refused.json` | The dashboard saves dismissed pairs and papers here. Preserve it when rebuilding generated files. |

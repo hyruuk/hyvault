@@ -22,6 +22,8 @@ export interface Theme {
   named?: boolean;
   /** set by the nightly job when it knows: a research theme (vs personal notes, paperwork) */
   research?: boolean;
+  /** the note tag that defines this theme; without it, the theme comes from clustering */
+  tag?: string;
 }
 export interface GraphNode {
   id: string;
@@ -101,6 +103,7 @@ function readThemes(raw: unknown): Theme[] | null {
         size: num(t.size) ?? notes.length,
         named: typeof t.named === 'boolean' ? t.named : undefined,
         research: typeof t.research === 'boolean' ? t.research : undefined,
+        tag: str(t.tag),
       };
     });
 }
@@ -235,10 +238,14 @@ export function sharedWith(index: NoteIndex, path: string, other: string): strin
   return m ? explainMatch(m) : [];
 }
 
-/** Theme of each note path. */
-export function themeOfNote(k: Knowledge): Map<string, Theme> {
-  const m = new Map<string, Theme>();
-  for (const t of k.themes ?? []) for (const p of t.notes) m.set(p, t);
+/** Themes of each note path, in themes.json order (a note with several theme tags is in several). */
+export function themesOfNote(k: Knowledge): Map<string, Theme[]> {
+  const m = new Map<string, Theme[]>();
+  for (const t of k.themes ?? [])
+    for (const p of t.notes) {
+      const list = m.get(p) ?? [];
+      if (!list.includes(t)) m.set(p, [...list, t]);
+    }
   return m;
 }
 
@@ -365,8 +372,9 @@ export function literatureLinks(p: Paper, theme: Theme | undefined, index: NoteI
   return out;
 }
 
-/** Up to three tags from a theme's keywords (as tags are written: lowercase, no spaces). */
+/** The tag that defines the theme, else up to three from its keywords (as tags are written: lowercase, no spaces). */
 export function themeTags(theme: Theme | undefined, max = 3): string[] {
+  if (theme?.tag) return [theme.tag];
   const out: string[] = [];
   for (const w of theme?.keywords ?? []) {
     const t = w.trim().toLowerCase().replace(/\s+/g, '-').replace(/^#/, '');

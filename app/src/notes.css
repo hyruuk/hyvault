@@ -582,6 +582,10 @@ a.wikilink:hover {
 .theme-link:hover {
   color: var(--accent);
 }
+.note-aside .theme-link {
+  display: flex;
+  margin-bottom: 6px;
+}
 .aside-ctx {
   display: block;
   margin-top: 2px;

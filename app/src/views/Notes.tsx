@@ -7,7 +7,7 @@ import { AutoTextarea, Empty, Icon, PageHeader, ThemeDot, useDark } from '../com
 import { createNote } from '../lib/actions';
 import { themeColor } from '../lib/color';
 import { noteIndex } from '../lib/data';
-import { noteWhen } from '../lib/format';
+import { noteWhen, plural } from '../lib/format';
 import { centralNotes, isResearchTheme, readKnowledge, type Knowledge } from '../lib/knowledge';
 import { groupNotes, KIND_LABEL, kindOf, noteDate, noteHref, noteTitleOf, subfolderOf, tagCounts, tagsOf, type NoteIndex } from '../lib/links';
 import { buildSearch, search, type Hit, type SearchDoc } from '../lib/search';
@@ -201,7 +201,7 @@ function NotesList() {
       ) : filtered.length === 0 ? (
         <Empty>No notes match these filters.</Empty>
       ) : !kind && !tag ? (
-        <ThemesOverview index={index} k={k} notes={filtered} today={today} onTag={setTag} onKind={setKind} />
+        <ThemesOverview index={index} k={k} notes={filtered} today={today} onTag={setTag} />
       ) : (
         groups.map((g) => (
           <section class="note-group" key={g.kind} aria-label={g.label}>
@@ -220,12 +220,13 @@ function NotesList() {
 }
 
 /**
- * The entry of the notes: the research themes (light Zettelkasten), each with
+ * The entry of the notes: the themes (light Zettelkasten), each with
  * its most connected notes, then the notes not in a theme yet, newest first.
  */
-function ThemesOverview({ index, k, notes, today, onTag, onKind }: { index: NoteIndex; k: Knowledge; notes: Item[]; today: string; onTag: (t: string) => void; onKind: (k: string) => void }) {
+function ThemesOverview({ index, k, notes, today, onTag }: { index: NoteIndex; k: Knowledge; notes: Item[]; today: string; onTag: (t: string) => void }) {
   const dark = useDark();
-  const themes = (k.themes ?? []).map((t, i) => ({ t, color: themeColor(i, dark) })).filter(({ t }) => isResearchTheme(t, index));
+  const [all, setAll] = useState(false);
+  const themes = (k.themes ?? []).map((t, i) => ({ t, color: themeColor(i, dark) })).filter(({ t }) => !!t.tag || isResearchTheme(t, index));
   const inTheme = new Set(themes.flatMap(({ t }) => t.notes));
   const loose = notes.filter((n) => !inTheme.has(n.path)).sort((a, b) => noteDate(b).localeCompare(noteDate(a)));
   return (
@@ -233,7 +234,7 @@ function ThemesOverview({ index, k, notes, today, onTag, onKind }: { index: Note
       {themes.length > 0 && (
         <section class="note-group" aria-labelledby="ng-themes">
           <h2 class="group-title" id="ng-themes">
-            Research themes
+            Themes
           </h2>
           <div class="theme-blocks">
             {themes.map(({ t, color }) => {
@@ -247,7 +248,7 @@ function ThemesOverview({ index, k, notes, today, onTag, onKind }: { index: Note
                       {t.label}
                     </h3>
                     <a class="link-btn" href={`#/themes/${encodeURIComponent(t.id)}`}>
-                      {central.length} notes
+                      {plural(central.length, 'note', 'notes')}
                     </a>
                   </div>
                   <NoteRows notes={central.slice(0, 4)} today={today} onTag={onTag} compact />
@@ -264,12 +265,12 @@ function ThemesOverview({ index, k, notes, today, onTag, onKind }: { index: Note
               {themes.length ? 'Not yet grouped' : 'Recent'}
             </h2>
             {loose.length > 6 && (
-              <button type="button" class="link-btn" onClick={() => onKind('fleeting')}>
-                All ideas
+              <button type="button" class="link-btn" aria-expanded={all} onClick={() => setAll(!all)}>
+                {all ? 'Show fewer' : 'Show all'}
               </button>
             )}
           </div>
-          <NoteRows notes={loose.slice(0, 6)} today={today} onTag={onTag} />
+          <NoteRows notes={all ? loose : loose.slice(0, 6)} today={today} onTag={onTag} />
         </section>
       )}
     </>
