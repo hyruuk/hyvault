@@ -210,6 +210,7 @@ public class Today extends AppWidgetProvider {
             if (settings.has("drawing")) gallery.put(settings.optJSONObject("drawing"));
         }
         Gallery.controls(c,card,gallery.length(),accent);
+        if (update) card.setViewVisibility(R.id.previous,View.GONE); // room for the button on a narrow widget
         JSONObject drawing = gallery.optJSONObject(p.getInt("position",0));
         boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled()
                 && !c.getSystemService(android.os.PowerManager.class).isPowerSaveMode();
