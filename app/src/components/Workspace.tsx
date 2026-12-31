@@ -74,6 +74,7 @@ export function Workspace({ items, href, children }: { items: Item[]; href: stri
   // Files move while someone writes: the text follows its file.
   const opened = useRef(false);
   useEffect(() => {
+    if (!items.length) return; // not read yet
     const next = new Map(drafts), went = new Map<string, Item>();
     for (const [path, d] of drafts) {
       if (d.busy) continue;
