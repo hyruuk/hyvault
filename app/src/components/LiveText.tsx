@@ -72,7 +72,7 @@ const complete = (links: () => LinkChoice[]) => (cx: CompletionContext): Complet
 const suggest = (links: () => LinkChoice[]) => [
   autocompletion({ override: [complete(links)], icons: false, activateOnTyping: false }),
   EditorView.updateListener.of(({ state, transactions, view }) => {
-    if (!transactions.some((tr) => tr.docChanged && (tr.isUserEvent('input.type') || tr.isUserEvent('delete.backward'))) || completionStatus(state) || !linksAt(state, state.selection.main.head, links)) return;
+    if (!transactions.some((tr) => tr.docChanged && (tr.isUserEvent('input.type') || tr.isUserEvent('delete.backward'))) || completionStatus(state) || !linksAt(state, state.selection.main.head, links)?.found.length) return;
     setTimeout(() => { if (view.dom.isConnected) startCompletion(view); });
   }),
 ];

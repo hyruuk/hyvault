@@ -649,7 +649,7 @@ def letters_stay_in_order():
     """Typed as a person does, on a busy phone: whatever redraws the text between two letters can move the next one."""
     busy = [subprocess.Popen(['adb', 'shell', 'timeout 150 yes > /dev/null'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for _ in range(5)]
     try:
-        for words in ['the tide leaves small rooms of water and each keeps a little of the night ', 'nobody hears the last boat but the lamp and the heron know when it is home ']:
+        for words in ['the tide leaves small rooms of water and each keeps a little of the night ', 'nobody [[hears the last boat but the lamp and the heron know when it is home ']:
             go('#/today')
             go('#/notes/' + quote('notes/fleeting/The hour nobody owns.md', safe=''))
             before = len(commits())
