@@ -316,13 +316,13 @@ def capture_and_turn():
     if low > 0:
         raise Failed('the keyboard hides the form')
     against_the_keyboard()
-    shell('settings put system user_rotation 1')
+    shell('cmd window user-rotation lock 1')
     until(f'Math.abs(innerWidth * devicePixelRatio - {size()[1]}) < 200', 'the phone turned')
     time.sleep(4)
     shot('capture-turned')
     if js("document.querySelector('#capture-text')?.value") != 'A thought while walking':
         raise Failed('turning the phone lost the text')
-    shell('settings put system user_rotation 0')
+    shell('cmd window user-rotation lock 0')
     until('innerWidth < 600', 'the phone turned back')
     time.sleep(1)
     press('.capture-modal .btn-accent', 'Capture')
@@ -727,7 +727,9 @@ def install():
     time.sleep(3)
     shot('updated')
     if 'Background activity launch blocked' in adb('logcat', '-d', binary=True).decode(errors='replace'):
-        say('  "Background activity launch blocked" is in the log')
+        say('  "Background activity launch blocked" is in the log:')
+        for line in {l[-700:] for l in adb('logcat', '-d', binary=True).decode(errors='replace').splitlines() if 'Background activity launch blocked' in l}:
+            say('   ', line)
     vault()
     until("document.querySelector('main').textContent.includes('Choose a cover')", 'the vault, still connected')
     home()
@@ -866,7 +868,7 @@ def main():
                 except Exception as also:
                     say('  ', str(also)[:200])
                 github('state', {'offline': False, 'status': 0})
-                shell('settings put system user_rotation 0')
+                shell('cmd window user-rotation lock 0')
             results.append((name, error))
             lost = error and does is the_right_key
             say(f'{"FAILED" if error else "ok":7}{name}  {time.time() - start:.0f} s' + (f'\n       {error}' if error else ''))
