@@ -43,6 +43,9 @@ public class Setup extends Activity {
     private boolean connecting;
     /** The form shown is the one of a dashboard online. */
     private boolean online;
+    /** The last connection asked for: an older one that ends later is dropped. */
+    private int asked;
+    private String drawn = "";
     /** The button of the update is on the page. */
     private boolean offered;
 
@@ -240,6 +243,7 @@ public class Setup extends Activity {
         super.onResume();
         if (isFinishing()) return;
         Today.watcher = this::updated;
+        if (!drawn.equals(p.getString("sealed",""))) draw(); // connected or disconnected in another screen
         if (!p.contains("sealed")) return;
         Gallery.redraw(this);
         // After an update, fetch the settings once chosen on the dashboard.
@@ -286,6 +290,8 @@ public class Setup extends Activity {
     }
 
     private void draw() {
+        asked++;
+        drawn = p.getString("sealed","");
         choices = Choices.of(p);
         look = Look.of(choices.light);
         boolean connected = p.contains("sealed");
@@ -520,7 +526,7 @@ public class Setup extends Activity {
             card.addView(line);
             button(line,"Change",false,() -> { online = !Home.alone(host); connecting = true; draw(); });
             button(line,"Disconnect",false,() -> show(dialog().setTitle("Disconnect this phone?")
-                .setMessage("The keys, the copy of your vault and the settings of the widget are erased from the phone. Your vault on GitHub does not change.")
+                .setMessage("The keys, the copy of your vault and the settings of the widget are erased from the phone. Your vault on GitHub does not change. A text you have not saved, or captured without a connection, is lost. To cancel the key itself, delete it on GitHub.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Disconnect",(d,w) -> disconnect())));
             return;
         }
@@ -592,6 +598,7 @@ public class Setup extends Activity {
     }
 
     private void openVault(Button go, EditText repo, EditText key) {
+        int turn = ++asked;
         String name = repository(repo.getText().toString()), token = key.getText().toString().trim();
         String old = p.getString("host","");
         if (!GitHub.isRepo(name)) { message("Enter the repository as owner/name, like sam/my-vault."); return; }
@@ -620,7 +627,7 @@ public class Setup extends Activity {
             String problem = wrong, ref = branch;
             boolean everyone = open;
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
+                if (isDestroyed() || turn!=asked) return;
                 go.setEnabled(true);
                 go.setText(p.contains("sealed") ? "Save" : "Open");
                 if (problem!=null) { message(problem); return; }
@@ -637,8 +644,9 @@ public class Setup extends Activity {
         try {
             String sealed = Refresh.seal(host,"github",token);
             key.setText("");
-            if (!ref.equals(p.getString("ref","main"))) Copy.clear(this);
+            boolean moved = !ref.equals(p.getString("ref","main"));
             p.edit().putString("ref",ref).apply();
+            if (moved) Copy.clear(this);
             connected(host,sealed);
             startActivity(new Intent(this,Vault.class));
         } catch (Exception e) { message("The key could not be saved securely."); }
@@ -668,16 +676,18 @@ public class Setup extends Activity {
         boolean first = !p.contains("sealed");
         stopService(new Intent(this,Live.class));
         SharedPreferences.Editor edit = p.edit();
-        if (!h.equals(p.getString("host",""))) Copy.clear(this);
-        if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest").remove("looked").remove("release").remove("asset");
+        boolean elsewhere = !h.equals(p.getString("host",""));
+        if (elsewhere) edit.remove("checks").remove("synced").remove("latest").remove("looked").remove("release").remove("asset");
         edit.putString("host",h).putString("sealed",sealed).apply();
+        if (elsewhere) Copy.clear(this);
         connecting = false;
         scroll.scrollTo(0,0);
         draw();
         Today.show(this,List.of(),"Refreshing");
         Refresh.schedule(this,true);
         Refresh.schedule(this,false);
-        if (first && p.getBoolean("updates",true)) allowed(1,() -> {});
+        // Alone, the vault opens at once and would hide this question.
+        if (first && !Home.alone(h) && p.getBoolean("updates",true)) allowed(1,() -> {});
     }
 
     private void disconnect() {
@@ -687,6 +697,7 @@ public class Setup extends Activity {
         Gallery.clear(this);
         p.edit().clear().apply();
         Copy.clear(this);
+        android.webkit.WebStorage.getInstance().deleteAllData();
         try { Refresh.store().deleteEntry("widget"); } catch (Exception ignored) {}
         connecting = false;
         draw();

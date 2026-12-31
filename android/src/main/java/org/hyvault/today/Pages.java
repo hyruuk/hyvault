@@ -6,7 +6,6 @@ import android.webkit.*;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.json.*;
 
 /**
@@ -25,7 +24,6 @@ class Pages extends WebViewClient {
     final String host, sealed;
     private final GitHub github;
     private final Map<String,String[]> held = new ConcurrentHashMap<>();
-    private final AtomicInteger last = new AtomicInteger();
 
     Pages(Context c, String host, String sealed) throws Exception {
         app = c.getApplicationContext();
@@ -58,12 +56,13 @@ class Pages extends WebViewClient {
     }
 
     @JavascriptInterface public String hold(String method, String path, String body) {
-        String id = String.valueOf(last.incrementAndGet());
+        String id = UUID.randomUUID().toString();
         held.put(id,new String[]{method,path,body});
         return id;
     }
 
     @JavascriptInterface public void changed() { app.getMainExecutor().execute(() -> Refresh.schedule(app,false)); }
+    @JavascriptInterface public void forget() { Copy.clear(app); }
     @JavascriptInterface public void colour(String value) {}
     @JavascriptInterface public void settings() {}
     @JavascriptInterface public void ready() {}
@@ -86,24 +85,41 @@ class Pages extends WebViewClient {
     }
 
     private WebResourceResponse github(Uri url, WebResourceRequest request) throws IOException {
-        String path = url.getEncodedPath().substring("/github".length()), method = "GET", body = null;
-        if (url.getEncodedQuery()!=null) path += "?"+url.getEncodedQuery();
-        if (path.startsWith("/held/")) {
-            String[] kept = held.remove(path.substring("/held/".length()));
-            if (kept==null) throw new SecurityException();
-            method = kept[0];
-            path = kept[1];
-            body = kept[2];
-        }
+        // Only what the code of the pages has just asked for: a picture in a note cannot.
+        String[] kept = held.remove(url.getEncodedPath().substring("/github/".length()));
+        if (kept==null) throw new SecurityException();
+        String method = kept[0], path = kept[1], body = method.equals("GET") ? null : kept[2];
+        if (body!=null) mayWrite(method,path,body);
         String archive = "/repos/"+Home.repo(host)+"/tarball/";
         if (method.equals("GET") && path.startsWith(archive))
             return new WebResourceResponse("application/gzip",null,200,"OK",Map.of("Cache-Control","no-store"),
                 Copy.archive(app,host,sealed,github,path.substring(archive.length())));
-        String accept = request.getRequestHeaders().getOrDefault("Accept","*/*");
+        String accept = "*/*";
+        for (Map.Entry<String,String> header : request.getRequestHeaders().entrySet())
+            if (header.getKey().equalsIgnoreCase("Accept")) accept = header.getValue();
         GitHub.Answer answer = github.send(method,path,accept,body);
         // A web view takes no redirect here. One would mean that the repository was renamed.
         int status = answer.status>=300 && answer.status<400 ? 404 : answer.status;
         return new WebResourceResponse(answer.type.split(";")[0],"utf-8",status,"Answer",Map.of("Cache-Control","no-store"),answer.body);
+    }
+
+    /** On the branch of the vault only, on top of what is there, and only its own files. */
+    private void mayWrite(String method, String path, String body) {
+        String home = "/repos/"+Home.repo(host), branch = Today.prefs(app).getString("ref","main");
+        boolean fine = path.equals(home+"/git/commits");
+        try {
+            JSONObject asked = new JSONObject(body);
+            if (method.equals("PUT"))
+                fine = branch.equals(asked.optString("branch")) && GitHub.writable(Uri.decode(path.substring((home+"/contents/").length())));
+            else if (method.equals("PATCH")) fine = path.equals(home+"/git/refs/heads/"+Uri.encode(branch)) && !asked.optBoolean("force",true);
+            else if (path.equals(home+"/git/trees")) {
+                JSONArray tree = asked.getJSONArray("tree");
+                fine = asked.optString("base_tree").matches("[0-9a-f]{40}");
+                for (int i=0;i<tree.length();i++)
+                    fine &= "100644".equals(tree.getJSONObject(i).optString("mode")) && GitHub.writable(tree.getJSONObject(i).getString("path"));
+            }
+        } catch (JSONException | IndexOutOfBoundsException odd) { fine = false; }
+        if (!fine) throw new SecurityException();
     }
 
     private WebResourceResponse file(String path) {

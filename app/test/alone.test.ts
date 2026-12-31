@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseFile } from '../shared/frontmatter';
 import { feed } from '../functions/widget';
+import { checkTask } from '../functions/lib/check';
+import { itemRef } from '../shared/refs';
 import { fromUtf8, utf8 } from '../functions/lib/bytes';
 import { namesOf } from '../src/alone/names';
 import { Alone } from '../src/alone/server';
@@ -25,12 +27,12 @@ function phone() {
     about: () => JSON.stringify({ repo: 'sam/vault', ref: 'main', sha: state.sha }),
     hold: (method, path, body) => { held.set(String(held.size), { method, path, body }); return String(held.size - 1); },
     changed: () => { state.changed++; },
+    forget: () => { state.sha = ''; kept.clear(); },
     colour: () => {}, settings: () => {}, ready: () => {}, answer: () => {},
   };
   const real = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    const id = /^\/github\/held\/(\d+)$/.exec(url)?.[1];
-    const { method, path, body } = id ? held.get(id)! : { method: 'GET', path: url.replace(/^\/github/, ''), body: undefined };
+    const { method, path, body } = held.get(/^\/github\/(\d+)$/.exec(url)![1])!;
     state.asked.push(`${method} ${path}`);
     const archive = /\/tarball\/([0-9a-f]{40})$/.exec(path)?.[1];
     if (archive && kept.has(archive)) return new Response(kept.get(archive) as BodyInit);
@@ -42,7 +44,7 @@ function phone() {
       state.sha = archive;
       return new Response(kept.get(archive) as BodyInit);
     }
-    return github.fetch('https://api.github.com' + path, { method, headers: init?.headers, body });
+    return github.fetch('https://api.github.com' + path, { method, headers: init?.headers, body: method === 'GET' ? undefined : body });
   });
   const alone = new Alone(shell, real as typeof fetch);
   vi.stubGlobal('fetch', alone.fetch);
@@ -52,7 +54,7 @@ function phone() {
     const res = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {});
     return { status: res.status, data: await res.json() as any };
   };
-  return { alone, call, github, state };
+  return { alone, call, github, state, damage: (sha: string) => kept.set(sha, utf8('not an archive')) };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -128,7 +130,29 @@ describe('the pages inside the app', () => {
     state.status = 401;
     const res = await call('/api/snapshot?fresh=1');
     expect(res.status).toBe(502);
-    expect(res.data.message).toContain('GitHub refused the key');
+    expect(res.data.message).toContain('no longer accepts the key');
+  });
+
+  it('explains an empty repository, and downloads a damaged copy again', async () => {
+    const { alone, call, state } = phone();
+    state.status = 409;
+    await expect(alone.names()).rejects.toMatchObject({ code: 'github_409' });
+    expect((await call('/api/snapshot?fresh=1')).data.message).toContain('empty');
+    state.status = 0;
+    await call('/api/snapshot?fresh=1');
+    const other = phone();
+    other.state.sha = 'f'.repeat(40);
+    other.damage(other.state.sha);
+    expect((await other.alone.names()).owner).toBe('sam');
+    expect(other.state.sha).toBe(other.github.head.sha);
+  });
+
+  it('tells the assistant about a task ticked on the widget', async () => {
+    const { alone, github } = phone();
+    const id = await itemRef({ path: 'tasks/fern.md', type: 'task' });
+    const tick = new Request('https://app.invalid/widget', { method: 'POST', body: JSON.stringify({ id, day: '2026-05-04' }), headers: { 'Content-Type': 'application/json' } });
+    expect((await checkTask(tick, await alone.writer(), alone.ref, 'UTC')).status).toBe(200);
+    expect([...github.head.files.keys()].some((p) => p.includes('to-helper'))).toBe(true);
   });
 
   it('prepares the widget from the same copy', async () => {

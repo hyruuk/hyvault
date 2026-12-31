@@ -93,6 +93,8 @@ public class Refresh extends JobService {
             int newest = Update.look(c,Home.github(host,sealed));
             Engine.Answer answer = Engine.ask(c,host,sealed,query,null,newest,since.isEmpty() ? 60000 : 115000);
             if (!since.isEmpty() && answer.status==204) return null;
+            // Without a connection, what the widget shows stays.
+            if (answer.status==503) throw new java.io.IOException();
             if (answer.status!=200) throw new SecurityException();
             return read(answer.text,choices);
         }

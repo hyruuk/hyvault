@@ -94,7 +94,8 @@ public class Check extends JobService {
                     if (saved != null) answers.put(tick.getKey(),saved);
                 }
                 if (!answers.isEmpty()) next = Refresh.fetch(this,host,sealed,"",choices);
-            } catch (Exception offline) { /* what is left is sent again */ }
+            } catch (InterruptedException stopped) { return; }
+            catch (Exception offline) { /* what is left is sent again */ }
             if (Thread.currentThread().isInterrupted()) return;
             Refresh.Result feed = next;
             getMainExecutor().execute(() -> finish(params,sealed,answers,feed));

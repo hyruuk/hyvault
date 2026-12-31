@@ -18,6 +18,15 @@ import { namesOf, type Names } from './names';
 import { about, type Shell } from './shell';
 import { Waiting } from './waiting';
 
+const REASONS: Record<string, string> = {
+  github_401: 'GitHub no longer accepts the key of this app. It may have expired: give a new one in the app settings.',
+  github_403: 'GitHub refused. The key may lack “Contents: Read and write”, or GitHub received too many requests: try again in a few minutes.',
+  github_404: 'The key of this app does not open this repository, or the repository changed name. See the connection in the app settings.',
+  github_409: 'This repository is empty. Set up your vault in it first, on a computer.',
+  github_422: 'The main branch of this repository changed name. Connect again in the app settings.',
+  archive_unavailable: 'The vault did not download. Try again. If it holds large files, over 64 MB in all, the app cannot open it.',
+};
+
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, refuse, undo, write };
 type File = { path: string; data: Uint8Array };
@@ -25,7 +34,8 @@ type File = { path: string; data: Uint8Array };
 export class Alone {
   private read?: { sha: string; files: Promise<File[]> };
   /** How many requests did not reach GitHub. */
-  private lost = 0;
+  lost = 0;
+  /** To read. A change goes through `writer`, which also tells the assistant. */
   readonly gh: GitHub;
   private waiting: Waiting;
 
@@ -41,7 +51,7 @@ export class Alone {
   private send = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const { pathname, search } = new URL(String(input));
     const method = init.method ?? 'GET';
-    const to = method === 'GET' ? `/github${pathname}${search}` : `/github/held/${this.shell.hold(method, pathname + search, String(init.body ?? ''))}`;
+    const to = `/github/${this.shell.hold(method, pathname + search, String(init.body ?? ''))}`;
     let res: Response | undefined;
     try {
       res = await this.real(to, { headers: { Accept: new Headers(init.headers).get('Accept') ?? '*/*' }, cache: 'no-store' });
@@ -56,7 +66,10 @@ export class Alone {
     if (this.read?.sha !== sha) {
       const files = this.gh.tarball(sha).then(gunzip).then((tar) =>
         parseTar(tar).entries.filter((e) => e.kind === '0').map((e) => ({ path: stripTop(e.path), data: e.data })));
-      files.catch(() => { if (this.read?.files === files) this.read = undefined; });
+      files.catch((err) => {
+        if (this.read?.files === files) this.read = undefined;
+        if (!(err instanceof HttpError)) this.shell.forget(); // damaged, not missing
+      });
       this.read = { sha, files };
     }
     return this.read.files;
@@ -64,7 +77,15 @@ export class Alone {
 
   /** Who is who in this vault, from the copy kept here when there is one. */
   async names(): Promise<Names> {
-    return namesOf(await this.files(about(this.shell).sha || await this.gh.resolveRef(this.ref)));
+    const kept = about(this.shell).sha;
+    const files = kept ? await this.files(kept).catch(() => undefined) : undefined;
+    return namesOf(files ?? await this.files(await this.gh.resolveRef(this.ref)));
+  }
+
+  private agent({ agent, timezone }: Names) { return agent ? { recipient: agent, timeZone: timezone } : undefined; }
+
+  async writer(): Promise<GitHub> {
+    return new GitHub('kept by the app', this.repo, this.send, this.agent(await this.names()));
   }
 
   /** The copy kept here at once, then what GitHub has when the page asks for it. */
@@ -83,7 +104,7 @@ export class Alone {
   async sendWaiting(): Promise<boolean> {
     if (!this.waiting.list().length) return false;
     try {
-      await this.waiting.send(this.gh, this.ref);
+      await this.waiting.send(await this.writer(), this.ref);
       return true;
     } catch { return false; }
   }
@@ -109,6 +130,13 @@ export class Alone {
     return res;
   }
 
+  /** What to tell the owner when GitHub does not give the vault, when there is something to tell. */
+  explain(err: unknown, before = 0): string | undefined {
+    if (this.lost > before) return 'GitHub did not answer. Check your connection.';
+    const code = (err as { code?: string; error?: string }).code ?? (err as { error?: string }).error;
+    return code && REASONS[code];
+  }
+
   /** A `fetch` for the page: its own calls, and those of the handlers. */
   fetch: typeof fetch = async (input, init = {}) => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'https://app.invalid');
@@ -121,13 +149,9 @@ export class Alone {
       if (kept) return kept;
       throw new TypeError('offline');
     }
-    return res.status === 502 ? refused(res) : res;
+    if (res.ok) return res;
+    const told = await res.clone().json() as { error: string };
+    const message = this.explain(told, this.lost);
+    return message ? json({ ...told, message }, res.status) : res;
   };
-}
-
-/** GitHub no longer accepts the key: say what to do. */
-async function refused(res: Response): Promise<Response> {
-  const { error } = await res.clone().json() as { error?: string };
-  if (error !== 'github_401' && error !== 'github_403') return res;
-  return fail(new HttpError(502, error, 'GitHub refused the key of this app. It may have expired: give a new one in the app settings.'));
 }

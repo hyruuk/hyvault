@@ -11,6 +11,10 @@ import java.util.zip.GZIPInputStream;
 final class Finder {
     private static final Set<String> FOLDERS = Set.of("inbox","tasks","projects","notes","admin","journal","watches","handoff","briefs","archive");
     private static final int MOST_BYTES = 256 << 20;
+    /** A longer file is not searched. */
+    private static final int MOST_TEXT = 2 << 20;
+
+    static class TooLarge extends IOException {}
 
     static final class Doc {
         final String path, title, kind, date, raw, t, tags, body;
@@ -114,15 +118,19 @@ final class Finder {
                 key = field.group(1);
                 String value = field.group(2).trim();
                 if (value.matches("[|>][-+0-9]*")) value = "";
-                else if (value.matches("\"(?:[^\"\\\\]|\\\\.)*\".*")) value = value.substring(1,close(value,'"')).replace("\\\"","\"").replace("\\\\","\\");
-                else if (value.matches("'(?:[^']|'')*'.*")) value = value.substring(1,close(value,'\'')).replace("''","'");
-                else value = value.replaceFirst("(?:^|\\s+)#.*$","");
+                else if (quoted(value,'"')) value = value.substring(1,close(value,'"')).replace("\\\"","\"").replace("\\\\","\\");
+                else if (quoted(value,'\'')) value = value.substring(1,close(value,'\'')).replace("''","'");
+                else value = value.replaceFirst("(?:^|\\s)#.*$","").trim();
                 if (!value.isEmpty()) out.put(key,value);
             } else if (key!=null && line.matches("\\s+\\S.*|- .*")) {
                 out.merge(key,line.trim().replaceFirst("^- +",""),(a,b) -> a+" "+b);
             }
         }
         return out;
+    }
+
+    private static boolean quoted(String value, char quote) {
+        return value.indexOf(quote)==0 && close(value,quote)<value.length();
     }
 
     private static int close(String value, char quote) {
@@ -148,14 +156,14 @@ final class Finder {
                 String size = text(block,124,12).trim();
                 long bytes = size.isEmpty() ? 0 : Long.parseLong(size,8);
                 total += bytes+512;
-                if (bytes<0 || total>MOST_BYTES) throw new IOException("too large");
+                if (bytes<0 || total>MOST_BYTES) throw new TooLarge();
                 char kind = (char)block[156];
                 String prefix = text(block,257,5).equals("ustar") ? text(block,345,155) : "", name = text(block,0,100);
                 String path = longer!=null ? longer : prefix.isEmpty() ? name : prefix+"/"+name;
                 path = path.substring(path.indexOf('/')+1);
-                boolean wanted = (kind=='0' || kind==0) && path.endsWith(".md") && path.indexOf('/')>0
+                boolean wanted = bytes<=MOST_TEXT && (kind=='0' || kind==0) && path.endsWith(".md") && path.indexOf('/')>0
                     && FOLDERS.contains(path.substring(0,path.indexOf('/')));
-                if (wanted || kind=='x' || kind=='L') {
+                if (wanted || (kind=='x' || kind=='L') && bytes<=MOST_TEXT) {
                     byte[] data = new byte[(int)bytes];
                     in.readFully(data);
                     if (kind=='x') longer = paxPath(data);
@@ -218,7 +226,7 @@ final class Finder {
         StringBuilder text = new StringBuilder();
         while (link.find()) link.appendReplacement(text,Matcher.quoteReplacement(link.group(2)!=null ? link.group(2) : link.group(1).replaceFirst("#.*$","")));
         link.appendTail(text);
-        return text.toString().replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)","").replaceAll("\\[([^\\]]+)\\]\\([^)]+\\)","$1")
+        return text.toString().replaceAll("!\\[[^\\[\\]]{0,1000}\\]\\([^)\\n]{0,2000}\\)","").replaceAll("\\[([^\\[\\]]{1,1000})\\]\\([^)\\n]{1,2000}\\)","$1")
             .replaceAll("(?m)^\\s{0,3}(#+|>|[-*+]|\\d+\\.)\\s+","").replaceAll("[*_`~]+","").replaceAll("[ \\t]+"," ").trim();
     }
 

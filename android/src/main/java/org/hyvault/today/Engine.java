@@ -35,7 +35,7 @@ final class Engine {
         CompletableFuture<Answer> answer = new CompletableFuture<>();
         waiting.put(id,answer);
         String script = "hyvaultAsk("+id+","+JSONObject.quote(query)+","+(body==null ? "null" : JSONObject.quote(body))+","+newest+")";
-        main.post(() -> run(c.getApplicationContext(),host,sealed,script));
+        main.post(() -> run(c.getApplicationContext(),host,sealed,id,script));
         try { return answer.get(most,TimeUnit.MILLISECONDS); }
         catch (TimeoutException stuck) { main.post(Engine::close); throw stuck; }
         finally {
@@ -44,9 +44,9 @@ final class Engine {
         }
     }
 
-    private static void run(Context c, String host, String sealed, String script) {
+    private static void run(Context c, String host, String sealed, int id, String script) {
         main.removeCallbacks(rest);
-        if (web!=null && !opened.equals(host+sealed)) close();
+        if (web!=null && !opened.equals(host+sealed)) close(id);
         if (web!=null && ready) { web.evaluateJavascript(script,null); return; }
         queue.add(script);
         if (web!=null) return;
@@ -81,12 +81,15 @@ final class Engine {
 
     private static void rest() { if (waiting.isEmpty()) close(); }
 
-    private static void close() {
+    private static void close() { close(-1); }
+
+    /** What was asked fails, except for one that is only starting. */
+    private static void close(int starting) {
         if (web!=null) web.destroy();
         web = null;
         ready = false;
         opened = "";
         queue.clear();
-        for (CompletableFuture<Answer> each : waiting.values()) each.completeExceptionally(new IllegalStateException("closed"));
+        waiting.forEach((id,each) -> { if (id!=starting) each.completeExceptionally(new java.io.IOException("closed")); });
     }
 }

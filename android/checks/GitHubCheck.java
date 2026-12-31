@@ -15,11 +15,15 @@ public class GitHubCheck {
         assert vault.allowed("POST",home+"/git/trees") && vault.allowed("POST",home+"/git/commits");
         assert vault.allowed("PATCH",home+"/git/refs/heads/main") && vault.allowed("PUT",home+"/contents/tasks/a.md");
         for (String path : List.of("/user","/repos/sam/vault2/commits/main","/repos/sam/other","/repos/sam/vault/../other","/repos/sam/vault/contents/%2e%2E/x",
-                "/repos/sam/vault/actions/runs","/repos/sam/vault/contents/a b","/repos/sam/vault/contents/a#b","/repos/sam/vault/keys","/repos/sam/vault/releases","https://example.org"))
+                "/repos/sam/vault/actions/runs","/repos/sam/vault/contents/a b","/repos/sam/vault/contents/a#b","/repos/sam/vault/keys","/repos/sam/vault/releases","/repos/sam/vault/contents/x\\..\\..\\..\\user","https://example.org"))
             assert !vault.allowed("GET",path) : path;
         for (String path : List.of("","/git/refs","/git/refs/heads/main","/pulls","/contents/a.md","/merges","/dispatches"))
             assert !vault.allowed("POST",home+path) : path;
         assert !vault.allowed("DELETE",home+"/contents/a.md") && !vault.allowed("PATCH",home) && !vault.allowed("PUT",home+"/topics");
+        for (String path : List.of("inbox/20300514-0800-fog.md","notes/fleeting/L'été à Kyōto.md","archive/tasks/2029/a.md","handoff/20300514-0000-app-to-agent-x.md","knowledge/refused.json"))
+            assert GitHub.writable(path) : path;
+        for (String path : List.of("AGENTS.md",".github/workflows/x.yml",".hyvault/rules.md",".claude/settings.json","config.yaml","notes/.x.md","notes/../AGENTS.md","notes/a.sh","skills/a/SKILL.md","knowledge/graph.json","notes/a\\..\\b.md","tasks/"))
+            assert !GitHub.writable(path) : path;
         assert GitHub.isRepo("sam/my-vault") && GitHub.isRepo("s/.vault") && !GitHub.isRepo("sam/..") && !GitHub.isRepo("sam") && !GitHub.isRepo("a/b/c");
 
         List<String> seen = Collections.synchronizedList(new ArrayList<>());

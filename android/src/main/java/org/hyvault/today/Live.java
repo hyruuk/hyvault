@@ -53,7 +53,8 @@ public class Live extends Service {
                     since = next.revision;
                 }
                 retry = 5000;
-            } catch (Exception e) {
+            } catch (InterruptedException stopped) { return; }
+            catch (Exception e) {
                 if (e instanceof SecurityException) {
                     getMainExecutor().execute(() -> {
                         if (current == listener && sealed.equals(Today.prefs(this).getString("sealed","")))

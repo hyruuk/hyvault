@@ -80,7 +80,16 @@ const attachment: TokenizerAndRendererExtension = {
 
 const md = new Marked({ gfm: true, breaks: true, extensions: [wikilink, attachment] });
 
+const CLASSES = new Set(['wikilink', 'is-quiet', 'is-missing', 'embed', 'clip', 'attachment', 'attachment-name', 'attachment-where']);
+
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  // A note may come from the web: it wears only the classes written above, never those of the page.
+  const worn = node.getAttribute('class');
+  if (worn !== null) {
+    const kept = worn.split(/\s+/).filter((name) => CLASSES.has(name)).join(' ');
+    if (kept) node.setAttribute('class', kept);
+    else node.removeAttribute('class');
+  }
   if (node.tagName !== 'A') return;
   const href = node.getAttribute('href') ?? '';
   if (/^https?:/i.test(href)) {
@@ -116,7 +125,11 @@ export function renderMarkdown(text: string, resolve: Resolver = () => undefined
   current = resolve;
   try {
     const html = md.parse(text, { async: false }) as string;
-    return DOMPurify.sanitize(html, { ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: URI_OK });
+    return DOMPurify.sanitize(html, {
+      ADD_ATTR: ['target'], ALLOWED_URI_REGEXP: URI_OK,
+      // Nor does it cover the page or look like a part of it.
+      FORBID_TAGS: ['style', 'form', 'button', 'dialog'], FORBID_ATTR: ['style', 'id', 'popover', 'popovertarget', 'popovertargetaction'],
+    });
   } finally {
     current = () => undefined;
   }

@@ -76,6 +76,12 @@ public class FinderCheck {
         assert all.search("water").get(0).excerpt()==null;
         assert all.recent(2).size()==2 && all.recent(2).get(0).doc==water;
 
+        // A page kept from the web can hold anything: it never blocks the search.
+        long start = System.nanoTime();
+        Finder.plain("[".repeat(300_000)+"![".repeat(50_000)+"[a](".repeat(50_000));
+        new Finder.Doc("notes/odd.md","---\ntitle: \""+"a".repeat(100_000)+"\nsummary: a"+" ".repeat(50_000)+"b\n---\n");
+        assert System.nanoTime()-start<3_000_000_000L : "slow";
+
         try { Finder.read(new ByteArrayInputStream(Arrays.copyOf(zipped.toByteArray(),zipped.size()/2))); assert false; }
         catch (IOException cut) { /* an interrupted download is refused */ }
     }

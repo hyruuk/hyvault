@@ -51,8 +51,8 @@ export interface SearchDoc {
 export function plainText(md: string): string {
   return md
     .replace(/\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+))?\]\]/g, (_, t: string, a?: string) => a ?? t.replace(/#.*$/, ''))
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/!\[[^[\]]{0,1000}\]\([^)\n]{0,2000}\)/g, '')
+    .replace(/\[([^[\]]{1,1000})\]\([^)\n]{1,2000}\)/g, '$1')
     .replace(/^\s{0,3}(#+|>|[-*+]|\d+\.)\s+/gm, '')
     .replace(/[*_`~]+/g, '')
     .replace(/[ \t]+/g, ' ');

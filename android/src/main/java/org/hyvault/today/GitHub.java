@@ -51,7 +51,7 @@ final class GitHub {
         String rest = path.substring(home.length());
         for (String part : rest.split("[?]",2)[0].split("/"))
             if (part.replaceAll("(?i)%2e",".").matches("[.]{1,2}")) return false;
-        if (!rest.matches("[!-~]*") || rest.contains("#")) return false;
+        if (!rest.matches("[!-~]*") || rest.contains("#") || rest.contains("\\")) return false;
         switch (method) {
             case "GET": return rest.isEmpty() || rest.matches("/(commits|contents|git)([/?].*)?");
             case "POST": return rest.matches("/git/(trees|commits)");
@@ -60,6 +60,12 @@ final class GitHub {
             default: return false;
         }
     }
+
+    private static final java.util.regex.Pattern FILE = java.util.regex.Pattern.compile(
+        "(inbox|tasks|projects|notes|admin|journal|watches|handoff|briefs|archive)/((?![.])[^/\\\\\\x00]+/)*(?![.])[^/\\\\\\x00]+[.]md|knowledge/refused[.]json");
+
+    /** What the pages may change: tasks, notes and messages (app/shared/paths.ts). Never the rules, the skills or the settings of an assistant. */
+    static boolean writable(String path) { return FILE.matcher(path).matches(); }
 
     Answer send(String method, String path, String accept, String body) throws IOException {
         if (!allowed(method,path)) throw new SecurityException("Not a request for this vault");

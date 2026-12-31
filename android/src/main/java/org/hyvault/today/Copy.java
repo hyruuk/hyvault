@@ -27,7 +27,11 @@ final class Copy {
             read = Finder.read(in);
             readAt = at;
             return read;
-        } catch (IOException | RuntimeException broken) { clear(c); return null; }
+        } catch (IOException | RuntimeException | StackOverflowError | OutOfMemoryError broken) {
+            // When the app works alone, its pages read this file too: they say what is wrong with it, or ask for it again.
+            if (!Home.alone(c)) clear(c);
+            return null;
+        }
     }
 
     static synchronized void clear(Context c) {
@@ -35,22 +39,29 @@ final class Copy {
         readAt = "";
         Today.prefs(c).edit().remove("copy").apply();
         file(c).delete();
+        File[] parts = c.getCacheDir().listFiles((folder,name) -> name.startsWith("vault") && name.endsWith(".part"));
+        for (File part : parts==null ? new File[0] : parts) part.delete();
     }
 
     enum Answer { SAME, NEW, OFF }
 
     private static final Object ONE = new Object();
 
+    private static synchronized InputStream kept(Context c, String sha) throws IOException {
+        return sha.equals(Today.prefs(c).getString("copy","")) && file(c).exists() ? new FileInputStream(file(c)) : null;
+    }
+
     /** The files of a commit: the copy kept here when it is that one, or a new copy from GitHub. */
     static InputStream archive(Context c, String host, String sealed, GitHub github, String sha) throws IOException {
         SharedPreferences p = Today.prefs(c);
+        InputStream kept = kept(c,sha);
+        if (kept!=null) return kept; // never behind a download
         synchronized (ONE) {
-            synchronized (Copy.class) {
-                if (sha.equals(p.getString("copy","")) && file(c).exists()) return new FileInputStream(file(c));
-            }
+            kept = kept(c,sha);
+            if (kept!=null) return kept;
             File part = File.createTempFile("vault",".part",c.getCacheDir());
             try {
-                try (GitHub.Answer answer = github.archive(sha); OutputStream out = new FileOutputStream(part)) {
+                try (GitHub.Answer answer = github.archive(sha); FileOutputStream out = new FileOutputStream(part)) {
                     if (answer.status!=200) throw new IOException("GitHub answered "+answer.status);
                     byte[] bytes = new byte[1<<16];
                     long total = 0;
@@ -58,9 +69,12 @@ final class Copy {
                         if ((total += n)>MOST) throw new SecurityException("This vault is too large");
                         out.write(bytes,0,n);
                     }
+                    out.getFD().sync();
                 }
-                Finder found;
+                Finder found = null;
                 try (InputStream in = new FileInputStream(part)) { found = Finder.read(in); }
+                catch (Finder.TooLarge large) { throw new SecurityException("This vault is too large"); }
+                catch (RuntimeException | StackOverflowError | OutOfMemoryError odd) { /* No search, but the pages open. */ }
                 InputStream open = new FileInputStream(part);
                 synchronized (Copy.class) {
                     // Disconnected, or connected elsewhere, meanwhile: nothing is kept.
@@ -68,7 +82,7 @@ final class Copy {
                     Files.move(part.toPath(),file(c).toPath(),StandardCopyOption.REPLACE_EXISTING);
                     p.edit().putString("copy",sha).apply();
                     read = found;
-                    readAt = sha;
+                    readAt = found==null ? "" : sha;
                 }
                 return open;
             } finally { part.delete(); }

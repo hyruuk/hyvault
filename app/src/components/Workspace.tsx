@@ -1,5 +1,6 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { about } from '../alone/shell';
 import type { Item } from '../../shared/types';
 import { fileHref, fileTitle } from '../lib/data';
 import { saveFileBody } from '../lib/actions';
@@ -24,7 +25,8 @@ interface WorkspaceState {
 }
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
-const KEY = 'hyvault.drafts';
+/** The app can change vault: each one keeps its own. */
+const KEY = globalThis.hyvault ? `hyvault.drafts:${about(globalThis.hyvault).repo}` : 'hyvault.drafts';
 /** Unsaved text survives a closed tab, on this device only. */
 function keptDrafts(): Map<string, Draft> {
   try {

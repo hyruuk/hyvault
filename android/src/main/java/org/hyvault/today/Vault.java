@@ -17,9 +17,16 @@ public class Vault extends Activity {
     private FrameLayout frame;
     private WebView web;
     private String opened = "";
+    private long crashed;
+    private boolean shown;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // As Android 15 does by itself: the page's own colour goes under the bars.
+        getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        setRecentsScreenshotEnabled(false);
         frame = new FrameLayout(this);
         frame.setOnApplyWindowInsetsListener((v,insets) -> {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
@@ -28,13 +35,20 @@ public class Vault extends Activity {
         });
         setContentView(frame);
         colour(getPreferences(0).getInt("colour",0xFF100E12));
-        load(page(getIntent()));
+        String at = saved==null ? null : saved.getString("page");
+        load(at==null ? page(getIntent()) : at);
     }
 
     /** The page asked for by the widget or the search, such as `#/today`. */
     private static String page(Intent intent) {
         Uri data = intent.getData();
         return data==null ? "" : "#"+data.getEncodedSchemeSpecificPart();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        String at = web==null || web.getUrl()==null ? null : Uri.parse(web.getUrl()).getEncodedFragment();
+        if (at!=null) state.putString("page","#"+at);
     }
 
     private void load(String page) {
@@ -57,17 +71,29 @@ public class Vault extends Activity {
                 }
 
                 @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    outside(request.getUrl());
+                    if (request.hasGesture()) outside(request.getUrl());
                     return true;
                 }
 
                 @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                    if (view==web) load("");
+                    if (view!=web) return true;
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    boolean again = crashed>0 && now-crashed<60_000;
+                    crashed = now;
+                    frame.removeAllViews();
+                    web.destroy();
+                    web = null;
+                    opened = "";
+                    if (again) {
+                        Toast.makeText(Vault.this,"The pages stopped twice. Android System WebView may need an update.",Toast.LENGTH_LONG).show();
+                        finish();
+                    } else if (shown) load(""); // otherwise when the app is opened again
                     return true;
                 }
             };
             web = new WebView(this);
             web.setBackgroundColor(Color.TRANSPARENT);
+            web.setWebChromeClient(new WebChromeClient()); // questions such as “Discard?”
             frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
             opened = host+sealed;
             pages.open(web,"index.html"+page);
@@ -101,6 +127,7 @@ public class Vault extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        shown = true;
         SharedPreferences p = Today.prefs(this);
         // Connected again, or elsewhere, in the settings.
         if (isFinishing()) return;
@@ -111,6 +138,7 @@ public class Vault extends Activity {
     @Override protected void onPause() {
         if (web!=null) web.onPause();
         super.onPause();
+        shown = false;
     }
 
     @Override protected void onDestroy() {

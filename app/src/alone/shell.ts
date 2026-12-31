@@ -1,9 +1,9 @@
 // What the app around these pages gives them. The pages and their server are
 // the same everywhere: a phone or a computer only has to provide this, keep the
-// key, and answer two addresses of the page's own origin:
-//
-//   GET /github/<path>       api.github.com/<path>, with the key. Only the vault's repository.
-//   GET /github/held/<id>    the same, for a request with a body, given first to `hold`
+// key, and answer one address of the page's own origin: `/github/<id>`. The id
+// stands for a request that the page has just given to `hold`. The app sends it to
+// api.github.com with the key, once, if it is about the vault's repository and
+// changes nothing but the vault's own files. Ids cannot be guessed.
 //
 // An answer with the header X-Offline means that GitHub was not reached.
 // The archive of a commit is kept by the app, so that it can be read again offline.
@@ -13,6 +13,8 @@ export interface Shell {
   about(): string;
   /** Keep a request until it is fetched. Returns its id. */
   hold(method: string, path: string, body: string): string;
+  /** The copy kept here cannot be read. */
+  forget(): void;
   /** The vault was changed from these pages: the widget is out of date. */
   changed(): void;
   /** Colour of the page, for the bars of the system around it. */
