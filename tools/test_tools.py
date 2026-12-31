@@ -34,8 +34,18 @@ class Version(unittest.TestCase):
         lock = json.loads((root / 'app/package-lock.json').read_text())
         self.assertEqual((lock['version'], lock['packages']['']['version']), (version, version))
         self.assertIn(f'\nversion = "{version}"\n', (root / 'cli/pyproject.toml').read_text())
-        self.assertIn(f"versionName '{version}'", (root / 'android/build.gradle').read_text())
         self.assertEqual(re.search(r'^## (\S+)', (root / 'CHANGELOG.md').read_text(), re.M)[1], version)
+
+    def test_phone_app_version(self):
+        """The phone app keeps the version in which it last changed."""
+        numbers = lambda text: tuple(map(int, text.split('.')))
+        version = json.loads((ROOT / 'app/package.json').read_text())['version']
+        app = re.search(r"^def appVersion = '([\d.]+)'$", (ROOT / 'android/build.gradle').read_text(), re.M)[1]
+        self.assertLessEqual(numbers(app), numbers(version))
+        if app == version or subprocess.run(['git','-C',str(ROOT),'rev-parse','-q','--verify',f'v{app}'],capture_output=True).returncode:
+            return
+        changed = subprocess.check_output(['git','-C',str(ROOT),'diff','--name-only',f'v{app}','--','android/src','android/build.gradle'],text=True)
+        self.assertEqual(changed, '', f'The phone app changed since {app}: set appVersion to {version}.')
 
 
 if __name__ == '__main__':

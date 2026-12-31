@@ -29,12 +29,13 @@ FIELDS = {  # name: (pattern, required)
     'agent_id': (ROLE, False),
     'agent_name': (NAME, False),
     'code_name': (NAME, False),
-    'widget_version': (r'[1-9]\d*', False),
 }
 
 
 def load(path):
     data = json.loads(Path(path).read_text())
+    if data.pop('widget_version', None):
+        print('widget_version is no longer used: you can remove it from the installation file.')
     for key in data:
         if key not in FIELDS:
             sys.exit(f'Unknown setting {key!r} in the installation file.')
@@ -53,8 +54,6 @@ def wrangler_config(data):
                   HYVAULT_TIMEZONE=data.get('timezone', 'UTC'))
     if data.get('agent_id'):
         values['HYVAULT_AGENT'] = data['agent_id']
-    if data.get('widget_version'):
-        values['WIDGET_VERSION'] = str(data['widget_version'])
     lines = [f'name = {json.dumps(data["project"])}', 'pages_build_output_dir = "dist"',
              f'compatibility_date = "{date}"', '', '[vars]']
     return '\n'.join(lines + [f'{k} = {json.dumps(v)}' for k, v in values.items()]) + '\n'
@@ -90,12 +89,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('installation', type=Path, help='installation JSON file in the private data repository')
     parser.add_argument('--dry-run', action='store_true', help='check and build without publishing')
+    parser.add_argument('--no-phone', action='store_true', help='do not offer the phone app on the site')
     args = parser.parse_args()
     data = load(args.installation)
     commit = release(data['version'])
     apk = os.environ.get('HYVAULT_APK')
-    if data.get('widget_version') and not (apk and Path(apk).is_file() and apk.endswith('.apk')):
-        sys.exit('Set HYVAULT_APK to the signed APK. Without it the site would stop offering the widget.')
+    if args.no_phone:
+        apk = None
+    elif not (apk and Path(apk).is_file() and apk.endswith('.apk')):
+        sys.exit('Set HYVAULT_APK to the signed APK, or add --no-phone if you do not use the phone app.')
     os.environ['WRANGLER_SEND_METRICS'] = 'false'
     if not publish.WRANGLER.exists():
         subprocess.run(['npm', 'ci'], cwd=ROOT, check=True)

@@ -35,7 +35,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
     showLabels:phone.names,...(phone.notes ? {sticky:true} : {}),hidden:await hiddenSlugs([...files.keys()],phone.hide)};
   // The illustration stack never competes with the separate Today list.
   const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
-  // Since version 12 the phone picks among all the pictures itself.
+  // Since version 0.15 the phone picks among all the pictures itself.
   const cycle = phone ? [] : config.rotation?.views.filter(v=>v!=='tasks') ?? [];
   const order = cycle.length >= 2 ? cycle : available;
   const preferred = config.view && config.view !== 'tasks' ? config.view : 'zen';
@@ -150,11 +150,11 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
   const interactive = local || query.get('v')==='6';
   const swipe = interactive || query.get('v')==='5';
   const modern = swipe || query.get('v')==='4';
-  // Sent by app version 10 next to v=7, which older servers understand.
+  // Sent by app version 0.10 next to v=7, which older servers understand.
   const grouped = local && query.get('sticky')==='1';
-  // Sent by app version 11: each line comes with what it opens or ticks.
+  // Sent by app version 0.14: each line comes with what it opens or ticks.
   const checks = grouped && query.get('check')==='1';
-  // Sent by app version 12, which keeps its own settings.
+  // Sent by app version 0.15, which keeps its own settings.
   const own = checks && query.get('own')==='1' ? phoneSettings(query) ?? (query.has('limit') ? null : 'first') : undefined;
   if (own === null) return json({ error: 'invalid_settings' }, 400);
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);

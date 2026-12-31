@@ -3,7 +3,7 @@ import { findRef } from '../../shared/refs';
 import type { Item } from '../../shared/types';
 import { fileHref } from '../lib/data';
 
-/** `#/today/open?id=t…`: a line tapped in app version 11 or later (see shared/refs.ts). */
+/** `#/today/open?id=t…`: a line tapped in app version 0.14 or later (see shared/refs.ts). */
 export function openRef(hash: string): string | undefined {
   const [route, query] = hash.split('?');
   return route === '#/today/open' ? new URLSearchParams(query).get('id') ?? '' : undefined;

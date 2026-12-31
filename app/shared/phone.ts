@@ -1,4 +1,4 @@
-// What version 12 of the phone app asks for. Its settings live on the phone: the
+// What version 0.15 of the phone app asks for. Its settings live on the phone: the
 // server is told only what changes the text it sends. Colours, spacing,
 // pictures and their rotation never leave the phone.
 

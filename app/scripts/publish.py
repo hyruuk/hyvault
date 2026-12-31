@@ -52,6 +52,21 @@ def protected(host, path, team, widget=False):
         return err.code in (302, 303, 307) and target.scheme == 'https' and target.hostname == team + '.cloudflareaccess.com'
 
 
+def phone_version():
+    """The number Android compares: 1.2.3 in build.gradle gives 10203."""
+    text = (ROOT.parent / 'android/build.gradle').read_text()
+    major, minor, patch = map(int, re.search(r"^def appVersion = '(\d+)\.(\d+)\.(\d+)'$", text, re.M).groups())
+    return major * 10000 + minor * 100 + patch
+
+
+def offer_phone_app(config):
+    """Let phones know which version of the app the site offers."""
+    config = re.sub(r'(?m)^WIDGET_VERSION\s*=.*\n?', '', config).rstrip('\n') + '\n'
+    if not re.search(r'(?m)^\[vars\]$', config):
+        config += '\n[vars]\n'
+    return re.sub(r'(?m)^\[vars\]\n', f'[vars]\nWIDGET_VERSION = "{phone_version()}"\n', config)
+
+
 def stage(folder, config, apk=None):
     """A copy to deploy: Pages refuses the [secrets] table that local development needs."""
     for name in ['dist', 'functions', 'shared', 'src']:
@@ -59,7 +74,7 @@ def stage(folder, config, apk=None):
     for name in ['package.json', 'tsconfig.json']:
         shutil.copyfile(ROOT / name, folder / name)
     (folder / 'node_modules').symlink_to(ROOT / 'node_modules')
-    (folder / 'wrangler.toml').write_text(config)
+    (folder / 'wrangler.toml').write_text(offer_phone_app(config) if apk else config)
     if apk:
         shutil.copyfile(apk, folder / 'dist' / 'hyvault.apk')
 
@@ -82,7 +97,7 @@ def main():
         source = Path(apk).expanduser()
         if not source.is_absolute() or source.suffix != '.apk' or not source.is_file():
             sys.exit('HYVAULT_APK must point to a signed APK with an absolute path.')
-        shutil.copyfile(source, ROOT / 'dist' / 'hyvault.apk')
+        apk = source
     wrangler('pages','project','list')
     project = ask('Pages project name', r'[a-z0-9][a-z0-9-]{0,57}')
     mode = ask('Type NEW to create it or press Enter to use an existing vault project', r'(?:NEW)?')
@@ -123,7 +138,7 @@ def main():
     with tempfile.TemporaryDirectory() as path:
         text = (ROOT / 'wrangler.toml').read_text()
         folder = Path(path)
-        stage(folder, re.sub(r'(?ms)^\[secrets\].*?(?=^\[|\Z)', '', text))
+        stage(folder, re.sub(r'(?ms)^\[secrets\].*?(?=^\[|\Z)', '', text), apk)
         wrangler('pages','deploy','dist','--project-name',project,'--branch','main', cwd=folder)
     print('Verify the authenticated dashboard at https://' + host)
 

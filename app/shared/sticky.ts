@@ -220,7 +220,7 @@ export function stickyFeed(lines: StickyLine[]) {
   return grouped(lines).map(({ label, lines }) => ({ label, lines: lines.map((l) => l.text) }));
 }
 
-/** The same for version 11, with what a line can open or tick (see refs.ts). '' when it does neither. */
+/** The same for version 0.14, with what a line can open or tick (see refs.ts). '' when it does neither. */
 export async function checkFeed(lines: StickyLine[]) {
   return Promise.all(grouped(lines).map(async ({ label, lines }) => ({
     label, lines: lines.map((l) => l.text), refs: await Promise.all(lines.map((l) => (l.item ? itemRef(l.item) : ''))),
@@ -232,7 +232,7 @@ const grouped = (lines: StickyLine[]) => (Object.keys(stickyGroups) as StickyGro
   .filter((g) => g.lines.length);
 
 /**
- * The same content for app versions 5 to 9. They show at most three rows of
+ * The same content for app versions before 0.10. They show at most three rows of
  * any length, each after a « ○ », and every row opens Today. Today's tasks
  * keep their own rows while they fit; the groups share what remains.
  */
