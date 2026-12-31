@@ -5,6 +5,7 @@ import { fileHref, fileTitle } from '../lib/data';
 import { saveFileBody } from '../lib/actions';
 import { getState, toast } from '../store';
 import { Icon } from './ui';
+import { Writer } from './Writer';
 
 interface Draft {
   text: string;
@@ -23,11 +24,30 @@ interface WorkspaceState {
 }
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
+const KEY = 'hyvault.drafts';
+/** Unsaved text survives a closed tab, on this device only. */
+function keptDrafts(): Map<string, Draft> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Draft>;
+    return new Map(Object.entries(kept).filter(([, d]) => typeof d?.text === 'string' && typeof d.original === 'string' && typeof d.base === 'string')
+      .map(([path, d]) => [path, { text: d.text, original: d.original, base: d.base, conflict: d.conflict === true }]));
+  } catch {
+    return new Map();
+  }
+}
+function keepDrafts(drafts: Map<string, Draft>) {
+  const changed = [...drafts].filter(([, d]) => dirty(d)).map(([path, { busy: _, ...d }]) => [path, d]);
+  try {
+    if (changed.length) localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(changed)));
+    else localStorage.removeItem(KEY);
+  } catch { /* Kept until the page closes. */ }
+}
 const dirty = (draft?: Draft) => draft && (draft.text !== draft.original || draft.conflict);
 
 export function Workspace({ items, href, children }: { items: Item[]; href: string; children: ComponentChildren }) {
-  const [paths, setPaths] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState(new Map<string, Draft>());
+  const [paths, setPaths] = useState<string[]>(() => [...keptDrafts().keys()]);
+  const [drafts, setDrafts] = useState(keptDrafts);
+  useEffect(() => keepDrafts(drafts), [drafts]);
   const active = useMemo(() => items.find((i) => fileHref(i) === href), [items, href]);
   useLayoutEffect(() => {
     if (active) setPaths((prev) => prev.includes(active.path) ? prev : [...prev, active.path]);
@@ -127,19 +147,6 @@ export function Editor({ item }: { item: Item }) {
   const { drafts, update } = useContext(WorkspaceContext)!;
   const draft = drafts.get(item.path)!;
   const { text, busy, conflict, base } = draft;
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    el?.focus();
-    el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight + 2}px`;
-  }, [text]);
-
   const save = async () => {
     if (busy) return;
     if (!dirty(draft)) return update(item.path);
@@ -158,24 +165,13 @@ export function Editor({ item }: { item: Item }) {
   return (
     <form class="note-editor" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       {conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to replace that version or cancel to read it.</p>}
-      <textarea ref={ref} class="input note-textarea" aria-label={item.type === 'task' ? 'Task description' : 'Note text'}
-        value={text} spellcheck readOnly={busy}
-        onInput={(e) => update(item.path, { ...draft, text: e.currentTarget.value })}
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter')) {
-            e.preventDefault();
-            void save();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            cancel();
-          }
-        }}
-      />
-      <div class="form-actions editor-actions">
-        <button class="btn btn-accent" disabled={busy}>{busy ? 'Saving…' : conflict ? 'Replace on GitHub' : 'Save'}</button>
-        <button type="button" class="btn btn-quiet" onClick={cancel} disabled={busy}>Cancel</button>
-        <span class="muted small form-tip">Ctrl+S to save · Esc to close · [[Title]] to link</span>
-      </div>
+      <Writer text={text} source={item} busy={busy} autoFocus label={item.type === 'task' ? 'Task description' : 'Text'}
+        onInput={(next) => update(item.path, { ...draft, text: next })} onSave={() => void save()} onCancel={cancel}>
+        <div class="form-actions editor-actions">
+          <button class="btn btn-accent" disabled={busy} title="Save (Ctrl+S)">{busy ? 'Saving…' : conflict ? 'Replace on GitHub' : 'Save'}</button>
+          <button type="button" class="btn btn-quiet" onClick={cancel} disabled={busy} title="Cancel (Esc)">Cancel</button>
+        </div>
+      </Writer>
     </form>
   );
 }

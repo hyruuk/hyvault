@@ -22,21 +22,21 @@ Everything about the widget is set in that app: dark or light colours, spacing, 
 
 ![The phone app, in dark and light, with example data](../docs/images/phone.png)
 
-These settings stay on the phone. Colours, spacing and pictures never leave it. The server is told only what changes the text it sends: how many tasks, whether to add reminders and names, and the references of hidden tasks. A new installation starts from the settings once saved in `.hyvault/widget.json` by an older dashboard, if there are any. That file is still used for phones with version 11 or earlier, and nothing writes it any more.
+These settings stay on the phone. Colours, spacing and pictures never leave it. The server is told only what changes the text it sends: how many tasks, whether to add reminders and names, and the references of hidden tasks. A new installation starts from the settings once saved in `.hyvault/widget.json` by an older dashboard, if there are any. That file is still used for phones with version 0.14 or earlier of the app, and nothing writes it any more.
 
 The optional lock-screen notification has separate controls for showing titles. Anyone holding the phone may read them when enabled. Live sync opens a foreground service while running. The server checks for a new Git revision approximately every 12 seconds and returns a fresh view when it changes. This uses data, battery and GitHub API quota. Stop it from the notification or restart it from the app after reboot. Background jobs request updates every 20 minutes subject to Android scheduling.
 
-To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. Set `WIDGET_VERSION` in the Wrangler vars to match the integer versionCode. For future releases increase versionCode, build with the same application ID and key, and update the file and variable together. The phone offers a download from /hyvault.apk. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
+To host the installer on the private dashboard, export `HYVAULT_APK` as the absolute path to the signed APK before running the publish script. For later releases, build with the same application ID and key. The app shows the hyvault version it comes from. When the site offers a newer one, the phone offers a download from /hyvault.apk. Android still requires the user to confirm installation. Install over the existing app to preserve credentials.
 
 ### Visualizations and rotation
 
 On Today, use the arrows or menu under the landscape. Rotate sets an interval and selection for this browser. Hover or tap a mark to explore its notes, tasks or projects. The Explore menu also works with a keyboard. Reduced motion disables automatic playback and animation.
 
-On Android, resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Tap an element for a brief hint. Double-tap the same element within 550 ms to open its details on the web. Double-tap the header for Today. A grid selects the nearest point, so small or overlapping nodes can be hard to distinguish. If the vault changes before you open a link, refresh the widget and try again. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. Version 9 separates moving flowers from the landscape and strengthens the local highlights and expanding wake. They depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
+On Android, resize the widget to about 250 dp tall or more. It shows one picture above the tasks. Use ‹ and › for instant changes, or tap the sun logo to open the gallery. Swipe left for the next picture or right for the previous one, then tap to close. [Android reserves horizontal home screen gestures](https://developer.android.com/develop/ui/views/appwidgets/overview) for navigation. Tap an element for a brief hint. Double-tap the same element within 550 ms to open its details on the web. Double-tap the header for Today. A grid selects the nearest point, so small or overlapping nodes can be hard to distinguish. If the vault changes before you open a link, refresh the widget and try again. Scroll the full task titles separately below. The refresh button requests a sync even when Live is off. Highlights and the expanding wake depend on launcher and power settings. The dashboard has full motion including moving planets. Phone targets stay fixed. The lock screen notification stays independent.
 
 In the phone app, under **Pictures**, tap a name to add it or leave it out, and choose how often they change: never, 20 minutes, 1 hour, 6 hours or 1 day. The browser's own timer is independent.
 
-The phone stores the latest titles and drawings in app-private storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update. Deploy the new server first and set WIDGET_VERSION=12 with the matching APK.
+The phone stores the latest titles and drawings in app-private storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update. Deploy the new server first, with the matching APK.
 
 ### Finish or open a task
 
@@ -50,9 +50,7 @@ This is the only thing the phone's credentials can change: finish a task that ma
 
 Under today's tasks, the widget lists your assistant's own note, then what is due soon, what matters and what you could do. This sends the titles of tasks you have not picked: turn off **Reminders and ideas** in the phone app to stop it, or hide a single task there. [How the lines are chosen](../docs/agents.md#sticky-note-for-the-phone).
 
-Versions 5 to 9 need no update. They show at most three rows, so the groups share them, and every row opens Today. Version 10 shows a heading per group, gives the text more room than the picture and opens the linked task or note on a double tap. It asks the same address with `sticky=1`, which an older server ignores. If the vault has changed since the last sync, refresh the widget and try again. Version 11 adds `check=1` and no longer depends on the last sync.
-
-In versions 5 to 9 the lines also appear in the lock screen notification when titles are shown there. Version 10 keeps them on the home screen.
+Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle.
 
 ### Phone privacy
 

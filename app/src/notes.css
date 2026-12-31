@@ -526,27 +526,259 @@ a.wikilink:hover {
 }
 
 /* editor */
+.file-path {
+  margin-bottom: 16px;
+}
 .note-editor {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.note-textarea {
-  min-height: 320px;
+/* while the editor loads, or when it cannot: a plain field */
+.note-textarea .textarea {
+  min-height: 240px;
   padding: 16px 18px;
   font-family: var(--mono);
   font-size: 0.875rem;
   line-height: 1.65;
-  resize: none;
-  overflow: hidden;
-  border-radius: var(--radius);
-  tab-size: 2;
 }
-.editor-actions {
+.live-text {
+  height: auto;
+  --pad: 18px;
+  min-height: 320px;
+  padding: 0;
+  border-radius: var(--radius);
+  cursor: text;
+}
+.live-text.is-loading {
+  padding: 14px 18px;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+.new-note .live-text {
+  min-height: 130px;
+}
+.live-text:focus-within {
+  border-color: var(--accent-line);
+}
+.live-text .cm-editor {
+  min-height: inherit;
+  outline: none;
+}
+.live-text .cm-scroller {
+  font: inherit;
+  line-height: inherit;
+  overflow: visible;
+}
+.live-text .cm-content {
+  padding: 14px 0;
+  min-width: 0;
+  caret-color: var(--accent);
+}
+.live-text .cm-line {
+  padding: 0 var(--pad);
+}
+.live-text .cm-cursor {
+  border-left: 2px solid var(--accent);
+}
+.live-text .cm-editor .cm-selectionBackground {
+  background: var(--accent-soft) !important;
+}
+.live-text .cm-placeholder {
+  color: var(--faint);
+}
+.live-h {
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.live-text .live-h {
+  padding-top: 0.5em;
+}
+.live-h1 {
+  font-size: 1.375rem;
+}
+.live-h2 {
+  font-size: 1.1875rem;
+}
+.live-h4,
+.live-h5,
+.live-h6 {
+  color: var(--muted);
+}
+.live-strong {
+  font-weight: 650;
+}
+.live-em {
+  font-style: italic;
+}
+.live-strike,
+.live-done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.live-code {
+  font-family: var(--mono);
+  font-size: 0.875em;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+.live-quiet {
+  color: var(--faint);
+  font-weight: 400;
+}
+.live-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 0.18em;
+}
+.live-text .wikilink {
+  color: var(--accent);
+  border-bottom: 1px solid var(--accent-line);
+  cursor: text;
+}
+.live-text .wikilink.is-missing {
+  color: var(--muted);
+  border-bottom: 1px dashed var(--line-strong);
+}
+.live-text .live-item {
+  --step: 1.6em;
+  padding-left: calc(var(--pad) + var(--depth) * var(--step));
+  text-indent: calc(-1 * var(--step));
+}
+.live-bullet,
+.live-tick,
+.live-number {
+  display: inline-block;
+  min-width: 1.6em;
+  text-indent: 0;
+  color: var(--faint);
+}
+.live-bullet {
+  padding-left: 0.35em;
+}
+.live-text .live-tick {
+  display: inline-flex;
+  align-items: center;
+  height: 1.3em;
+  vertical-align: text-bottom;
+}
+.live-tick input {
+  margin: 0;
+  font-size: 1rem;
+}
+.live-text .live-quote {
+  padding-left: calc(var(--pad) + 14px);
+  color: var(--muted);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) var(--pad) 0 / 2px 100% no-repeat;
+}
+.live-text .live-rule {
+  background: linear-gradient(var(--line-strong), var(--line-strong)) var(--pad) 50% / calc(100% - 2 * var(--pad)) 1px no-repeat;
+}
+.live-text .live-block,
+.live-text .live-table {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.live-text .live-block {
+  background: linear-gradient(var(--surface-2), var(--surface-2)) 10px 0 / calc(100% - 20px) 100% no-repeat;
+}
+.live-bar {
   position: sticky;
   bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
   padding: 10px 0 14px;
-  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
+  background: linear-gradient(to bottom, transparent, var(--bg) 25%);
+}
+.sheet-inner .live-bar {
+  background: linear-gradient(to bottom, transparent, var(--surface) 25%);
+}
+.new-note .live-bar {
+  position: static;
+  padding: 4px 0 0;
+  background: none;
+}
+.live-tools {
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.live-tools .btn {
+  flex: none;
+}
+.live-tool-H,
+.live-tool-B {
+  font-weight: 650;
+}
+.live-tool-I {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+/* the list of notes after [[ */
+.live-text .cm-tooltip.cm-tooltip-autocomplete {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  overflow: hidden;
+  z-index: 20;
+}
+.live-text .cm-tooltip.cm-tooltip-autocomplete > ul {
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  max-height: 15em;
+  max-width: min(92vw, 30rem);
+}
+.live-text .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 12px;
+  line-height: 1.35;
+}
+.live-text .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.live-text .cm-completionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-text .cm-completionDetail {
+  margin: 0;
+  font-style: normal;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .live-text {
+    --pad: 12px;
+  }
+  /* writing takes the whole screen above the keyboard */
+  :root:has(.live-text .cm-focused) .tabbar {
+    display: none;
+  }
+  .live-bar {
+    bottom: 58px;
+  }
+  .sheet-inner .live-bar,
+  :root:has(.live-text .cm-focused) .live-bar {
+    bottom: 0;
+  }
+}
+.editor-actions {
+  margin: 0;
 }
 .editor-notice {
   margin: 0;
@@ -1216,7 +1448,7 @@ a.wikilink:hover {
   display: block;
   color: var(--muted);
 }
-.sheet-inner .note-textarea {
+.sheet-inner :is(.live-text, .note-textarea .textarea) {
   min-height: 150px;
 }
 .note-main .ask-task {

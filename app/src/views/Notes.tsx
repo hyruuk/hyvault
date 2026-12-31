@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
 import { AGENT_ID, AGENT_NAME } from '../roles';
-import { AutoTextarea, Empty, Icon, PageHeader, ThemeDot, useDark } from '../components/ui';
+import { Empty, Icon, PageHeader, ThemeDot, useDark } from '../components/ui';
+import { Writer } from '../components/Writer';
 import { createNote } from '../lib/actions';
 import { themeColor } from '../lib/color';
 import { noteIndex } from '../lib/data';
@@ -291,8 +292,8 @@ function NewNote({ init, onDone }: { init: NewNoteInit; onDone: () => void }) {
   // growing an idea: the new note needs its own title
   const ok = from ? !!title.trim() : !!(title.trim() || text.trim());
 
-  const submit = async (e: Event) => {
-    e.preventDefault();
+  const submit = async (e?: Event) => {
+    e?.preventDefault();
     if (!ok || busy) return;
     setBusy(true);
     const path = await createNote(kind, title, text.replace(/^\s+/, ''));
@@ -324,7 +325,8 @@ function NewNote({ init, onDone }: { init: NewNoteInit; onDone: () => void }) {
         autoFocus
         onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
       />
-      <AutoTextarea id="new-note-text" label="Note text" value={text} onInput={setText} rows={4} placeholder={kind === 'permanent' ? 'Your idea in a few sentences…' : 'Write…'} />
+      <Writer label="Note text" text={text} onInput={setText} placeholder={kind === 'permanent' ? 'Your idea in a few sentences…' : 'Write…'} busy={busy}
+        onSave={() => void submit()} onCancel={() => (text.trim() || title.trim() ? undefined : onDone())} />
       {from && (
         <div class="grow-ref">
           <p class="grow-ref-head">Original idea for reference (not copied)</p>

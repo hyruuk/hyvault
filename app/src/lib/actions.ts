@@ -10,7 +10,7 @@ import type { Item } from '../../shared/types';
 import { paperKey } from '../../shared/refused';
 import { clock, commitChanges, createItem, getState, localItem, patchItem, pathTaken, refusePair, refusePaper, toast } from '../store';
 import { existingLiterature, literatureNote, literatureTitle, type Paper } from './knowledge';
-import { incoming, taskHref } from './data';
+import { fileTitle, incoming, taskHref } from './data';
 import { appendLink, appendParagraph, noteTitleOf } from './links';
 import { shortTitle } from './text';
 
@@ -305,17 +305,16 @@ export async function createNote(kind: string, title: string, text: string, tags
 
 /** Save an edited body; `baseSha` = the version the editor started from. */
 export function saveFileBody(item: Item, body: string, baseSha: string) {
-  const title = item.type === 'task' ? titleOf(item) : noteTitleOf(item);
-  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(title)}`, body, baseSha);
+  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, baseSha);
 }
 
-/** Tick a step of a task, or take the tick back. */
-export function tickStep(task: Item, index: number, done: boolean): Promise<boolean> {
+/** Tick a step of a task, a note or a project, or take the tick back. */
+export function tickStep(item: Item, index: number, done: boolean): Promise<boolean> {
   // two quick taps: start from the text as it is now
-  const now = getState().snap?.items.find((i) => i.path === task.path) ?? task;
+  const now = getState().snap?.items.find((i) => i.path === item.path) ?? item;
   const body = setStep(now.body, index, done);
   if (body === undefined) return Promise.resolve(false);
-  return patchItem(task.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of task ${q(titleOf(task))}`, body);
+  return patchItem(item.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of ${item.type} ${q(fileTitle(item))}`, body);
 }
 
 /** Accept a suggested link: `- [[Target]]` under "## Liens" of the source note. */

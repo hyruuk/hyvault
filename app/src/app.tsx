@@ -174,6 +174,10 @@ export function App() {
         else location.hash = `#/${r.id}`;
       }
       else if (e.key === 'r') refresh(true);
+      else if (e.key === 'e') {
+        const button = document.querySelector<HTMLButtonElement>('main .note-edit-btn');
+        if (button) { e.preventDefault(); button.click(); }
+      }
       else if (e.key === 'c') {
         e.preventDefault();
         setCapturing(true);
