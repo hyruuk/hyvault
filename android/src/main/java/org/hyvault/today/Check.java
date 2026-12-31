@@ -32,7 +32,7 @@ public class Check extends JobService {
         Checks checks = read(p);
         try {
             if (!checks.set(ref,on,LocalDate.now().toString()))
-                Toast.makeText(c.getApplicationContext(),"Already saved. Restore it from your dashboard.",Toast.LENGTH_SHORT).show();
+                Toast.makeText(c.getApplicationContext(),"Already saved. Open the task to restore it.",Toast.LENGTH_SHORT).show();
         } catch (JSONException impossible) { return; }
         write(p,checks);
         // The delayed job covers a process stopped during the pause.
@@ -90,10 +90,10 @@ public class Check extends JobService {
             Refresh.Result next = null;
             try {
                 for (Map.Entry<String,String> tick : waiting.entrySet()) {
-                    Boolean saved = Refresh.check(host,sealed,tick.getKey(),tick.getValue());
+                    Boolean saved = Refresh.check(this,host,sealed,tick.getKey(),tick.getValue());
                     if (saved != null) answers.put(tick.getKey(),saved);
                 }
-                if (!answers.isEmpty()) next = Refresh.fetch(host,sealed,"",choices);
+                if (!answers.isEmpty()) next = Refresh.fetch(this,host,sealed,"",choices);
             } catch (Exception offline) { /* what is left is sent again */ }
             if (Thread.currentThread().isInterrupted()) return;
             Refresh.Result feed = next;

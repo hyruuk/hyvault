@@ -19,7 +19,7 @@ import java.util.concurrent.*;
 
 /**
  * A field with the keyboard open, over the home screen, and what it finds below, as it is typed. The keyboard's
- * search key goes on with the dashboard, the only place to search when the vault is not copied to this phone.
+ * search key goes on with the pages, the only place to search when the vault is not copied to this phone.
  */
 public class Search extends Activity {
     private static final int MOST = 40, RECENT = 12;
@@ -109,7 +109,7 @@ public class Search extends Activity {
                     else if (answer==Copy.Answer.NEW) find();
                 });
             } catch (Exception unreachable) {
-                runOnUiThread(() -> { if (!Today.prefs(this).contains("copy")) nothing("Your dashboard did not answer."); });
+                runOnUiThread(() -> { if (!Today.prefs(this).contains("copy")) nothing(Home.alone(this) ? "GitHub did not answer." : "Your dashboard did not answer."); });
             }
         });
     }
@@ -157,9 +157,8 @@ public class Search extends Activity {
     private void dashboard(String words) { go("search"+(words.isEmpty() ? "" : "?q="+Uri.encode(words))); }
 
     private void go(String page) {
-        String host = Today.prefs(this).getString("host","");
-        if (host.isEmpty() || isFinishing()) return;
-        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+host+"/#/"+page)));
+        if (!Today.prefs(this).contains("host") || isFinishing()) return;
+        startActivity(Home.open(this,page));
         finish();
     }
 

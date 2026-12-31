@@ -153,7 +153,7 @@ function wrote(retry = 0) {
 
 /** Reload the snapshot, after pending writes. */
 export function refresh(fresh = true): Promise<void> {
-  return enqueue(() => load(fresh)).then(() => undefined);
+  return enqueue(() => load(fresh)).then(() => (!fresh && state.snap?.saved ? refresh(true) : undefined));
 }
 
 function onWriteError(e: unknown) {

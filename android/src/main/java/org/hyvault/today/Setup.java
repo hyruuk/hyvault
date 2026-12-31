@@ -41,6 +41,8 @@ public class Setup extends Activity {
     private View shown;
     private int layout;
     private boolean connecting;
+    /** The form shown is the one of a dashboard online. */
+    private boolean online;
     /** The button of the update is on the page. */
     private boolean offered;
 
@@ -224,11 +226,19 @@ public class Setup extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         p = Today.prefs(this);
+        online = !BuildConfig.WIDGET_HOST.isEmpty();
+        // The icon of an app that works alone opens the vault. Its settings are reached from there.
+        if (saved==null && Intent.ACTION_MAIN.equals(getIntent().getAction()) && p.contains("sealed") && Home.alone(this)) {
+            startActivity(new Intent(this,Vault.class));
+            finish();
+            return;
+        }
         draw();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if (isFinishing()) return;
         Today.watcher = this::updated;
         if (!p.contains("sealed")) return;
         Gallery.redraw(this);
@@ -270,7 +280,7 @@ public class Setup extends Activity {
         if (!p.contains("sealed")) return "Not connected yet";
         String status = p.getString("status","");
         if (status.equals("Refreshing")) return "Connecting…";
-        if (status.equals("Sync unavailable")) return "Your dashboard did not answer. Check the connection below.";
+        if (status.equals("Sync unavailable")) return Home.alone(this) ? "GitHub did not answer, or refused the key. See the connection below." : "Your dashboard did not answer. Check the connection below.";
         long synced = p.getLong("synced",0);
         return synced==0 ? "Connected" : "Connected  ·  synced at "+DateFormat.getTimeFormat(this).format(new Date(synced));
     }
@@ -505,16 +515,51 @@ public class Setup extends Activity {
     private void connection(boolean connected) {
         String host = p.getString("host",BuildConfig.WIDGET_HOST);
         if (connected && !connecting) {
-            section("Connection",host);
+            section("Connection",Home.alone(host) ? host+"\nThe app works alone, straight with GitHub." : host+"\nThrough your dashboard online.");
             LinearLayout line = new LinearLayout(this);
             card.addView(line);
-            button(line,"Change",false,() -> { connecting = true; draw(); });
+            button(line,"Change",false,() -> { online = !Home.alone(host); connecting = true; draw(); });
             button(line,"Disconnect",false,() -> show(dialog().setTitle("Disconnect this phone?")
-                .setMessage("The keys and the settings of the widget are erased from the phone. Your vault does not change.")
+                .setMessage("The keys, the copy of your vault and the settings of the widget are erased from the phone. Your vault on GitHub does not change.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Disconnect",(d,w) -> disconnect())));
             return;
         }
-        section(connected ? "Connection" : "Connect to your dashboard",connected
+        if (online) dashboardForm(connected,host); else githubForm(connected,host);
+    }
+
+    private void githubForm(boolean connected, String host) {
+        section(connected ? "Connection" : "Open your vault","Your vault is a private repository on GitHub. The app reads it and writes to it directly.");
+        EditText repo = field("Repository, like sam/my-vault",false);
+        if (Home.alone(host)) repo.setText(Home.repo(host));
+        label("A key for this app");
+        card.addView(text("GitHub makes it. On the page that opens, choose Only select repositories, pick your vault, then Generate token and copy it.",13,look.muted),row(dp(3)));
+        LinearLayout make = new LinearLayout(this);
+        card.addView(make);
+        button(make,"Make the key on GitHub",false,() -> makeKey(repo.getText().toString()));
+        EditText key = field(Home.alone(host) ? "Paste a new key, or leave empty" : "Paste the key",true);
+        card.addView(text("It stays on this phone, encrypted. It opens this vault and nothing else.",12,look.muted),row(dp(8)));
+        LinearLayout line = new LinearLayout(this);
+        card.addView(line);
+        Button go = button(line,connected ? "Save" : "Open",true,() -> {});
+        go.setOnClickListener(v -> openVault(go,repo,key));
+        if (connected) button(line,"Cancel",false,() -> { connecting = false; draw(); });
+        other("Use a dashboard online instead");
+    }
+
+    /** The other way to connect. */
+    private void other(String name) {
+        TextView t = text(name,13,look.accent);
+        t.setPadding(0,dp(14),0,dp(6));
+        t.setMinHeight(dp(44));
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setOnClickListener(v -> { online = !online; draw(); });
+        card.addView(t,row(dp(4)));
+    }
+
+    private void dashboardForm(boolean connected, String saved) {
+        String host = Home.alone(saved) ? BuildConfig.WIDGET_HOST : saved;
+        section(connected ? "Connection" : "Connect to your dashboard",connected && !Home.alone(saved)
             ? "Leave both keys empty to keep the ones you have."
             : "Your dashboard's address, then the two keys made for this phone. They stay on the phone, encrypted.");
         EditText address = field("Address, like vault.example.org",false);
@@ -525,9 +570,79 @@ public class Setup extends Activity {
         card.addView(line);
         button(line,connected ? "Save" : "Connect",true,() -> connect(address,id,secret));
         if (connected) button(line,"Cancel",false,() -> { connecting = false; draw(); });
+        other("Use the app alone, straight with GitHub");
     }
 
     // ---------------------------------------------------------------- actions
+
+    /** GitHub's page for a new key, already filled in. Only the choice of the repository is left. */
+    private void makeKey(String repo) {
+        String name = repository(repo);
+        Uri.Builder url = Uri.parse("https://github.com/settings/personal-access-tokens/new").buildUpon()
+            .appendQueryParameter("name","hyvault on my phone")
+            .appendQueryParameter("description","Reads and writes my vault from the hyvault app.")
+            .appendQueryParameter("contents","write").appendQueryParameter("expires_in","366");
+        if (GitHub.isRepo(name)) url.appendQueryParameter("target_name",name.split("/")[0]);
+        try { startActivity(new Intent(Intent.ACTION_VIEW,url.build())); }
+        catch (ActivityNotFoundException none) { message("Open github.com/settings/personal-access-tokens in a browser."); }
+    }
+
+    private static String repository(String typed) {
+        return typed.trim().replaceFirst("^(https?://)?(www[.])?github[.]com/","").replaceFirst("(/+|[.]git)+$","");
+    }
+
+    private void openVault(Button go, EditText repo, EditText key) {
+        String name = repository(repo.getText().toString()), token = key.getText().toString().trim();
+        String old = p.getString("host","");
+        if (!GitHub.isRepo(name)) { message("Enter the repository as owner/name, like sam/my-vault."); return; }
+        if (token.isEmpty() && Home.alone(old)) {
+            try { token = Refresh.unseal(old,p.getString("sealed",""))[1]; }
+            catch (Exception lost) { message("Paste a new key."); return; }
+        }
+        if (token.startsWith("ghp_")) { message("This key opens all your repositories. Make one for your vault only, with the button above."); return; }
+        if (!token.matches("github_pat_[A-Za-z0-9_]{20,300}")) { message("Paste the key made by GitHub. It starts with github_pat_."); return; }
+        String use = token;
+        go.setEnabled(false);
+        go.setText("Opening…");
+        new Thread(() -> {
+            String wrong = null, branch = "main";
+            boolean open = false;
+            try (GitHub.Answer answer = new GitHub(BuildConfig.GITHUB_API,name,use).send("GET","/repos/"+name,"application/vnd.github+json",null)) {
+                if (answer.status==200) {
+                    JSONObject found = new JSONObject(answer.text(1<<20));
+                    branch = found.optString("default_branch","main");
+                    open = !found.optBoolean("private",true);
+                } else wrong = answer.status==401 ? "GitHub does not know this key. Copy it again, or make a new one."
+                    : answer.status==404 || answer.status==403 ? "This key does not open "+name+". Check the name, and that you picked it when you made the key."
+                    : "GitHub answered "+answer.status+". Try again in a moment.";
+            } catch (java.io.IOException offline) { wrong = "GitHub did not answer. Check your connection."; }
+            catch (JSONException odd) { wrong = "GitHub sent something unexpected. Try again."; }
+            String problem = wrong, ref = branch;
+            boolean everyone = open;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                go.setEnabled(true);
+                go.setText(p.contains("sealed") ? "Save" : "Open");
+                if (problem!=null) { message(problem); return; }
+                if (!everyone) { alone(name,ref,use,key); return; }
+                show(dialog().setTitle("Anyone can read this repository")
+                    .setMessage(name+" is public on GitHub. A vault should be private: you can change it in the settings of the repository.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Open it anyway",(d,w) -> alone(name,ref,use,key)));
+            });
+        },"hyvault-connect").start();
+    }
+
+    private void alone(String repo, String ref, String token, EditText key) {
+        String host = Home.host(repo);
+        try {
+            String sealed = Refresh.seal(host,"github",token);
+            key.setText("");
+            if (!ref.equals(p.getString("ref","main"))) Copy.clear(this);
+            p.edit().putString("ref",ref).apply();
+            connected(host,sealed);
+            startActivity(new Intent(this,Vault.class));
+        } catch (Exception e) { message("The key could not be saved securely."); }
+    }
 
     private void connect(EditText address, EditText id, EditText secret) {
         String h = address.getText().toString().trim().toLowerCase(Locale.ROOT).replaceFirst("^https://","").replaceFirst("/+$","");
@@ -543,14 +658,19 @@ public class Setup extends Activity {
             try { sealed = Refresh.seal(h,client,key); }
             catch (Exception e) { message("The keys could not be saved securely."); return; }
         }
+        id.setText("");
+        secret.setText("");
+        connected(h,sealed);
+    }
+
+    /** Keep a connection, and start again from there. */
+    private void connected(String h, String sealed) {
         boolean first = !p.contains("sealed");
         stopService(new Intent(this,Live.class));
         SharedPreferences.Editor edit = p.edit();
         if (!h.equals(p.getString("host",""))) Copy.clear(this);
         if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest");
         edit.putString("host",h).putString("sealed",sealed).apply();
-        id.setText("");
-        secret.setText("");
         connecting = false;
         scroll.scrollTo(0,0);
         draw();

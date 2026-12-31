@@ -18,6 +18,8 @@ export interface Snapshot {
   ref: string;
   /** commit sha the snapshot was read from */
   sha: string;
+  /** the copy kept by the app, not yet compared with GitHub */
+  saved?: boolean;
   fetchedAt: string;
   items: Item[];
   /** knowledge/*.json by base name (related, themes, graph, papers…) */

@@ -3,8 +3,11 @@ def widgetHost = providers.gradleProperty('widgetHost').getOrElse('')
 if (widgetHost && !(widgetHost ==~ /[a-z0-9.-]+/)) throw new GradleException('Expected an HTTPS hostname')
 // The hyvault version in which this app last changed. Android also wants a
 // number that only grows: 1.2.3 gives 10203.
-def appVersion = '0.21.0'
+def appVersion = '1.0.0'
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+// Another address only for tests, on a computer that plays GitHub: see checks/phone/.
+def githubApi = providers.gradleProperty('githubApi').getOrElse('https://api.github.com')
+if (!(githubApi ==~ '(https://api[.]github[.]com|http://10[.]0[.]2[.]2:[0-9]+)')) throw new GradleException('Unexpected address for GitHub')
 android {
     buildFeatures { buildConfig true }
     namespace 'org.hyvault.today'
@@ -15,6 +18,10 @@ android {
         targetSdk 35
         versionCode major * 10000 + minor * 100 + patch
         buildConfigField 'String', 'WIDGET_HOST', '"' + widgetHost + '"'
+        buildConfigField 'String', 'GITHUB_API', '"' + githubApi + '"'
         versionName appVersion
     }
+    // The pages, built by `npm run app` in the app folder.
+    sourceSets.main.assets.srcDirs += 'pages'
+    if (githubApi.startsWith('http:')) sourceSets.debug.res.srcDirs += 'checks/phone/res'
 }

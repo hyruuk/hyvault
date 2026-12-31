@@ -5,13 +5,16 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-    <application android:allowBackup="false" android:usesCleartextTraffic="false"
-        android:label="hyvault Today" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
+    <application android:allowBackup="false"
+        android:label="hyvault" android:networkSecurityConfig="@xml/network" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".Gallery" android:exported="false" android:excludeFromRecents="true"
             android:noHistory="true" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <activity android:name=".OpenView" android:taskAffinity="" android:exported="false" android:noHistory="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay"/>
         <activity android:name=".Search" android:taskAffinity="" android:exported="false" android:noHistory="true" android:excludeFromRecents="true"
             android:windowSoftInputMode="stateAlwaysVisible" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
+        <!-- Laid out again without being opened again: what is being written stays. -->
+        <activity android:name=".Vault" android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"/>
         <activity android:name=".Setup" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

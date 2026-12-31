@@ -2,10 +2,14 @@ package org.hyvault.today;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import java.io.*;
 import java.nio.file.*;
 
-/** The vault kept on this phone for its search, in the app's private storage. Only when config.yaml has `phone_search: true`. */
+/**
+ * The vault kept on this phone, in the app's private storage: for its search, and for its pages when the app works alone.
+ * A dashboard gives it only when config.yaml has `phone_search: true`.
+ */
 final class Copy {
     private static final long MOST = 64L << 20;
     /** Read once while the app stays in memory. */
@@ -35,13 +39,60 @@ final class Copy {
 
     enum Answer { SAME, NEW, OFF }
 
-    /** Ask the dashboard for a newer copy. */
+    private static final Object ONE = new Object();
+
+    /** The files of a commit: the copy kept here when it is that one, or a new copy from GitHub. */
+    static InputStream archive(Context c, String host, String sealed, GitHub github, String sha) throws IOException {
+        SharedPreferences p = Today.prefs(c);
+        synchronized (ONE) {
+            synchronized (Copy.class) {
+                if (sha.equals(p.getString("copy","")) && file(c).exists()) return new FileInputStream(file(c));
+            }
+            File part = File.createTempFile("vault",".part",c.getCacheDir());
+            try {
+                try (GitHub.Answer answer = github.archive(sha); OutputStream out = new FileOutputStream(part)) {
+                    if (answer.status!=200) throw new IOException("GitHub answered "+answer.status);
+                    byte[] bytes = new byte[1<<16];
+                    long total = 0;
+                    for (int n; (n = answer.body.read(bytes))>=0; ) {
+                        if ((total += n)>MOST) throw new SecurityException("This vault is too large");
+                        out.write(bytes,0,n);
+                    }
+                }
+                Finder found;
+                try (InputStream in = new FileInputStream(part)) { found = Finder.read(in); }
+                InputStream open = new FileInputStream(part);
+                synchronized (Copy.class) {
+                    // Disconnected, or connected elsewhere, meanwhile: nothing is kept.
+                    if (!sealed.equals(p.getString("sealed","")) || !host.equals(p.getString("host",""))) return open;
+                    Files.move(part.toPath(),file(c).toPath(),StandardCopyOption.REPLACE_EXISTING);
+                    p.edit().putString("copy",sha).apply();
+                    read = found;
+                    readAt = sha;
+                }
+                return open;
+            } finally { part.delete(); }
+        }
+    }
+
+    /** Ask for a newer copy. */
     static Answer update(Context c) throws Exception {
         SharedPreferences p = Today.prefs(c);
-        String sealed = p.getString("sealed",""), since = p.getString("copy","");
+        String host = p.getString("host",""), sealed = p.getString("sealed",""), since = p.getString("copy","");
+        if (Home.alone(host)) {
+            GitHub github = Home.github(host,sealed);
+            String sha;
+            try (GitHub.Answer head = github.send("GET","/repos/"+Home.repo(host)+"/commits/"+Uri.encode(p.getString("ref","main")),"application/vnd.github.sha",null)) {
+                if (head.status!=200) throw new IOException("GitHub answered "+head.status);
+                sha = head.text(100).trim();
+            }
+            if (sha.equals(since)) return Answer.SAME;
+            archive(c,host,sealed,github,sha).close();
+            return Answer.NEW;
+        }
         File part = File.createTempFile("vault",".part",c.getCacheDir());
         try {
-            String commit = Refresh.copy(p.getString("host",""),sealed,since,part,MOST);
+            String commit = Refresh.copy(host,sealed,since,part,MOST);
             if (commit==null) return Answer.SAME;
             if (commit.isEmpty()) { clear(c); return Answer.OFF; }
             Finder found;

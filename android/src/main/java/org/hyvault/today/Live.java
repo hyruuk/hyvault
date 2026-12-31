@@ -43,7 +43,7 @@ public class Live extends Service {
         while (!current.isInterrupted()) {
             long delay = 1000;
             try {
-                Refresh.Result next = Refresh.fetch(host,sealed,since,Choices.query(Today.prefs(this)));
+                Refresh.Result next = Refresh.fetch(this,host,sealed,since,Choices.query(Today.prefs(this)));
                 if (next != null) {
                     getMainExecutor().execute(() -> {
                         if (current == listener && sealed.equals(Today.prefs(this).getString("sealed","")))

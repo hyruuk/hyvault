@@ -62,17 +62,19 @@ PY
     mkdir -p "$ANDROID_HOME/cmdline-tools"
     mv "$work/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 fi
+if [[ ! -d ../app/node_modules ]]; then (cd ../app && npm ci); fi
+(cd ../app && npm run app)
 # Let the owner review any required SDK license before installing.
 "$manager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;34.0.0' 'platform-tools'
 # Build in a temporary copy, so that a private package name never changes the sources.
 app_id=${HYVAULT_APP_ID:-org.hyvault.today}
 [[ $app_id =~ ^[a-z][a-z0-9]*\.[a-z][a-z0-9]*\.today$ ]] || { echo "HYVAULT_APP_ID must look like org.example.today" >&2; exit 1; }
 mkdir "$work/android"
-cp -r build.gradle settings.gradle src "$work/android/"
+cp -r build.gradle settings.gradle src checks pages "$work/android/"
 if [[ $app_id != org.hyvault.today ]]; then
     grep -rl 'org\.hyvault\.today' "$work/android" | xargs sed -i "s/org\.hyvault\.today/$app_id/g"
 fi
-"$cache/gradle-8.9/bin/gradle" --no-daemon -p "$work/android" assembleDebug
+"$cache/gradle-8.9/bin/gradle" --no-daemon -p "$work/android" ${HYVAULT_TEST_GITHUB:+-PgithubApi="$HYVAULT_TEST_GITHUB"} assembleDebug
 mkdir -p "$PWD/build/outputs/apk/debug"
 apk="$PWD/build/outputs/apk/debug/$app_id.apk"
 cp "$(find "$work/android/build/outputs/apk/debug" -name '*-debug.apk' -print -quit)" "$apk"

@@ -1,0 +1,28 @@
+// The hidden page that prepares the widget: what GET and POST /widget do online.
+
+import { feed } from '../../functions/widget';
+import { checkTask } from '../../functions/lib/check';
+import { HttpError } from '../../functions/lib/github';
+import { Alone } from './server';
+
+const shell = globalThis.hyvault!;
+const alone = new Alone(shell, globalThis.fetch.bind(globalThis));
+
+async function answer(query: string, body: string | null, version: number): Promise<Response> {
+  const { timezone } = await alone.names();
+  const url = 'https://app.invalid/widget' + query;
+  if (body === null) return feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone);
+  return checkTask(new Request(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }), alone.gh, alone.ref, timezone);
+}
+
+Object.assign(globalThis, {
+  hyvaultAsk: async (id: number, query: string, body: string | null, version: number) => {
+    try {
+      const res = await answer(query, body, version);
+      shell.answer(id, res.status, await res.text());
+    } catch (err) {
+      shell.answer(id, err instanceof HttpError ? err.status : 503, '');
+    }
+  },
+});
+shell.ready();

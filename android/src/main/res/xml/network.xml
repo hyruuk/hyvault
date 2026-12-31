@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Encrypted connections only. build.gradle replaces this file when the app is built for its tests. -->
+<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>

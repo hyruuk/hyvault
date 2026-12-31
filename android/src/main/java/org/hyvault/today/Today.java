@@ -117,9 +117,7 @@ public class Today extends AppWidgetProvider {
     static void render(Context c, List<String> rows, String status, JSONObject settings) {
         SharedPreferences p = prefs(c);
         String host = p.getString("host", "");
-        Intent intent = host.isEmpty() ? new Intent(c, Setup.class)
-            : new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/today"));
-        PendingIntent open = PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(c, 0, Home.open(c,"today"), PendingIntent.FLAG_IMMUTABLE);
         // Reminders stay out of the lock screen and the notification below,
         // which keep to the tasks picked for today.
         JSONObject note = settings.optJSONObject("sticky");

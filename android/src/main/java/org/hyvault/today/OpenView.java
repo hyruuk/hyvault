@@ -1,8 +1,6 @@
 package org.hyvault.today;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
@@ -36,7 +34,7 @@ public class OpenView extends Activity {
                 hint = Toast.makeText(getApplicationContext(),name,Toast.LENGTH_SHORT);
                 hint.show();
             }
-            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://" + host + "/#/today/open?id=" + ref)));
+            startActivity(Home.open(this,"today/open?id="+ref));
             finish();
             return;
         }
@@ -50,7 +48,7 @@ public class OpenView extends Activity {
         if (hint!=null) hint.cancel();
         if (!host.isEmpty() && target.equals(lastTarget) && now-lastAt<=550) {
             lastTarget = null;
-            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://" + host + "/#/today" + suffix)));
+            startActivity(Home.open(this,"today"+suffix));
         } else {
             lastAt = now;
             lastTarget = target;
