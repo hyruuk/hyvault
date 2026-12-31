@@ -5,6 +5,7 @@
 import { isBlocked } from './chains';
 import { addDays, datePart, daysBetween, isDate } from './dates';
 import { isContentPath } from './paths';
+import { itemRef } from './refs';
 import { isBacklog, isHiddenScheduled, isPinned, isTask, isTodayTask, needsReview, slugOf, statusOf } from './tasks';
 import type { Item } from './types';
 import { selectWidgetTasks, visibleOnWidget, type WidgetSettings } from './widget';
@@ -214,12 +215,21 @@ export function stickyLines(items: Item[], settings: WidgetSettings, today: stri
 
 // ------------------------------------------------------------------ the feed
 
-/** Explicit projection for app version 10: headings and plain text, no item, link or path. */
+/** Explicit projection for app versions 10 and later: headings and plain text, no item, link or path. */
 export function stickyFeed(lines: StickyLine[]) {
-  return (Object.keys(stickyGroups) as StickyGroup[])
-    .map((group) => ({ label: stickyGroups[group] as string, lines: lines.filter((l) => l.group === group).map((l) => l.text) }))
-    .filter((g) => g.lines.length);
+  return grouped(lines).map(({ label, lines }) => ({ label, lines: lines.map((l) => l.text) }));
 }
+
+/** The same for version 11, with what a line can open or tick (see refs.ts). '' when it does neither. */
+export async function checkFeed(lines: StickyLine[]) {
+  return Promise.all(grouped(lines).map(async ({ label, lines }) => ({
+    label, lines: lines.map((l) => l.text), refs: await Promise.all(lines.map((l) => (l.item ? itemRef(l.item) : ''))),
+  })));
+}
+
+const grouped = (lines: StickyLine[]) => (Object.keys(stickyGroups) as StickyGroup[])
+  .map((group) => ({ label: stickyGroups[group] as string, lines: lines.filter((l) => l.group === group) }))
+  .filter((g) => g.lines.length);
 
 /**
  * The same content for app versions 5 to 9. They show at most three rows of

@@ -62,6 +62,8 @@ public class Gallery extends Activity {
         move(c,NEXT.equals(name) ? 1 : PREV.equals(name) ? -1 : 0);
         return true;
     }
+    /** Draw the last feed again, without moving to another illustration. */
+    static void redraw(Context c) { move(c,0); }
     private static void move(Context c,int step) {
         SharedPreferences p=Today.prefs(c);
         if (!p.contains("slides") || !p.contains("sealed")) return;

@@ -53,7 +53,7 @@ due: 2030-05-20          # a real deadline (optional)
 created: 2030-05-14T08:15
 source: {{agent}}
 ---
-Details, links, small steps.
+Details, links, small steps (see “The text of a task”).
 ```
 
 - `open`: in the backlog, out of sight.
@@ -69,6 +69,27 @@ Details, links, small steps.
 **Pinned**: `pinned: true` keeps a task in today's every day while it is `open`, `today` or `waiting`. Only the owner decides to pin. It is not reset in the morning, nor suggested. Remove the field when the task is done or dropped; a recurring task keeps it.
 
 **Steps**: `after: <slug>` locks a task until that other task is finished (`done`, or a `done` date for a recurring one). A missing or dropped step does not lock. Locking is computed and never written: leave later steps `open` and do not suggest them while locked. Several tasks may follow the same one. Never make a loop.
+
+**The text of a task** is what the owner reads when they tap it on their phone: it should be enough to start. {{agent}} fills it in, when it creates the task and before it suggests it, with what it knows or can find:
+
+```text
+The owner's own words, kept first.
+
+## Context
+Why, for whom, where it stands. Links to the note, the mail, the document or the place where the work is.
+
+## Steps
+- [ ] Measure the two beds
+- [x] Find last year's list
+- [ ] Order from the catalogue (to confirm)
+```
+
+- Use the owner's language, headings included. Short: about ten lines. Leave out a part that would be empty.
+- Steps are `- [ ]` lines, small and in order, the first one doable in a few minutes. The owner ticks them on the task's page. Never tick one, or take a tick back, without proof that it is so.
+- A guess is welcome when it helps, marked as one, `(to confirm)` in the owner's language. Never invent a fact: a date, a name, a number, a decision.
+- Complete, never rewrite: what the owner wrote and ticked stays.
+- A step that needs its own date, or waits for someone, is a task of its own with `after`.
+- The text is not sent to the phone's widget, but it opens on a phone: nothing secret.
 
 A task marked `review: obsidian` is an import that the owner has yet to sort: leave it alone.
 

@@ -5,6 +5,7 @@ import android.content.*;
 import android.security.keystore.*;
 import android.util.Base64;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
@@ -43,22 +44,43 @@ public class Refresh extends JobService {
         return Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)+"."+Base64.encodeToString(bytes, Base64.NO_WRAP);
     }
 
-    static Result fetch(String host, String sealed, String since) throws Exception {
+    private static HttpsURLConnection open(String host, String sealed, String query) throws Exception {
         String[] parts = sealed.split("[.]");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, store().getKey("widget", null),
             new GCMParameterSpec(128,Base64.decode(parts[0],0)));
         cipher.updateAAD(host.getBytes(StandardCharsets.UTF_8));
         String[] auth = new String(cipher.doFinal(Base64.decode(parts[1],0)), StandardCharsets.UTF_8).split("\n");
-        // A server that does not know sticky=1 answers with today's tasks only.
-        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget?v=7&sticky=1"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since))).openConnection();
+        HttpsURLConnection conn = (HttpsURLConnection)new URL("https://"+host+"/widget"+query).openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setUseCaches(false);
+        conn.setConnectTimeout(12000);
+        conn.setReadTimeout(20000);
+        conn.setRequestProperty("CF-Access-Client-Id",auth[0]);
+        conn.setRequestProperty("CF-Access-Client-Secret",auth[1]);
+        return conn;
+    }
+
+    /** Finish a task. True when saved, false when the server no longer offers it, null to try again later. */
+    static Boolean check(String host, String sealed, String ref, String day) throws Exception {
+        HttpsURLConnection conn = open(host,sealed,"");
         try {
-            conn.setInstanceFollowRedirects(false);
-            conn.setUseCaches(false);
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(since.isEmpty() ? 20000 : 115000);
-            conn.setRequestProperty("CF-Access-Client-Id",auth[0]);
-            conn.setRequestProperty("CF-Access-Client-Secret",auth[1]);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type","application/json");
+            try (OutputStream body = conn.getOutputStream()) {
+                body.write(new JSONObject().put("id",ref).put("day",day).toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int code = conn.getResponseCode();
+            return code==200 ? Boolean.TRUE : code==400 || code==404 || code==405 ? Boolean.FALSE : null;
+        } finally { conn.disconnect(); }
+    }
+
+    static Result fetch(String host, String sealed, String since) throws Exception {
+        // A server that does not know check=1 or sticky=1 leaves out what they add.
+        HttpsURLConnection conn = open(host,sealed,"?v=7&sticky=1&check=1"+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since)));
+        try {
+            if (!since.isEmpty()) conn.setReadTimeout(115000);
             if (!since.isEmpty() && conn.getResponseCode()==204) return null;
             if (!since.isEmpty() && conn.getResponseCode()==503) throw new LiveDisabled();
             if (conn.getResponseCode()!=200 || conn.getContentType()==null ||

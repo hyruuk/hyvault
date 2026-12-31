@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { countSteps } from '../../shared/steps';
 import { renderMarkdown, type Resolver } from '../lib/markdown';
 import type { Toast } from '../store';
 
@@ -75,8 +76,21 @@ export function Empty({ children }: { children: ComponentChildren }) {
   return <p class="empty">{children}</p>;
 }
 
-export function Markdown({ text, resolve, class: cls = '' }: { text: string; resolve?: Resolver; class?: string }) {
-  return <div class={`prose ${cls}`} dangerouslySetInnerHTML={{ __html: renderMarkdown(text, resolve) }} />;
+/** With `onStep`, the `- [ ]` lines of the text can be ticked. */
+export function Markdown({ text, resolve, class: cls = '', onStep }: { text: string; resolve?: Resolver; class?: string; onStep?: (index: number, done: boolean) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const html = renderMarkdown(text, resolve);
+  useLayoutEffect(() => {
+    const boxes = [...(ref.current?.querySelectorAll<HTMLInputElement>('li input[type=checkbox]') ?? [])];
+    // a spelling read differently here and in the file stays read-only
+    if (!onStep || boxes.length !== countSteps(text)) return;
+    for (const [i, box] of boxes.entries()) {
+      box.disabled = false;
+      box.setAttribute('aria-label', (box.closest('li')?.textContent ?? '').trim().split('\n')[0] || `Step ${i + 1}`);
+      box.onchange = () => onStep(i, box.checked);
+    }
+  });
+  return <div ref={ref} class={`prose ${cls}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function Toasts({ toasts }: { toasts: Toast[] }) {

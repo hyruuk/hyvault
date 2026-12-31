@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { isBlocked, restsInChain } from '../../shared/chains';
 import { ageDays, ageLabel, isHiddenScheduled, isPinned, isStale, isTodayTask, needsReview, staleAfterDays, statusOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask } from '../lib/actions';
+import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, tickStep, unpinTask } from '../lib/actions';
 import { getState, toast } from '../store';
 import { shortTitle } from '../lib/text';
 import { fileHref, linkResolver, projectsBySlug, projectTitle } from '../lib/data';
@@ -100,7 +100,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
           </p>
         )}
         <ChainSteps task={task} items={items} today={today} />
-        {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} resolve={linkResolver(items, task)} class="sheet-body" />}
+        {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} resolve={linkResolver(items, task)} class="sheet-body" onStep={st === 'done' || st === 'dropped' ? undefined : (i, done) => void tickStep(task, i, done)} />}
         <div class="sheet-actions">
           {!editing && <button type="button" class="btn btn-sm" onClick={edit}>Edit description</button>}
           <button type="button" ref={askButton} class="btn btn-sm" aria-expanded={asking} onClick={() => {

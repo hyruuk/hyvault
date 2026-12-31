@@ -3,7 +3,10 @@ package org.hyvault.today;
 import android.app.*;
 import android.appwidget.*;
 import android.content.*;
+import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.text.SpannableString;
+import android.text.style.StrikethroughSpan;
 import android.graphics.*;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
@@ -19,7 +22,7 @@ public class Today extends AppWidgetProvider {
 
     @Override public void onReceive(Context c, Intent intent) {
         if (REFRESH.equals(intent.getAction())) {
-            if (prefs(c).contains("host")) Refresh.schedule(c, false);
+            if (prefs(c).contains("host")) { Refresh.schedule(c, false); Check.send(c); }
             return;
         }
         if (Gallery.handle(c,intent.getAction())) return;
@@ -57,6 +60,7 @@ public class Today extends AppWidgetProvider {
     }
 
     static void publish(Context c, Refresh.Result data) {
+        Check.settle(c,data.settings);
         Gallery.save(c,data.rows,data.settings);
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         SharedPreferences p = prefs(c);
@@ -71,6 +75,27 @@ public class Today extends AppWidgetProvider {
             .setContentTitle("hyvault update available").setContentText("Tap to download the new APK from your dashboard.")
             .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c,3,update,PendingIntent.FLAG_IMMUTABLE)).build());
         p.edit().putInt("offered",data.version).apply();
+    }
+
+    /** A line that opens on one tap. Only a task has a box. */
+    private static RemoteViews line(Context c, String text, String ref, boolean ticked, int ink, int accent, int size) {
+        RemoteViews line = new RemoteViews(c.getPackageName(),R.layout.line);
+        boolean task = Checks.isTask(ref);
+        SpannableString title = new SpannableString(task ? text : "–  "+text);
+        if (ticked) title.setSpan(new StrikethroughSpan(),0,title.length(),0);
+        line.setTextViewText(R.id.title,title);
+        line.setTextColor(R.id.title,ticked ? ink & 0x99FFFFFF : ink);
+        line.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,size);
+        line.setOnClickFillInIntent(R.id.title,new Intent().putExtra("ref",ref));
+        line.setViewVisibility(R.id.box,task ? View.VISIBLE : View.GONE);
+        if (task) {
+            line.setCompoundButtonChecked(R.id.box,ticked);
+            line.setColorStateList(R.id.box,"setButtonTintList",ColorStateList.valueOf(accent));
+            line.setContentDescription(R.id.box,"Done: "+text);
+            line.setOnCheckedChangeResponse(R.id.box,
+                    RemoteViews.RemoteResponse.fromFillInIntent(new Intent().putExtra("check",ref)));
+        }
+        return line;
     }
 
     static void render(Context c, List<String> rows, String status, JSONObject settings) {
@@ -104,9 +129,16 @@ public class Today extends AppWidgetProvider {
         card.setTextViewText(R.id.header,status.isEmpty() || sticky ? "TODAY" : "TODAY   ·   "+status);
 
         RemoteViews.RemoteCollectionItems.Builder tasks = new RemoteViews.RemoteCollectionItems.Builder()
-                .setViewTypeCount(2);
+                .setViewTypeCount(3);
+        Checks checks = Check.shown(c);
+        JSONArray picked = settings.optJSONArray("refs");
         int ink = Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8");
         for (int i=0; i<rows.size(); i++) {
+            String ref = picked==null ? "" : picked.optString(i);
+            if (Checks.isRef(ref)) {
+                tasks.addItem(i,line(c,rows.get(i),ref,checks.has(ref),ink,accent,compact ? 14 : 16));
+                continue;
+            }
             RemoteViews task = new RemoteViews(c.getPackageName(),R.layout.task);
             task.setTextColor(R.id.title,ink);
             task.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
@@ -124,7 +156,13 @@ public class Today extends AppWidgetProvider {
             title.setTextColor(R.id.group,accent);
             title.setTextViewText(R.id.group,group.optString("label"));
             tasks.addItem(id++,title);
+            JSONArray refs = group.optJSONArray("refs");
             for (int j=0; j<lines.length() && line<30; j++, line++) {
+                String ref = refs==null ? "" : refs.optString(j);
+                if (Checks.isRef(ref)) {
+                    tasks.addItem(id++,line(c,lines.optString(j),ref,checks.has(ref),ink,accent,compact ? 13 : 15));
+                    continue;
+                }
                 RemoteViews text = new RemoteViews(c.getPackageName(),R.layout.task);
                 text.setTextColor(R.id.title,ink);
                 text.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 13 : 15);

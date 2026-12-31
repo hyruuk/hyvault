@@ -5,11 +5,12 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.widget.RemoteViews;
 import android.widget.Toast;
 import java.util.Set;
 
-// A mutable collection template accepts only a local scene name and point.
-// Never use a fill-in URL. The tap history contains no titles or labels.
+// A mutable collection template accepts only a local scene name and point, or
+// the reference of a line. Never use a fill-in URL. The tap history contains no titles or labels.
 public class OpenView extends Activity {
     private static final Set<String> VIEWS = Set.of("zen","week","graph","garden","orbits",
             "heatmap","universe","tree","tide","idea","sticky");
@@ -21,6 +22,17 @@ public class OpenView extends Activity {
         super.onCreate(state);
         String host = Today.prefs(this).getString("host","");
         String view = getIntent().getStringExtra("view");
+        String check = getIntent().getStringExtra("check"), ref = getIntent().getStringExtra("ref");
+        if (Checks.isTask(check)) {
+            Check.toggle(this,check,getIntent().getBooleanExtra(RemoteViews.EXTRA_CHECKED,true));
+            finish();
+            return;
+        }
+        if (Checks.isRef(ref) && !host.isEmpty()) {
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://" + host + "/#/today/open?id=" + ref)));
+            finish();
+            return;
+        }
         boolean visual = view != null && VIEWS.contains(view);
         int point = getIntent().getIntExtra("point",-1);
         String suffix = visual ? "/" + view + (point>=0 && point<200 ? "?point=" + point : "") : "";

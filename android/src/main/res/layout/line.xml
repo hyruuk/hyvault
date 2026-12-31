@@ -1,0 +1,12 @@
+<!-- One task: a box to tick, and a text that opens it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/line"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+    <CheckBox android:id="@+id/box" android:layout_width="38dp" android:layout_marginStart="-6dp" android:layout_height="40dp"
+        android:minWidth="0dp" android:minHeight="0dp"/>
+    <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:minHeight="40dp" android:gravity="center_vertical"
+        android:includeFontPadding="false" android:paddingTop="3dp" android:paddingBottom="3dp"
+        android:breakStrategy="simple" android:textSize="16sp" android:textColor="#FAF5F8"
+        android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout>

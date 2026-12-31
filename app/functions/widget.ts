@@ -1,6 +1,7 @@
 import { selectionRevision, widgetPoints } from '../shared/points';
 import { aggregateHeader } from './lib/widget-header';
-// Access service credentials authorize this read-only route, never /api.
+// Access service credentials authorize this route only, never /api: read the
+// feed, and tick a task it shows (lib/check.ts).
 import { nowIn, addDays } from '../shared/dates';
 import { refusedSet } from '../shared/refused';
 import { scene, type Edge } from '../shared/scene';
@@ -8,16 +9,18 @@ import { allowed } from './lib/access';
 import { type Ctx, github, json, refOf } from './lib/http';
 import { gunzip, parseTar, stripTop } from './lib/tar';
 import { parseFile } from '../shared/frontmatter';
-import { views, type View, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTitles } from '../shared/widget';
+import { views, type View, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../shared/widget';
 import { WIDGET_PATH } from './lib/widget-config';
 import { guessType, isContentPath } from '../shared/paths';
-import { isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
+import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
+import { itemRef } from '../shared/refs';
+import { checkTask } from './lib/check';
 import type { Item } from '../shared/types';
-import type { GitHub } from './lib/github';
+import { type GitHub, HttpError } from './lib/github';
 
 export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false) {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false, checks = false) {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
@@ -83,7 +86,8 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const lines = sticky ? stickyLines([...candidates,...stickySources(files,candidates,today)],config,today) : [];
   // Older APKs reject the entire update if any row exceeds 100 characters.
   return { titles:!swipe ? titles.map(t=>t.slice(0,100)) : grouped ? titles : stickyRows(titles,lines),
-    settings:{theme,layout,showHeader,...(grouped && lines.length ? {sticky:{r,groups:stickyFeed(lines)}} : {}),...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+    settings:{theme,layout,showHeader,...(grouped && lines.length ? {sticky:{r,groups:checks ? await checkFeed(lines) : stickyFeed(lines)}} : {}),
+      ...(checks ? {refs:await Promise.all(selectWidgetTasks(candidates,config,today).map(itemRef))} : {}),...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
 }
 
 /** The recent briefs and the few files other than tasks that the assistant's note links to. */
@@ -134,6 +138,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
   const modern = swipe || query.get('v')==='4';
   // Sent by app version 10 next to v=7, which older servers understand.
   const grouped = local && query.get('sticky')==='1';
+  // Sent by app version 11: each line comes with what it opens or ticks.
+  const checks = grouped && query.get('check')==='1';
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
   const unchanged = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   // Watch the authoritative ref across isolates, including changes made outside
@@ -147,10 +153,10 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const today = nowIn(timeZone,new Date(now)).date;
     // v7 cycles locally without another vault download.
     const slot = local ? '/7-garden' : modern ? String(Math.floor(now / 1200000)) : '';
-    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : ''), versionCode);
+    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : '') + (checks ? '/check' : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,
-        interactive ? await selectionRevision(head,today) : undefined,grouped);
+        interactive ? await selectionRevision(head,today) : undefined,grouped,checks);
       return json({ ...data, revision, versionCode });
     }
   }
@@ -158,8 +164,16 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
 }
 
 export async function onRequest({ request, env }: Ctx) {
-  if (request.method !== 'GET') return json({ error: 'read_only' }, 405);
+  if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'method' }, 405);
   if (!await allowed(request, env, true)) return json({ error: 'forbidden' }, 403);
+  if (request.method === 'POST') {
+    try {
+      return await checkTask(request, github(env), refOf(env), env.HYVAULT_TIMEZONE);
+    } catch (err) {
+      // The phone needs the status only: nothing about the files or GitHub.
+      return json({ error: 'not_saved' }, err instanceof HttpError && [400, 404, 409].includes(err.status) ? err.status : 503);
+    }
+  }
   try {
     const version = Number(env.WIDGET_VERSION);
     return await feed(request, github(env), refOf(env), Number.isSafeInteger(version) && version > 0 ? version : 1, undefined, env.HYVAULT_TIMEZONE);

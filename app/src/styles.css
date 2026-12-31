@@ -1167,6 +1167,20 @@ dialog.sheet {
 .prose li::marker {
   color: var(--faint);
 }
+.prose li:has(> input[type='checkbox'], > p > input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.2em;
+}
+.prose li input[type='checkbox'] {
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.45em 0 0;
+  vertical-align: -0.2em;
+  accent-color: var(--accent);
+}
+.sheet-body li:has(> input:enabled) {
+  padding-block: 0.25em;
+}
 .prose blockquote {
   margin: 0;
   padding-left: 14px;

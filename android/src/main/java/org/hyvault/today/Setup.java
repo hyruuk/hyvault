@@ -113,6 +113,7 @@ public class Setup extends Activity {
             boolean guide=lock.isChecked() && (!p.getBoolean("lock",false) ||
                     reveal.isChecked() && !p.getBoolean("reveal",false));
             stopService(new Intent(this,Live.class));
+            if (!h.equals(p.getString("host",""))) p.edit().remove("checks").apply();
             p.edit().putBoolean("updates",updates.isChecked()).putString("host",h).putString("sealed",sealed).putBoolean("lock",lock.isChecked())
                 .putBoolean("reveal",reveal.isChecked()).apply();
             id.setText(""); secret.setText("");

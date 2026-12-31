@@ -2,6 +2,21 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.14.0 — 2026-12-31
+
+Install the phone app again: it is version 11. Set `widget_version` to 11.
+
+### Added
+
+- Each task on the Android widget has a box to finish it. A second tap within four seconds takes it back, and a tick made without a network is sent later.
+- Steps written `- [ ]` in a task can be ticked on its page.
+- The rules ask the assistant to fill in the text of a task: context, links and small steps, with guesses marked as such.
+
+### Changed
+
+- One tap on a line of the widget opens its task or note, even if the vault has changed since the last refresh.
+- The phone's credentials, until now read-only, can finish a task that may appear on the widget. [What they can do](app/MOBILE.md#finish-or-open-a-task).
+
 ## 0.13.0 — 2026-12-31
 
 ### Added

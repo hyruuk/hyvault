@@ -38,7 +38,7 @@ it('isolates widget access from all dashboard data', async () => {
   expect(await allowed(new Request('http://localhost'), {})).toBe(false);
   expect(await allowed(new Request(origin), {LOCAL_DEV:'1'})).toBe(false);
   expect((await onRequest({request: new Request(origin + '/widget'), env})).status).toBe(403);
-  expect((await onRequest({request: new Request(origin + '/widget', {method:'POST'}), env})).status).toBe(405);
+  expect((await onRequest({request: new Request(origin + '/widget', {method:'POST'}), env})).status).toBe(403);
 });
 
 function task(title: string, extra = {}): Item {

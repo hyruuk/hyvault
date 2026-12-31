@@ -159,7 +159,7 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
         <label class="switch"><input type="checkbox" checked={!!draft.sticky}
           onChange={e=>update({sticky:e.currentTarget.checked || undefined})}/> Show reminders under today’s tasks</label>
         <p class="widget-help">A few things worth remembering, seven lines at most. Your assistant’s note comes first, then what is due within a week, what matters, and tasks you could do, which change every day. Private and no-widget items are excluded, as are tasks of private projects.</p>
-        {draft.sticky && <p class="widget-help">App versions 5 to 9 show these lines in three plain rows, and also on the lock screen if you allowed titles there. Version 10 groups them, opens a line on a double tap and keeps them off the lock screen.</p>}
+        {draft.sticky && <p class="widget-help">App versions 5 to 9 show these lines in three plain rows, and also on the lock screen if you allowed titles there. Version 10 groups them, opens a line on a double tap and keeps them off the lock screen. Version 11 adds a box to tick each task, and one tap opens it.</p>}
         {offered.length>0 && <ul>
           {offered.map(task => <li key={task.path}>
             <label>

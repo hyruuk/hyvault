@@ -5,6 +5,7 @@ import { mergeLinks, unlockedBy, wouldLoop } from '../../shared/chains';
 import { applyPatch, serializeFile, type FrontmatterPatch } from '../../shared/frontmatter';
 import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
 import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, pinPatch, revivePatch, slugOf, titleOf, unpickPatch, unpinPatch, waitingPatch } from '../../shared/tasks';
+import { setStep } from '../../shared/steps';
 import type { Item } from '../../shared/types';
 import { paperKey } from '../../shared/refused';
 import { clock, commitChanges, createItem, getState, localItem, patchItem, pathTaken, refusePair, refusePaper, toast } from '../store';
@@ -306,6 +307,15 @@ export async function createNote(kind: string, title: string, text: string, tags
 export function saveFileBody(item: Item, body: string, baseSha: string) {
   const title = item.type === 'task' ? titleOf(item) : noteTitleOf(item);
   return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(title)}`, body, baseSha);
+}
+
+/** Tick a step of a task, or take the tick back. */
+export function tickStep(task: Item, index: number, done: boolean): Promise<boolean> {
+  // two quick taps: start from the text as it is now
+  const now = getState().snap?.items.find((i) => i.path === task.path) ?? task;
+  const body = setStep(now.body, index, done);
+  if (body === undefined) return Promise.resolve(false);
+  return patchItem(task.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of task ${q(titleOf(task))}`, body);
 }
 
 /** Accept a suggested link: `- [[Target]]` under "## Liens" of the source note. */

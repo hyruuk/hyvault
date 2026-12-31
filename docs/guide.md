@@ -19,7 +19,7 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | Section | Key | View | What you can do |
 | --- | --- | --- | --- |
 | Today | 1 | Today | Pick suggestions, finish tasks, read the morning brief, reply to messages and check the coming week. |
-| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, the sticky note, hints and rotation. |
+| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, the sticky note, hints and rotation. On the phone, tick a task to finish it or tap it to open it. |
 | Tasks | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
 | Tasks | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
 | Tasks | 4 | Projects | Review project status and linked files, pause a project or bring it back. |
@@ -43,6 +43,7 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | Wait | Records a person and an optional follow-up date. |
 | Later | Schedules a date to revisit the task. Its deadline is a separate field. |
 | Compost | Sets a task aside. Restore brings it back to the backlog. |
+| Steps | Tick the `- [ ]` lines in a task's text. Your assistant can prepare them. |
 | Done | Records completion. A recurring task also receives its next scheduled date. |
 | Keep / Ask | Retain a task under review or send a question about it. |
 | Merge / Delete | Merge into a target or remove the file. Earlier versions remain in Git history. |
