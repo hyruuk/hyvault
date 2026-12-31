@@ -51,35 +51,16 @@ def access(host, path):
         return err.code, team if signin else None, aud if re.fullmatch('[a-f0-9]{64}', aud) else None
 
 
-def protected(host, path, team, widget=False):
+def protected(host, path, team):
     code, found, _ = access(host, path)
-    if widget and code in (401, 403):
-        return True
     return code in (302, 303, 307) and found == team
 
 
-def phone_version():
-    """The number Android compares: 1.2.3 in build.gradle gives 10203."""
-    text = (ROOT.parent / 'android/build.gradle').read_text()
-    major, minor, patch = map(int, re.search(r"^def appVersion = '(\d+)\.(\d+)\.(\d+)'$", text, re.M).groups())
-    return major * 10000 + minor * 100 + patch
-
-
-def offer_phone_app(config):
-    """Let phones know which version of the app the site offers."""
-    config = re.sub(r'(?m)^WIDGET_VERSION\s*=.*\n?', '', config).rstrip('\n') + '\n'
-    if not re.search(r'(?m)^\[vars\]$', config):
-        config += '\n[vars]\n'
-    return re.sub(r'(?m)^\[vars\]\n', f'[vars]\nWIDGET_VERSION = "{phone_version()}"\n', config)
-
-
-def stage(folder, config, apk=None):
+def stage(folder, config):
     """A copy to deploy: Pages refuses the [secrets] table that local development needs."""
     for name in ['dist', 'functions', 'shared', 'src']:
         shutil.copytree(ROOT / name, folder / name)
     for name in ['package.json', 'tsconfig.json']:
         shutil.copyfile(ROOT / name, folder / name)
     (folder / 'node_modules').symlink_to(ROOT / 'node_modules')
-    (folder / 'wrangler.toml').write_text(offer_phone_app(config) if apk else config)
-    if apk:
-        shutil.copyfile(apk, folder / 'dist' / 'hyvault.apk')
+    (folder / 'wrangler.toml').write_text(config)

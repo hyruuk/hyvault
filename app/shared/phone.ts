@@ -1,6 +1,6 @@
-// What version 0.15 of the phone app asks for. Its settings live on the phone: the
-// server is told only what changes the text it sends. Colours, spacing,
-// pictures and their rotation never leave the phone.
+// What the phone app asks of the feed (functions/lib/feed.ts). Its settings live on the
+// phone: here come only those that change the text. Colours, spacing, pictures and their
+// rotation are applied by the widget.
 
 import { REF } from './refs';
 import type { View, WidgetSettings } from './widget';
@@ -29,7 +29,7 @@ export function phoneSettings(query: URLSearchParams): PhoneSettings | null | un
   return { limit: Number(limit), notes, names, hide };
 }
 
-/** What a phone starts with: the settings once chosen on the dashboard, if there are any. */
+/** What a phone starts with: the settings kept in the vault (.hyvault/widget.json), if there are any. */
 export function firstSettings(config: WidgetSettings) {
   const views = (config.rotation?.views ?? []).filter((v): v is Exclude<View, 'tasks'> => v !== 'tasks');
   return {

@@ -1,26 +1,22 @@
-import { selectionRevision, widgetPoints } from '../shared/points';
-import { aggregateHeader } from './lib/widget-header';
-// Access service credentials authorize this route only, never /api: read the
-// feed, tick a task it shows (lib/check.ts), and copy the vault when its
-// config.yaml allows it (lib/copy.ts).
-import { nowIn, addDays } from '../shared/dates';
-import { slugOf } from '../shared/tasks';
-import { refusedSet } from '../shared/refused';
-import { scene, type Edge } from '../shared/scene';
-import { allowed } from './lib/access';
-import { type Ctx, github, json, refOf } from './lib/http';
-import { gunzip, parseTar, stripTop } from './lib/tar';
-import { parseFile } from '../shared/frontmatter';
-import { views, type View, type WidgetSettings, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../shared/widget';
-import { WIDGET_PATH } from './lib/widget-config';
-import { guessType, isContentPath } from '../shared/paths';
-import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
-import { itemRef } from '../shared/refs';
-import { checkTask } from './lib/check';
-import { vaultCopy } from './lib/copy';
-import { firstSettings, phoneSettings, type PhoneSettings } from '../shared/phone';
-import type { Item } from '../shared/types';
-import { type GitHub, HttpError } from './lib/github';
+import { selectionRevision, widgetPoints } from '../../shared/points';
+import { aggregateHeader } from './widget-header';
+// What the widget of the phone shows. The app prepares it by itself, in a hidden
+// page (src/alone/feed.ts). The dashboard online does not serve it.
+import { nowIn, addDays } from '../../shared/dates';
+import { slugOf } from '../../shared/tasks';
+import { refusedSet } from '../../shared/refused';
+import { scene, type Edge } from '../../shared/scene';
+import { json } from './http';
+import { gunzip, parseTar, stripTop } from './tar';
+import { parseFile } from '../../shared/frontmatter';
+import { views, type View, type WidgetSettings, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../../shared/widget';
+import { WIDGET_PATH } from './widget-config';
+import { guessType, isContentPath } from '../../shared/paths';
+import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../../shared/sticky';
+import { itemRef } from '../../shared/refs';
+import { firstSettings, phoneSettings, type PhoneSettings } from '../../shared/phone';
+import type { Item } from '../../shared/types';
+import type { GitHub } from './github';
 
 export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
@@ -181,24 +177,4 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     }
   }
   return unchanged();
-}
-
-export async function onRequest({ request, env }: Ctx) {
-  if (request.method !== 'GET' && request.method !== 'POST') return json({ error: 'method' }, 405);
-  if (!await allowed(request, env, true)) return json({ error: 'forbidden' }, 403);
-  if (request.method === 'POST') {
-    try {
-      return await checkTask(request, github(env), refOf(env), env.HYVAULT_TIMEZONE);
-    } catch (err) {
-      // The phone needs the status only: nothing about the files or GitHub.
-      return json({ error: 'not_saved' }, err instanceof HttpError && [400, 404, 409].includes(err.status) ? err.status : 503);
-    }
-  }
-  try {
-    if (new URL(request.url).searchParams.has('copy')) return await vaultCopy(request, github(env), refOf(env));
-    const version = Number(env.WIDGET_VERSION);
-    return await feed(request, github(env), refOf(env), Number.isSafeInteger(version) && version > 0 ? version : 1, undefined, env.HYVAULT_TIMEZONE);
-  } catch {
-    return json({ error: 'unavailable' }, 503);
-  }
 }

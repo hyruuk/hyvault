@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { feed, onRequest } from '../functions/widget';
+import { checkTask } from '../functions/lib/check';
+import { feed } from '../functions/lib/feed';
+import { GitHub } from '../functions/lib/github';
+import { fail } from '../functions/lib/http';
 import { gitBlobSha } from '../functions/lib/bytes';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 import { parseFile } from '../shared/frontmatter';
@@ -10,7 +13,6 @@ import { openRef } from '../src/components/StickyLink';
 import { buildTar, contentsRes, gzip, jsonRes, mockFetch } from './helpers';
 
 const day = '2030-05-14';
-const env = { GITHUB_TOKEN: 'fixture', VAULT_REPO: 'demo/data', LOCAL_DEV: '1', HYVAULT_TIMEZONE: 'UTC' };
 const head = 'd'.repeat(40);
 const task = (fields: string) => `---\ntype: task\n${fields}\n---\nSECRET BODY\n`;
 const ref = (slug: string) => itemRef({ path: `tasks/${slug}.md`, type: 'task' });
@@ -26,7 +28,7 @@ const vault: Record<string, string> = {
 };
 const archive = await gzip(buildTar(Object.entries(vault).map(([path, content]) => ({ path: 'repo/' + path, content }))));
 const blobs = Object.fromEntries(await Promise.all(Object.entries(vault).map(async ([path, text]) => [path, await gitBlobSha(text)])));
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); });
 
 async function post(body: unknown, { changed = false, at = day + 'T12:00:00Z', type = 'application/json' } = {}) {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(at) });
@@ -42,8 +44,7 @@ async function post(body: unknown, { changed = false, at = day + 'T12:00:00Z', t
     const file = decodeURIComponent(url.match(/\/contents\/(.+)\?/)?.[1] ?? '');
     if (vault[file]) return contentsRes(file, vault[file], changed ? 'other' : blobs[file]);
   }]);
-  vi.stubGlobal('fetch', fn);
-  const res = await onRequest({ env, request: new Request('http://localhost/widget', { method: 'POST', headers: { 'Content-Type': type }, body: typeof body === 'string' ? body : JSON.stringify(body) }) });
+  const res = await checkTask(new Request('https://app.invalid/widget', { method: 'POST', headers: { 'Content-Type': type }, body: typeof body === 'string' ? body : JSON.stringify(body) }), new GitHub('fixture', 'demo/data', fn), 'main', 'UTC').catch(fail);
   const written = calls.find((c) => c.url.endsWith('/git/trees'))?.body.tree;
   return { status: res.status, text: await res.text(), written, message: calls.find((c) => c.url.endsWith('/git/commits') && c.method === 'POST')?.body.message };
 }
@@ -81,7 +82,8 @@ describe('a box ticked on the phone', () => {
     for (const [id, status] of [[await ref('private'), 404], [await ref('missing'), 404], [note, 400], ['t' + note.slice(1), 404],
       ['tasks/seeds.md', 400], ['', 400], [null, 400]] as const) {
       const out = await post({ id, day });
-      expect([out.status, out.written, out.text], String(id)).toEqual([status, undefined, '{"error":"not_saved"}']);
+      expect([out.status, out.written], String(id)).toEqual([status, undefined]);
+      expect(out.text).not.toContain('Hush');
     }
     for (const body of ['{', 'null', { id: await ref('seeds') }, { id: await ref('seeds'), day: '2030-02-31' }]) expect((await post(body)).status).toBe(400);
     expect((await post({ id: await ref('seeds'), day }, { type: 'text/plain' })).status).toBe(400);

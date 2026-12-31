@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { feed } from '../functions/widget';
+import { feed } from '../functions/lib/feed';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 import { phoneSettings } from '../shared/phone';
 import { itemRef } from '../shared/refs';

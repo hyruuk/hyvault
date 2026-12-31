@@ -32,15 +32,16 @@ FIELDS = {  # name: (pattern, required)
     # filled by online.py, for the sign-in
     'email': (r'[^\s@]+@[^\s@]+', False),
     'dashboard_aud': (r'[a-f0-9]{64}', False),
-    'widget_aud': (r'[a-f0-9]{64}', False),
-    'widget_client': (r'[a-zA-Z0-9_-]+[.]access', False),
 }
+# The phone app no longer goes through the dashboard. app/MOBILE.md says how to remove what was made for it.
+OLD = ('widget_version', 'widget_client', 'widget_aud')
 
 
 def load(path):
     data = json.loads(Path(path).read_text())
-    if data.pop('widget_version', None):
-        print('widget_version is no longer used: you can remove it from the installation file.')
+    for key in OLD:
+        if data.pop(key, None):
+            print(f'{key} is no longer used: you can remove it from the installation file.')
     for key in data:
         if key not in FIELDS:
             sys.exit(f'Unknown setting {key!r} in the installation file.')
@@ -87,8 +88,8 @@ def release(version):
 def check_access(data):
     if not data.get('team'):
         sys.exit('"team" is missing in the installation file: run online.py check first.')
-    for path in ['/', '/api/snapshot', '/widget']:
-        if not publish.protected(data['host'], path, data['team'], path == '/widget'):
+    for path in ['/', '/api/snapshot']:
+        if not publish.protected(data['host'], path, data['team']):
             sys.exit(f'{path} is not protected by Access. Fix the policies before going on.')
 
 
@@ -96,24 +97,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('installation', type=Path, help='installation JSON file in the private data repository')
     parser.add_argument('--dry-run', action='store_true', help='check and build without publishing')
-    parser.add_argument('--no-phone', action='store_true', help='do not offer the phone app on the site')
+    parser.add_argument('--no-phone', action='store_true', help=argparse.SUPPRESS)  # until 1.0.0. It changes nothing now
     args = parser.parse_args()
     data = load(args.installation)
     commit = release(data['version'])
-    apk = os.environ.get('HYVAULT_APK')
-    if args.no_phone:
-        apk = None
-    elif not (apk and Path(apk).is_file() and apk.endswith('.apk')):
-        sys.exit('Set HYVAULT_APK to the signed APK, or add --no-phone if you do not use the phone app.')
     os.environ['WRANGLER_SEND_METRICS'] = 'false'
     if not publish.WRANGLER.exists():
         subprocess.run(['npm', 'ci'], cwd=ROOT, check=True)
     subprocess.run(['npm', 'run', 'check'], cwd=ROOT, check=True)
-    subprocess.run(['npm', 'run', 'build'], cwd=ROOT, check=True,
-                   env={**build_env(data), **({'VITE_PHONE_APP': '1'} if apk else {})})
+    subprocess.run(['npm', 'run', 'build'], cwd=ROOT, check=True, env=build_env(data))
     with tempfile.TemporaryDirectory() as path:
         folder = Path(path)
-        publish.stage(folder, wrangler_config(data), apk)
+        publish.stage(folder, wrangler_config(data))
         if args.dry_run:
             print(f'hyvault {data["version"]} is ready for {data["project"]}. Nothing was published.')
             return

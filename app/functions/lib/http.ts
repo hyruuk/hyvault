@@ -8,7 +8,6 @@ export interface Env {
   HYVAULT_AGENT?: string;
   HYVAULT_RESEND_KEY?: string;
   HYVAULT_TIMEZONE?: string;
-  WIDGET_VERSION?: string;
   GITHUB_TOKEN?: string;
   VAULT_REPO?: string;
   VAULT_REF?: string;

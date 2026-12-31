@@ -1,6 +1,6 @@
-// The hidden page that prepares the widget: what GET and POST /widget do online.
+// The hidden page that prepares the widget, and ticks a task there.
 
-import { feed } from '../../functions/widget';
+import { feed } from '../../functions/lib/feed';
 import { checkTask } from '../../functions/lib/check';
 import { HttpError } from '../../functions/lib/github';
 import { Alone } from './server';

@@ -45,21 +45,11 @@ def look(data):
             wrong.append(f'{path} is open to anyone: the production address {host} needs an Access application of its own.')
         elif path == '/':
             found = {'team': team, 'dashboard_aud': aud}
-    code, _, aud = publish.access(host, '/widget')
-    if data.get('widget_client'):
-        if code not in (401, 403) or not aud:
-            wrong.append('/widget has no application of its own with a Service Auth policy, or that policy also lets people sign in.')
-        elif aud == found.get('dashboard_aud'):
-            wrong.append('/widget answers with the application of the whole site: create a separate one for this path.')
-        else:
-            found['widget_aud'] = aud
-    elif code is None:
-        wrong.append('/widget is open to anyone.')
     preview = publish.deployment_host(data['project'], host)
     code, team, _ = publish.access(preview, '/')
     if code not in (302, 303, 307) or not team:
         wrong.append(f'The addresses of each version, such as {preview}, are open: turn on the Access policy for previews too.')
-    for key in ('team', 'dashboard_aud', 'widget_aud'):
+    for key in ('team', 'dashboard_aud'):
         if data.get(key) and found.get(key) and data[key] != found[key]:
             print(f'{key} changed: {data[key]} is now {found[key]}.')
     return wrong, {k: v for k, v in found.items() if v}
@@ -72,8 +62,6 @@ def check(data, file):
     if wrong:
         sys.exit('Not ready. A change of Access can take a minute to show.')
     kept = json.loads(file.read_text())
-    if not data.get('widget_client'):
-        kept.pop('widget_aud', None)
     file.write_text(json.dumps({**kept, **found}, indent=2, ensure_ascii=False) + '\n')
     print(f'Everything at {data["host"]} asks for a sign-in. {file.name} is up to date.')
     if not data.get('email'):
@@ -90,8 +78,7 @@ def secrets(data):
     wrong, found = look(data)
     if wrong or any(data.get(k) != v for k, v in found.items()):
         sys.exit('The sign-in is not in place, or changed since. Run `check` again.')
-    config = dict(repo=data['repo'], host=data['host'], team=data['team'], email=data['email'], dashboardAud=data['dashboard_aud'],
-                  widgetAud=data.get('widget_aud', '') if data.get('widget_client') else '', widgetClient=data.get('widget_client', ''))
+    config = dict(repo=data['repo'], host=data['host'], team=data['team'], email=data['email'], dashboardAud=data['dashboard_aud'])
     print(f'{data["email"]} alone will read and write {data["repo"]} at https://{data["host"]}.')
     token = getpass('GitHub token for that repository (github_pat_…, stays hidden) > ').strip()
     if not token.startswith('github_pat_'):

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseFile } from '../shared/frontmatter';
-import { feed } from '../functions/widget';
+import { feed } from '../functions/lib/feed';
 import { checkTask } from '../functions/lib/check';
 import { itemRef } from '../shared/refs';
 import { fromUtf8, utf8 } from '../functions/lib/bytes';
