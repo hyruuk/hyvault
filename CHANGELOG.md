@@ -2,6 +2,14 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.19.1 — 2026-12-31
+
+Update the phone app with its new button.
+
+### Changed
+
+- The paper boat is quieter: a thin line, a small bubble on the water, and the name of the note below it in a soft ink. On the phone, a tap anywhere in this picture opens the note.
+
 ## 0.19.0 — 2026-12-31
 
 Install the phone app again. From the next version on, its own button does it.

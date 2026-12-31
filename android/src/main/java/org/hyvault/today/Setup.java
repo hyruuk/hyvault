@@ -408,7 +408,7 @@ public class Setup extends Activity {
         count("Tasks picked for today, at most",choices.limit,Choices.MOST_TASKS,n -> keep(c -> c.limit = n,true,false,false));
         toggle("Reminders and ideas","Under today's tasks: your assistant's reminders, what is due, what matters, what you could do",
             choices.notes,on -> keep(c -> c.notes = on,true,false,false));
-        toggle("Names in the pictures","Projects, notes and themes, when you tap a picture and in the bubble of the boat",choices.names,on -> keep(c -> c.names = on,true,false,false));
+        toggle("Names in the pictures","Projects, notes and themes, when you tap a picture, and the note that the boat brings back",choices.names,on -> keep(c -> c.names = on,true,false,false));
         button(card,choices.hidden.isEmpty() ? "Hide a task on this phone" : "Tasks hidden on this phone",false,this::hide);
     }
 

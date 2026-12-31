@@ -156,12 +156,11 @@ export function art(view: View, data: ArtData): number[][] {
       glow(sunX,19+(seed%17),10);
       draw(7, 0,69, 92,65, 238,73, 360,68, 1);
       const x = sunX>180 ? 108 : 252, side = x===108 ? 1 : -1;
-      const bubble = {x:x+side*127, y:78, rx:66, ry:21};
-      const caught = seed || data.idea;
+      const caught = (seed || data.idea) && {x:x+side*127, y:76};
       for (let i=0;i<5;i++) {
         const at = sunX+Math.sin(seed+i*4)*6, y = 73+i*6;
-        // The bubble floats in front of the reflection of the sun.
-        if (caught && Math.abs(at-bubble.x)<bubble.rx+14 && y<bubble.y+bubble.ry+2) continue;
+        // The water stays still around the name.
+        if (caught && Math.abs(at-caught.x)<74) continue;
         draw(10,at-14+i*2,y,at+14-i*2,y);
       }
       if (caught) {
@@ -170,15 +169,10 @@ export function art(view: View, data: ArtData): number[][] {
         draw(1,x-27,77, x-9,81, x+9,81, x+27,77, x+13,90, x-13,90, x-27,77);
         draw(4,x-14,78, x-14,78, x,59, x,59, x,59, x,80, x,80);
         draw(7,x+2,62, x+2,62, x+16,78, x+16,78, x+16,78, x+2,80, x+2,80);
-        // The rod, then its line, down to the bubble that holds the note's name.
+        // The rod, then its line, down to a small bubble. The note's name goes below it.
         draw(1,x+side*9,79, x+side*18,62, x+side*30,50, x+side*50,48, 1);
-        const {rx,ry} = bubble, k = .5523, cx = bubble.x, cy = bubble.y;
-        draw(6,x+side*50,48, x+side*52,56, x+side*66,58, x+side*80,63, 1);
-        draw(3,cx-rx,cy, cx-rx,cy-ry*k, cx-rx*k,cy-ry, cx,cy-ry, cx+rx*k,cy-ry, cx+rx,cy-ry*k, cx+rx,cy,
-          cx+rx,cy+ry*k, cx+rx*k,cy+ry, cx,cy+ry, cx-rx*k,cy+ry, cx-rx,cy+ry*k, cx-rx,cy);
-        for (const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])
-          draw(b<0 ? 1 : 6,cx+a*rx,cy, cx+a*rx,cy+b*ry*k, cx+a*rx*k,cy+b*ry, cx,cy+b*ry, 1);
-        draw(5,cx-rx*.8,cy-ry*.38, cx-rx*.7,cy-ry*.62, cx-rx*.55,cy-ry*.72, cx-rx*.4,cy-ry*.79, 1);
+        draw(6,x+side*50,48, x+side*80,49, x+side*118,54, caught.x,caught.y-4, 1);
+        draw(1,caught.x,caught.y,4,4,0);
         draw(11,x,87,39,4,0);
         draw(14,x,87,57,8,0);
       }

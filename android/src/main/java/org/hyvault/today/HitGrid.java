@@ -76,8 +76,8 @@ final class HitGrid {
                     label = point.optString("label",summary);
                 }
             }
-            // Beside the drawing, a tap is not meant for the nearest mark.
-            if (!inset && rows>1 && best>FAR*FAR) { index = -1; label = summary; }
+            // Beside the drawing, a tap is not meant for the nearest mark. The boat holds a single one.
+            if (!inset && rows>1 && !"idea".equals(id) && best>FAR*FAR) { index = -1; label = summary; }
             Intent tap = tap(id,index,label).putExtra("r",revision.matches("[0-9a-f]{16}") ? revision : "");
             String ref = index<0 ? "" : points.optJSONObject(index).optString("ref");
             if (Checks.isRef(ref)) tap.putExtra("ref",ref);

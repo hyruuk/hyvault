@@ -131,7 +131,11 @@ it('keeps the largest animated wake entirely below the waterline on both sides',
     const hull=s.find(row=>row.length===15)!;
     const bottom=(hull[2]+3*hull[10]+3*hull[12]+hull[14])/8;
     expect(bottom).toBe(86.75);
-    for(const [,x,y] of s.filter(row=>row.length===6)) {
+    // the first ring is the small bubble at the end of the line
+    const [bubble,...wakes]=s.filter(row=>row.length===6);
+    expect(Math.abs(bubble[1]-hull[1]-27)).toBe(127);
+    expect(wakes.length).toBe(2);
+    for(const [,x,y] of wakes) {
       expect(x).toBe(hull[1]+27);
       expect(Math.abs(y-bottom)).toBeLessThan(.5);
       expect(y-9*1.22).toBeGreaterThan(73);

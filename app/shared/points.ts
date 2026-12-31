@@ -22,7 +22,7 @@ export function dayTasks(tasks: Item[], date: string) {
   };
 }
 
-/** The name of a note on the lines of the bubble that the boat has caught. */
+/** The name of the note that the boat has caught, on short lines. */
 export function bubbleLines(name: string, width = 21, most = 2): string[] {
   const lines = [''];
   for (const word of name.replace(/[\x00-\x20\x7f]+/g,' ').trim().split(' ')) {
@@ -55,8 +55,8 @@ export function scenePoints(view: View, items: Item[], today: string, edges: Edg
   }
   switch (view) {
     case 'idea':
-      // the bubble starts at its left end
-      if (note) mark(shapes.filter(s => s.length === 27).map(s => [0,(s[1]+s[13])/2,s[2]])[0],fileTitle(note),[note]);
+      // between the small bubble and the name below it
+      if (note) mark(shapes.filter(s => s.length === 6).map(([,x,y]) => [0,x,y+10])[0],fileTitle(note),[note]);
       break;
     case 'graph': {
       const dots = shapes.filter(s => s.length === 4);

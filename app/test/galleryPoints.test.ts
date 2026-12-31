@@ -121,16 +121,15 @@ it('gives each mark what a tap opens: its file, or the page that lists several',
   expect(dayTasks(files,today)).toEqual({done:[recent,again],planned:[planned]});
 });
 
-it('writes the name of the note in the bubble, on two short lines',()=>{
+it('writes the name of the note below the bubble, on two short lines',()=>{
   expect(bubbleLines('Bees')).toEqual(['Bees']);
   expect(bubbleLines('Shorebirds after the storm')).toEqual(['Shorebirds after the','storm']);
   expect(bubbleLines('A long walk along the shore before the first storm of the year')).toEqual(['A long walk along the','shore before the…']);
   expect(bubbleLines('Rhododendronrhododendron')).toEqual(['Rhododendronrhododen…']);
   const {drawing,points} = data('idea');
-  const bubble = drawing!.shapes.find(s=>s.length===27)!;
-  expect(points[0].x).toBe((bubble[1]+bubble[13])/2);
+  const [bubble,boat] = drawing!.shapes.filter(s=>s.length===6);
+  expect(points[0]).toMatchObject({x:bubble[1],y:bubble[2]+10});
   // clear of the edges and of the widest ring around the boat
-  const boat = drawing!.shapes.find(s=>s.length===6)!;
-  expect(bubble[1]>20 && bubble[13]<340).toBe(true);
-  expect(Math.abs(points[0].x-boat[1])).toBeGreaterThan(57+66);
+  expect(bubble[1]>66 && bubble[1]<294).toBe(true);
+  expect(Math.abs(bubble[1]-boat[1])).toBeGreaterThan(57+56);
 });

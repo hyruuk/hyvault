@@ -44,7 +44,7 @@ One tap on a mark opens what it stands for. Its name shows while the page loads.
 | Knowledge growth | The notes of that branch, or its only note |
 | Week comparison, Activity heatmap, Workload tide | The tasks of that day, or its only task |
 
-A day without tasks only shows its date. Beside the drawing, a tap shows the name of the picture. A grid selects the nearest mark, so small or overlapping nodes can be hard to distinguish. The phone knows a mark by a reference, like a task, so a tap still works after the vault has changed.
+A day without tasks only shows its date. Beside the drawing, a tap shows the name of the picture. The boat has a single note, which opens from anywhere in the picture. A grid selects the nearest mark, so small or overlapping nodes can be hard to distinguish. The phone knows a mark by a reference, like a task, so a tap still works after the vault has changed.
 
 In the phone app, under **Pictures**, tap a name to add it or leave it out, and choose how often they change: never, 20 minutes, 1 hour, 6 hours or 1 day. The browser's own timer is independent.
 
@@ -62,7 +62,7 @@ This is the only thing the phone's credentials can change: finish a task that ma
 
 Under today's tasks, the widget lists your assistant's own note, then what is due soon, what matters and what you could do. This sends the titles of tasks you have not picked: turn off **Reminders and ideas** in the phone app to stop it, or hide a single task there. [How the lines are chosen](../docs/agents.md#sticky-note-for-the-phone).
 
-Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap, and the bubble of the boat stays empty.
+Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap. Before 0.19.1 the boat does not name its note.
 
 ### Phone privacy
 
@@ -70,7 +70,7 @@ Turn on **Today's tasks as a notification** for a compact reminder. Titles are h
 
 If your device offers a lock screen widget picker and identifies itself as a keyguard host, hyvault provides a compact task-only layout. Check what is visible while locked before using real data. Other hosts may show the full home layout. See [Android host availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html). On the [Moto G Stylus 5G 2024 with Android 15](https://help.motorola.com/hc/3518/15/pdf/help-moto-g-stylus-5g-2024-15-na-en-us.pdf#page=227), open Settings → Home & lock screen → Lock screen → Customize lock screen. Tap the notification preview and choose List. Check Privacy if titles are hidden.
 
-On v6 and later, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. The boat writes the title of its note in a bubble, in plain view on your home screen. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Turn off **Names in the pictures** in the phone app to receive numbered hints and an empty bubble instead. Existing task title and lock screen preferences are independent.
+On v6 and later, the device credential can retrieve labels for the displayed points, including eligible note titles, project names and theme names. The boat writes the title of its note on the water, in plain view on your home screen. Notes without a title use the filename stem. The feed excludes private, confidential and no-widget entries. Turn off **Names in the pictures** in the phone app to receive numbered hints and no title on the water instead. Existing task title and lock screen preferences are independent.
 
 ### Reading log
 

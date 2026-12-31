@@ -25,9 +25,9 @@ function layers(view: View, shapes: number[][]) {
       kind='boat';
       while (shapes[i]?.length===15) i++;
       if (shapes[i]?.length===10) i++; // the rod
-    } else if (view==='idea' && s.length===27) {
-      kind='bubble';
-      while (shapes[i]?.length===10) i++;
+    } else if (view==='idea' && s.length===10 && shapes[i]?.length===6) {
+      kind='bubble'; // the fishing line and what it holds
+      i++;
     } else if (view==='idea' && s.length===6) kind='wake';
     else if (view==='idea' && s.length===5) kind='reflection';
     else if (view==='tide' && s.length===10) {
@@ -78,7 +78,7 @@ function TideLine({segments,ink}:{segments:number[][];ink:string}) {
 
 export function Drawing({drawing,theme,view,selected=-1,bubble=[]}: {
   drawing:Scene; theme:keyof typeof palettes; view:View; selected?:number;
-  /** the lines written in the bubble of the boat */
+  /** the name of the note that the boat has caught, on short lines */
   bubble?:string[]
 }) {
   const root=useRef<SVGSVGElement>(null);
@@ -147,11 +147,11 @@ export function Drawing({drawing,theme,view,selected=-1,bubble=[]}: {
         </g>;
       }
       if (kind==='bubble') {
-        const s=shapes[start], cx=(s[1]+s[13])/2;
+        const [,cx,cy]=shapes[end-1];
         return <g key={start} class={kind}>
           {marks.slice(start,end)}
-          <text x={cx} text-anchor="middle" font-size="10.5" fill={palettes[theme][theme==='dark' ? 0 : 4]}>
-            {bubble.map((line,i)=><tspan key={i} x={cx} y={s[2]+3.7+(i-(bubble.length-1)/2)*12.5}>{line}</tspan>)}
+          <text text-anchor="middle" class="caught">
+            {bubble.map((line,i)=><tspan key={i} x={cx} y={cy+15.5+i*11}>{line}</tspan>)}
           </text>
         </g>;
       }
