@@ -30,7 +30,7 @@ jobs:
       - run: |
           bash android/build-local.sh < <(yes)
           cache=~/.cache/vault-today
-          JAVA_HOME=$cache/jdk17 ANDROID_HOME=$cache/sdk $cache/gradle-8.9/bin/gradle --no-daemon -p android lintDebug
+          JAVA_HOME=$cache/jdk17 ANDROID_HOME=$cache/sdk ANDROID_SDK_ROOT=$cache/sdk $cache/gradle-8.9/bin/gradle --no-daemon -p android lintDebug
 
   phone:
     name: Android API ${{ matrix.api }}, ${{ matrix.part }}

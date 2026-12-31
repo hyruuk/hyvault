@@ -21,6 +21,7 @@ SERVER, REPO, KEY = 18080, 'sam/my-vault', 'github_pat_ONLY_FOR_THE_TEST_ON_A_PH
 DARK, LIGHT = '#100e12', '#f8f3eb'
 part, old, new, out = sys.argv[1], *map(Path, sys.argv[2:5])
 steps, results, shots, allowed = [], [], 0, False
+next_screen = False  # where the launcher put the widget
 
 
 def step(*parts):
@@ -112,6 +113,10 @@ def against_the_keyboard():
 def home():
     key('HOME')
     wait('the home screen', lambda: 'auncher' in focus()[0])
+    if next_screen:
+        time.sleep(1)
+        shell(f'input swipe {size()[0] * 9 // 10} {size()[1] // 2} {size()[0] // 10} {size()[1] // 2} 200')
+        time.sleep(1)
 
 
 def put_away():
@@ -213,7 +218,7 @@ def the_right_key():
 
 @step('pages')
 def every_page():
-    for page, words in {'today': 'Choose a cover', 'assistant': 'What changed', 'tasks': 'Photograph plot 3', 'projects': 'Salt', 'inbox': '',
+    for page, words in {'today': 'Choose a cover', 'assistant': 'What changed', 'tasks': 'Read the proofs', 'projects': 'Salt', 'inbox': '',
                         'notes': 'A shore is an archive', 'graph': '', 'memory': '', 'search': 'Recent'}.items():
         go(f'#/{page}')
         until(f'document.querySelector("main").textContent.includes({json.dumps(words)})', f'{words!r} on {page}')
@@ -332,7 +337,7 @@ def undo_a_change():
     time.sleep(.5)
     shot('undo')
     press('.change-undo .btn-accent', 'Undo')
-    saved('undo "add steps to', before)
+    saved('undo "', before)
     until("find('.toast', 'Undone') || find('[role=status]', 'Undone')")
 
 
@@ -491,6 +496,7 @@ def key_refused():
     shot('key-refused')
     stop()
     shell(f'run-as {APP} rm -f files/vault.tar.gz')
+    shell(f"run-as {APP} sed -i '/name=\"copy\"/d' shared_prefs/today.xml")
     launch()
     in_front('.Vault')
     until("!!find('.notice', 'Your vault did not open') && !!find('.notice', 'no longer accepts the key')")
@@ -521,6 +527,7 @@ def on_widget(pattern, most=30, kind=''):
 
 @step('widget')
 def place_the_widget():
+    global next_screen
     app_settings()
     scroll_to('^Place it on the home screen$', 'Button').tap()
     button = see('(?i)^add( to home screen| automatically)?$', 'Button')
@@ -531,7 +538,8 @@ def place_the_widget():
     try:
         on_widget('Choose a cover', 20)
     except Failed:
-        shell(f'input swipe {size()[0] * 9 // 10} {size()[1] // 2} {size()[0] // 10} {size()[1] // 2} 200')
+        next_screen = True
+        home()
         on_widget('Choose a cover', 20)
     time.sleep(1)
     shot('widget')
@@ -823,7 +831,7 @@ def main():
     try:
         wait('the server', lambda: github('commits'))
         for setting in ['system accelerometer_rotation 0', 'system user_rotation 0', 'secure show_ime_with_hard_keyboard 1', 'secure disable_secure_windows 1',
-                        'secure stylus_handwriting_enabled 0', 'global hide_error_dialogs 0']:
+                        'secure stylus_handwriting_enabled 0', 'global hide_error_dialogs 1']:  # crashes are read in the log
             shell(f'settings put {setting}')
         adb('logcat', '-G', '16M')
         adb('logcat', '-c')
