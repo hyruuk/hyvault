@@ -2,6 +2,13 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.10.2 — 2026-12-30
+
+### Changed
+
+- The Work section is now called Tasks. The Assistant section keeps that name whatever your assistant is called.
+- The README asks you to clone hyvault instead of forking it (#1).
+
 ## 0.10.1 — 2026-12-30
 
 ### Fixed

@@ -5,7 +5,7 @@
 ## Your first five minutes
 
 1. Press **C** and enter “Return the tide gauge”. Choose the task hint and save. This creates a capture.
-2. Open **Work → Inbox** and turn the capture into a task. Alternatively, add a task directly in **Work → Tasks**.
+2. Open **Tasks → Inbox** and turn the capture into a task. Alternatively, add a task directly in **Tasks → Tasks**.
 3. Pick **Today** on that task. Open Today and click its title to edit the description. Check it off to move the sun.
 4. Open **Library → Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
 5. Press **M** and select today on the calendar to review what you saved.
@@ -20,9 +20,9 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | --- | --- | --- | --- |
 | Today | 1 | Today | Pick suggestions, finish tasks, read the morning brief, reply to messages and check the coming week. |
 | Today | W | Widget | Preview the phone layout, choose a theme and control tasks, the sticky note, hints and rotation. |
-| Work | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
-| Work | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
-| Work | 4 | Projects | Review project status and linked files, pause a project or bring it back. |
+| Tasks | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
+| Tasks | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
+| Tasks | 4 | Projects | Review project status and linked files, pause a project or bring it back. |
 | Library | 7 | Notes | Search, filter by kind and tag, write notes and open the reading log. |
 | Library | 0 | Files | Find Markdown by path or title, inspect backlinks and browse a project's files. |
 | Library | 8 | Graph | Explore explicit links and optional similarity edges. Search or filter by theme. |

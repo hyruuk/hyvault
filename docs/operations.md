@@ -27,7 +27,7 @@ The software and your data live in two repositories. This one holds the tool, wi
 Versions follow `0.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
 
 - **Minor**: new features, or a change in the data format. The changelog says what to convert.
-- **Patch**: fixes only.
+- **Patch**: fixes and small adjustments.
 - The Android `versionCode` is a separate integer. Raise it only when the Android app changes. Phones use it to detect updates.
 
 To release, set the same version in `app/package.json`, `app/package-lock.json` and `android/build.gradle`, add a changelog entry, commit, then tag `vX.Y.Z`.
@@ -84,7 +84,7 @@ python3 tools/test_tools.py
 (cd app && npm ci && npm run check && python3 scripts/test_publish.py && python3 scripts/test_update.py)
 ```
 
-Before a public release, inspect tracked files, Git history and screenshot contents. Keep private data, local environment files, signing keys and personal builds out of the fork. Test Android on a device with private titles disabled first. Verify both compact and expanded notifications.
+Before a public release, inspect tracked files, Git history and screenshot contents. Keep private data, local environment files, signing keys and personal builds out of the repository. Test Android on a device with private titles disabled first. Verify both compact and expanded notifications.
 
 For a deleted file, inspect the history in a separate private clone. Restore just that path from the desired commit, review the diff and commit the recovery. If a credential was exposed, revoke it at its provider, replace it in production secrets and redeploy. Removing a committed credential from the latest file leaves historical copies.
 

@@ -10,10 +10,12 @@ A quiet home for your tasks, notes and reading. Pick a few things for today, wat
 
 ### Run locally
 
-Fork **hyvault** and clone your fork. Keep the fork for the software and create a separate private repository for your data. Use Git, GitHub CLI, Node.js 24 and Python 3.10+. Choose an empty sibling directory and an unused private repository name.
+Clone **hyvault** and create a separate private repository for your data. You don't need a fork: your data and settings never go into this repository, and `git pull` brings updates. Use Git, GitHub CLI, Node.js 24 and Python 3.10+. Choose an empty sibling directory and an unused private repository name.
 
 ```sh
 gh auth login
+git clone https://github.com/hyruuk/hyvault.git
+cd hyvault
 python3 tools/init_data.py ../my-private-data --timezone UTC
 git -C ../my-private-data init -b main
 git -C ../my-private-data add .gitignore config.yaml
@@ -31,7 +33,7 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 [Start here](docs/guide.md) for a five-minute walkthrough, keyboard shortcuts and all ten visualizations.
 
 - **Today** — Capture a thought, turn it into a task in Inbox and pick it for today. Use the arrows under the landscape to browse ten views.
-- **Work** — Triage captures, manage projects and schedule recurring tasks. Revisit a day in Memory.
+- **Tasks** — Triage captures, manage projects and schedule recurring tasks. Revisit a day in Memory.
 - **Library** — Search Markdown, follow backlinks and explore the notes graph, themes and suggested papers.
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
 - **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and rotate one illustration at a time above your tasks. Tap for a hint or double-tap to open the dashboard.

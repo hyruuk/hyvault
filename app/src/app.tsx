@@ -1,4 +1,3 @@
-import { AGENT_NAME } from './roles';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Workspace, OpenFiles } from './components/Workspace';
 import { Files } from './views/Files';
@@ -36,10 +35,10 @@ type RouteId = (typeof ROUTES)[number]['id'];
 
 const GROUPS: { label: string; views: RouteId[] }[] = [
   { label: 'Today', views: ['today', 'widget'] },
-  { label: 'Work', views: ['tasks', 'projects', 'inbox'] },
+  { label: 'Tasks', views: ['tasks', 'projects', 'inbox'] },
   { label: 'Library', views: ['notes', 'files', 'graph', 'themes'] },
   { label: 'Memory', views: ['memory'] },
-  { label: AGENT_NAME, views: ['messages', 'watches'] },
+  { label: 'Assistant', views: ['messages', 'watches'] },
 ];
 
 function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<RouteId, boolean>> }) {
