@@ -2,6 +2,7 @@
 // its age (shown only here), its text, and the actions its status allows.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isBlocked, restsInChain } from '../../shared/chains';
 import { ageDays, ageLabel, isHiddenScheduled, isPinned, isStale, isTodayTask, needsReview, staleAfterDays, statusOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask } from '../lib/actions';
@@ -12,6 +13,7 @@ import { fullDate, relDay } from '../lib/format';
 import { Editor, OpenFiles, useEditor } from './Workspace';
 import { Backlinks } from './Backlinks';
 import { AskFile } from './AskFile';
+import { AfterPicker, ChainSteps } from './TaskChain';
 import { LaterPanel, recurrenceLabel } from './TaskRow';
 import { Icon, Markdown } from './ui';
 
@@ -32,7 +34,8 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
   const title = titleOf(task);
   const hidden = isHiddenScheduled(task, today);
   const inToday = isTodayTask(task, today);
-  const stale = needsReview(task) || isStale(task, today, staleAfterDays(getState().snap?.config));
+  const staleDays = staleAfterDays(getState().snap?.config);
+  const stale = needsReview(task) || (isStale(task, today, staleDays) && !restsInChain(items, task, today, staleDays));
 
   useEffect(() => {
     const d = ref.current;
@@ -72,7 +75,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
       <div class="sheet-inner">
         <div class="sheet-nav"><a href="#/today">Today</a><OpenFiles /></div>
         <div class="sheet-top">
-          <p class="eyebrow">{projectFile ? <a href={fileHref(projectFile)}>{project}</a> : project}{project && ' · '}{needsReview(task) ? 'Obsidian review' : inToday ? STATUS.today : STATUS[st] ?? st}</p>
+          <p class="eyebrow">{projectFile ? <a href={fileHref(projectFile)}>{project}</a> : project}{project && ' · '}{needsReview(task) ? 'Obsidian review' : inToday ? STATUS.today : st === 'open' && isBlocked(items, task) ? 'coming next' : STATUS[st] ?? st}</p>
           <button type="button" class="btn btn-quiet btn-icon" onClick={onClose} aria-label="Close">
             <Icon name="close" size={18} />
           </button>
@@ -96,6 +99,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
             ))}
           </p>
         )}
+        <ChainSteps task={task} items={items} today={today} />
         {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} resolve={linkResolver(items, task)} class="sheet-body" />}
         <div class="sheet-actions">
           {!editing && <button type="button" class="btn btn-sm" onClick={edit}>Edit description</button>}
@@ -146,6 +150,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
             </button>
           )}
         </div>
+        {!editing && st !== 'done' && st !== 'dropped' && <AfterPicker task={task} items={items} />}
         {!editing && <Backlinks item={task} items={items} />}
         {asking && <AskFile item={task} onClose={() => { setAsking(false); askButton.current?.focus(); }} />}
         {later && <LaterPanel today={today} onPick={(d) => (laterTask(task, d), onClose())} onCancel={() => setLater(false)} />}

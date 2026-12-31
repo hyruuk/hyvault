@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { chainOrder, isBlocked, restsInChain } from '../../shared/chains';
 import { isBacklog, isDropped, isHiddenScheduled, isTodayTask, needsReview, slugOf, staleAfterDays, staleTasks, statusOf, titleOf, touchedOn } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { TaskDetail } from '../components/TaskDetail';
@@ -21,6 +22,8 @@ interface Group {
   today: Item[];
   waiting: Item[];
   backlog: Item[];
+  /** steps whose predecessor is not finished */
+  next: Item[];
 }
 
 const byTitle = (a: Item, b: Item) => titleOf(a).localeCompare(titleOf(b), 'en');
@@ -35,7 +38,8 @@ export function Tasks({ sub = '' }: { sub?: string }) {
   const imports = allTasks.filter(needsReview).sort((a, b) => a.path.localeCompare(b.path));
   const tasks = allTasks.filter((t) => !needsReview(t));
   // “À trier”: old open/waiting tasks, shown there only (not again in their project)
-  const stale = staleTasks(tasks, today, staleAfterDays(s.snap!.config));
+  const staleDays = staleAfterDays(s.snap!.config);
+  const stale = staleTasks(tasks, today, staleDays).filter((t) => !restsInChain(items, t, today, staleDays));
   const inTriage = new Set(stale.map((t) => t.path));
 
   const groups = new Map<string, Group>();
@@ -44,7 +48,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
     let g = groups.get(slug);
     if (!g) {
       const p = projects.get(slug);
-      g = { slug, title: p ? titleOf(p) : slug || 'No project', rank: p ? projectRank(p.fm.status) : 0, today: [], waiting: [], backlog: [] };
+      g = { slug, title: p ? titleOf(p) : slug || 'No project', rank: p ? projectRank(p.fm.status) : 0, today: [], waiting: [], backlog: [], next: [] };
       groups.set(slug, g);
     }
     return g;
@@ -54,7 +58,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
     const st = statusOf(t);
     if (isTodayTask(t, today)) groupOf(t).today.push(t);
     else if (st === 'waiting') groupOf(t).waiting.push(t);
-    else if (isBacklog(t, today)) groupOf(t).backlog.push(t);
+    else if (isBacklog(t, today)) groupOf(t)[isBlocked(items, t) ? 'next' : 'backlog'].push(t);
   }
   const ordered = [...groups.values()].sort(
     (a, b) => a.rank - b.rank || Number(a.slug === '') - Number(b.slug === '') || a.title.localeCompare(b.title, 'en'),
@@ -97,6 +101,15 @@ export function Tasks({ sub = '' }: { sub?: string }) {
           {g.backlog.length > 0 && (
             <Disclosure label={`Backlog · ${plural(g.backlog.length, 'task', 'tasks')}`}>
               <Reserve tasks={g.backlog.sort(recentFirst)} today={today} />
+            </Disclosure>
+          )}
+          {g.next.length > 0 && (
+            <Disclosure label="Coming next">
+              <ul class="tasks">
+                {g.next.sort(chainOrder(items)).map((t) => (
+                  <TaskRow key={t.path} task={t} variant="next" today={today} />
+                ))}
+              </ul>
             </Disclosure>
           )}
         </section>

@@ -26,7 +26,7 @@ Task states include `open`, `today`, `waiting`, `scheduled`, `done` and `dropped
 | Folder | Type and typical fields |
 |---|---|
 | inbox | capture, created, hint |
-| tasks | task, title, status, project, priority, due, picked, optional pinned |
+| tasks | task, title, status, project, priority, due, picked, optional pinned, optional after |
 | projects | project, title, status |
 | notes | note, kind, created, tags |
 | journal | journal, date |
@@ -37,6 +37,29 @@ Task states include `open`, `today`, `waiting`, `scheduled`, `done` and `dropped
 Add `pinned: true` to a task that should stay in Today every day until it is resolved. It counts as one of today's tasks while its status is `open`, `today` or `waiting`, with no daily reset, and comes first in the list. A `scheduled` task returns pinned when its date arrives. An open task marked `review: obsidian` stays under review. Completing a task without a recurrence or moving it to the compost removes the field. A recurring task keeps it. To take a pinned task out of Today, remove the field as well as resetting the status. This field is separate from the `pinned` list in the widget settings, which only orders titles on the phone.
 
 Project states are `active`, `permanent`, `side`, `paused`, `done` and `dropped`. Use `side` for a side project, neither active nor paused. Its tasks stay visible in Tasks after those of active projects, and it is offered when filing a task. Landscapes limited to active projects leave it out.
+
+### Steps that follow each other
+
+When a task only makes sense once another is finished, set `after` to the filename stem of that other task. This is `tasks/fill-planters.md`, unlocked by `tasks/build-planters.md`.
+
+```yaml
+---
+type: task
+title: Fill the planters
+status: open
+after: build-planters
+created: '2030-01-05'
+source: app
+---
+```
+
+- `after` holds one stem. Several tasks can name the same one, so a chain can fork.
+- Leave the later steps `open`. Blocked is computed on each read and never stored, so finishing a step needs no edit to the next ones.
+- A step is blocked while its predecessor exists and is unfinished. Finished means `status: done`, or a recurring task with a `done` date. A missing or dropped predecessor does not block. Links that form a loop are ignored. Do not write them.
+- Blocked steps are left out of suggestions, the backlog and the review of older tasks, even when a brief or `proposed` names them. They appear under Coming next in their project. A step picked with `status: today`, or pinned, stays in Today and on the phone.
+- A step with a future `scheduled` date waits for both the date and its predecessor.
+- "Step 2 of 5" counts from the first task of the chain to the end of the longest line through that step. Tasks unlocked together share a number. Deleting an old finished step shortens the count.
+- Merging a task into another in the dashboard repoints the steps that followed it.
 
 ## Change delivery
 
