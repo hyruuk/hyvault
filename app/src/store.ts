@@ -1,16 +1,19 @@
 // App state: the snapshot plus optimistic writes.
 //
-// Every write goes through one queue, so writes to the same file never race
-// and each one is sent with the latest blob sha. The UI changes at once; on a
-// conflict (409) the snapshot is reloaded and a calm notice is shown.
+// Every write goes through one queue, so writes to the same file never race.
+// Each one remembers the content it was made from: when the file changed
+// before its turn, both changes are put together (shared/merge.ts) on the
+// version the client holds then. The UI changes at once; on a conflict (409)
+// the snapshot is reloaded, and the change is tried once more on top of it.
 
 import { useEffect, useReducer } from 'preact/hooks';
 import { UNDO_BATCH } from '../shared/changes';
 import { nowIn } from '../shared/dates';
 import { applyPatch, parseFile, serializeFile, type Frontmatter, type FrontmatterPatch } from '../shared/frontmatter';
+import { movedTo, rebase, sameContent } from '../shared/merge';
 import { guessType } from '../shared/paths';
 import { addPair, addPaper } from '../shared/refused';
-import type { Change, Item, Snapshot, WriteResponse } from '../shared/types';
+import type { Change, Item, Merge, Snapshot, WriteResponse } from '../shared/types';
 import { api, ApiError, loaded } from './api';
 import { fileHref, fileTitle } from './lib/data';
 import { shortTitle } from './lib/text';
@@ -110,13 +113,18 @@ function putBack(paths: string[]) {
   }
 }
 
+/** What the vault holds, without the changes that are not saved yet. */
+const real = (path: string) => (before.has(path) ? before.get(path) : find(path));
+
 /** Nothing was lost, but the owner may want to choose. */
-function tellBoth(path: string) {
+function tell({ path, both, lost }: Merge) {
   const item = find(path);
-  if (item) toast(`“${shortTitle(fileTitle(item))}” also changed elsewhere. Both versions are in it.`, 9000, { href: fileHref(item), label: 'Read' });
+  if (!item || !both && !lost?.length) return;
+  const what = [both ? 'Both versions are in it.' : '', lost?.length ? `Yours was kept instead of “${lost.join('”, “')}”.` : ''].filter(Boolean).join(' ');
+  toast(`“${shortTitle(fileTitle(item))}” also changed elsewhere. ${what}`, 9000, { href: fileHref(item), label: 'Read' });
 }
 
-function applyResult(res: WriteResponse) {
+function applyResult(res: WriteResponse, merged: Merge[] = []) {
   // what waited before goes first: once a change has left, nothing does
   if (state.snap && !state.snap.stuck) set({ snap: { ...state.snap, waiting: res.waiting ? (state.snap.waiting ?? 0) + 1 : 0 } });
   setItems((items) => {
@@ -133,7 +141,7 @@ function applyResult(res: WriteResponse) {
     }
     return out;
   });
-  for (const { path, both } of res.merged ?? []) if (both) tellBoth(path);
+  for (const m of [...merged, ...res.merged ?? []]) tell(m);
 }
 
 async function load(fresh: boolean, afterWrite = false) {
@@ -149,7 +157,7 @@ async function load(fresh: boolean, afterWrite = false) {
     before.clear();
     loaded.ref = snap.ref;
     set({ snap, loading: false, error: null, offline: false, needsLogin: false, lastSync: Date.now() });
-    for (const path of snap.both ?? []) tellBoth(path);
+    for (const m of snap.merged ?? []) tell(m);
     return true;
   } catch (e) {
     const msg = e instanceof ApiError ? e.message : String(e);
@@ -204,25 +212,64 @@ async function onWriteError(e: unknown, paths: string[] = []) {
 
 // ------------------------------------------------------------------ writes
 
-/**
- * Patch one item's frontmatter (and body). Resolves true when saved.
- * `expectSha`: the blob the change was made from (the note editor sends the
- * sha it started from, so a change made elsewhere meanwhile is never
- * overwritten); by default the latest sha the client holds.
- */
-export function patchItem(path: string, fm: FrontmatterPatch, message: string, body?: string, expectSha?: string): Promise<boolean> {
-  change([path], (items) => items.map((i) => (i.path === path ? { ...i, fm: applyPatch(i.fm, fm), body: body ?? i.body } : i)));
+type Content = Pick<Item, 'fm' | 'body'>;
+
+/** A change to a file as `from` had it: values of its header, its text, or `content: null` to delete it. */
+export type FromChange = { path: string; fm?: FrontmatterPatch; body?: string; content?: null; from: Content };
+
+const elsewhere = (path: string) => new ApiError(409, 'conflict', `${path} changed elsewhere`);
+
+/** The change to send, on top of what the vault holds when its turn comes. `others`: files that had the same name when it was made. */
+function resolve({ from, content, ...ch }: FromChange, others: string[], merged: Merge[]): Change {
+  const now = real(ch.path);
+  if (content === null) {
+    // Never delete words that nobody here has seen.
+    if (!now?.sha || !sameContent(from, now)) throw elsewhere(ch.path);
+    return { path: ch.path, content, sha: now.sha };
+  }
+  const there = now?.sha ? now : state.snap?.items.find((i) => i.sha && movedTo({ path: ch.path, fm: from.fm }, i, others));
+  if (!there) {
+    if (ch.body === undefined) throw elsewhere(ch.path);
+    return { path: ch.path, content: serializeFile(applyPatch(from.fm, ch.fm ?? {}), ch.body) }; // deleted meanwhile: the words come back
+  }
+  const { both, lost, ...change } = rebase(from, ch, there);
+  if (both || lost) merged.push({ path: there.path, both, lost });
+  return { path: there.path, sha: there.sha, ...change };
+}
+
+const namesakes = (path: string) => (state.snap?.items ?? []).map((i) => i.path).filter((p) => p !== path && p.endsWith(path.slice(path.lastIndexOf('/'))));
+
+/** Send a change when its turn comes, and once more on top of what is there when the vault moved. */
+function send(paths: string[], job: (merged: Merge[]) => Promise<WriteResponse>): Promise<boolean> {
   return enqueue(async () => {
-    const cur = find(path);
-    if (!cur) return false;
-    try {
-      applyResult(await api.write({ path, fm, body, sha: expectSha ?? cur.sha, message }));
-      wrote();
-      return true;
-    } catch (e) {
-      await onWriteError(e, [path]);
-      return false;
+    for (let again = false; ; again = true) {
+      const merged: Merge[] = [];
+      try {
+        applyResult(await job(merged), merged);
+        for (const path of paths) before.delete(path);
+        wrote();
+        return true;
+      } catch (e) {
+        if (!again && e instanceof ApiError && e.code === 'conflict' && await load(true)) continue;
+        await onWriteError(e, paths);
+        return false;
+      }
     }
+  });
+}
+
+/**
+ * Patch one item's frontmatter (and body). Resolves true when saved. `from`:
+ * what the change was made from, when it is not what the client holds now (the
+ * note editor gives the text it started from).
+ */
+export function patchItem(path: string, fm: FrontmatterPatch, message: string, body?: string, from: Content | undefined = find(path)): Promise<boolean> {
+  const others = namesakes(path);
+  change([path], (items) => items.map((i) => (i.path === path ? { ...i, fm: applyPatch(i.fm, fm), body: body ?? i.body } : i)));
+  if (!from) return Promise.resolve(false);
+  return send([path], (merged) => {
+    const { path: to, sha, content, ...rest } = resolve({ path, fm, body, from }, others, merged);
+    return typeof content === 'string' || !sha ? api.commit([{ path: to, content }], message) : api.write({ path: to, sha, ...rest, message });
   });
 }
 
@@ -230,47 +277,17 @@ export function patchItem(path: string, fm: FrontmatterPatch, message: string, b
 export function createItem(path: string, fm: Frontmatter, body: string, message: string): Promise<boolean> {
   const parsed = parseFile(serializeFile(fm, body));
   change([path], (items) => [...items, { path, type: String(fm.type), fm: parsed.fm, body: parsed.body, sha: '' }]);
-  return enqueue(async () => {
-    try {
-      applyResult(await api.create({ path, fm, body, message }));
-      wrote();
-      return true;
-    } catch (e) {
-      await onWriteError(e, [path]);
-      return false;
-    }
-  });
+  return send([path], () => api.create({ path, fm, body, message }));
 }
 
-/** A change sent with the sha the client holds when the job runs (a patch, or `content: null` to delete). */
-export type LazyChange = Change | { path: string; fm?: FrontmatterPatch; body?: string; content?: null; latestSha: true };
-
 /**
- * Several files in one commit. `latestSha` changes are sent with the sha the
- * client holds when the job runs. `optimistic` updates the local items now.
+ * Several files in one commit. A change with `from` is made on top of what the
+ * vault holds when its turn comes. `optimistic` updates the local items now.
  */
-export function commitChanges(changes: LazyChange[], message: string, optimistic: (items: Item[]) => Item[]): Promise<boolean> {
-  // a file the optimistic update removes (a delete) keeps the sha held now
-  const held = new Map(changes.map((c) => [c.path, find(c.path)?.sha]));
-  const paths = changes.map((c) => c.path);
+export function commitChanges(changes: Array<Change | FromChange>, message: string, optimistic: (items: Item[]) => Item[]): Promise<boolean> {
+  const paths = changes.map((c) => c.path), others = paths.map(namesakes);
   change(paths, optimistic);
-  return enqueue(async () => {
-    const resolved: Change[] = changes.map((c) => {
-      if ('latestSha' in c) {
-        const { latestSha: _, ...rest } = c;
-        return { ...rest, sha: find(c.path)?.sha ?? held.get(c.path) };
-      }
-      return c;
-    });
-    try {
-      applyResult(await api.commit(resolved, message));
-      wrote();
-      return true;
-    } catch (e) {
-      await onWriteError(e, paths);
-      return false;
-    }
-  });
+  return send(paths, (merged) => api.commit(changes.map((c, i) => ('from' in c ? resolve(c, others[i], merged) : c)), message));
 }
 
 /** Local item for an optimistic create inside a commit. */

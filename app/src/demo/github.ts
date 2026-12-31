@@ -71,7 +71,7 @@ export class MemoryGitHub {
     if (init.method === 'POST' && path === '/git/commits') {
       this.pending = this.commit(body.message, this.trees.get(body.tree)!, new Date());
       this.trees.clear();
-      return answer({ sha: this.pending.sha });
+      return answer({ sha: this.pending.sha, committer: { date: this.pending.at.toISOString() } });
     }
     if (init.method === 'PATCH' && this.pending?.sha === body.sha && this.pending?.parent === this.head) {
       this.commits.unshift(this.pending!);

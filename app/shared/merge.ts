@@ -3,12 +3,14 @@
 // it is. Where both wrote different things in the same place, both are kept,
 // one after the other: nothing that someone wrote is ever dropped.
 
-import { parseFile, patchFile, splitFile, type Frontmatter, type FrontmatterPatch } from './frontmatter';
+import { applyPatch, parseFile, patchFile, splitFile, type Frontmatter, type FrontmatterPatch } from './frontmatter';
 
 export interface Merged {
   text: string;
   /** Somewhere in the text, two versions of the same passage follow each other. */
   both: boolean;
+  /** Values of the header that both changed: theirs, where mine was kept. */
+  lost?: string[];
 }
 
 /** Above this, comparing line by line would be too slow on a phone. */
@@ -121,19 +123,28 @@ export function mergeText(base: string, mine: string, theirs: string): Merged {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isList = (v: unknown): v is unknown[] => Array.isArray(v) && v.every((x) => typeof x !== 'object' || x === null);
 
-/** What to change in their header so that it also holds my changes. Where both changed a value, mine is kept. */
-function mergeHeader(base: Frontmatter, mine: Frontmatter, theirs: Frontmatter): FrontmatterPatch {
-  const patch: FrontmatterPatch = {};
+/** Written by the way: not worth a word when both did. */
+const MARKS = new Set(['updated', 'picked', 'proposed', 'done']);
+const shown = (key: string, value: unknown) => {
+  const text = value === undefined || value === null ? 'removed' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return `${key}: ${text.length > 80 ? text.slice(0, 77) + '…' : text}`;
+};
+
+/** What to change in their header so that it also holds my changes. Where both changed a value, mine is kept and theirs is told. */
+function mergeHeader(base: Frontmatter, mine: Frontmatter, theirs: Frontmatter): { patch: FrontmatterPatch; lost?: string[] } {
+  const patch: FrontmatterPatch = {}, lost: string[] = [];
   for (const key of new Set([...Object.keys(base), ...Object.keys(mine)])) {
     const b = base[key], m = mine[key], t = theirs[key];
     if (same(m, b) || same(m, t)) continue;
     if (key === 'updated' && typeof m === 'string' && typeof t === 'string' && t > m) continue;
     const was = isList(b) ? b : [];
-    patch[key] = isList(m) && isList(t)
+    const lists = isList(m) && isList(t);
+    if (!lists && !same(t, b) && !MARKS.has(key)) lost.push(shown(key, t));
+    patch[key] = lists
       ? [...t.filter((x) => m.includes(x) || !was.includes(x)), ...m.filter((x) => !t.includes(x) && !was.includes(x))]
       : m ?? null;
   }
-  return patch;
+  return { patch, ...(lost.length ? { lost } : {}) };
 }
 
 /** A Markdown file with its header: value by value above, passage by passage below. */
@@ -143,5 +154,38 @@ export function mergeFile(base: string, mine: string, theirs: string): Merged {
   const [b, m, t] = [base, mine, theirs].map(parseFile);
   if (b.error || m.error || t.error || splitFile(mine).raw === null || splitFile(theirs).raw === null) return mergeText(base, mine, theirs);
   const body = mergeText(b.body, m.body, t.body);
-  return { text: patchFile(theirs, mergeHeader(b.fm, m.fm, t.fm), body.text), both: body.both };
+  const { patch, lost } = mergeHeader(b.fm, m.fm, t.fm);
+  return { text: patchFile(theirs, patch, body.text), both: body.both, ...(lost ? { lost } : {}) };
+}
+
+type Content = { fm: Frontmatter; body: string };
+const sameBody = (a: string, b: string) => a.trim() === b.trim();
+
+/** The same words and values, apart from what is written by the way. */
+export const sameContent = (a: Content, b: Content) => sameBody(a.body, b.body)
+  && [...new Set([...Object.keys(a.fm), ...Object.keys(b.fm)])].every((key) => MARKS.has(key) || same(a.fm[key], b.fm[key]));
+
+/** A change made from one state of a file, to make on another one. */
+export function rebase(from: Content, change: { fm?: FrontmatterPatch; body?: string }, now: Content): { fm?: FrontmatterPatch; body?: string } & Omit<Merged, 'text'> {
+  const out: ReturnType<typeof rebase> = { both: false };
+  if (change.body !== undefined) {
+    const { text, both } = sameBody(from.body, now.body) ? { text: change.body, both: false } : mergeText(from.body, change.body, now.body);
+    out.body = text;
+    out.both = both;
+  }
+  if (change.fm) {
+    const { patch, lost } = mergeHeader(from.fm, applyPatch(from.fm, change.fm), now.fm);
+    out.fm = Object.fromEntries(Object.entries(change.fm).flatMap(([key, value]) =>
+      (same(from.fm[key], now.fm[key]) ? [[key, value]] : key in patch ? [[key, patch[key]]] : [])));
+    if (lost) out.lost = lost;
+  }
+  return out;
+}
+
+const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+/** Whether a file is another one, moved to a new folder. Two files may have the same name: `others` had it before. */
+export function movedTo(from: { path: string; fm: Frontmatter }, to: { path: string; fm: Frontmatter }, others: string[] = []): boolean {
+  return to.path !== from.path && nameOf(to.path) === nameOf(from.path) && !others.includes(to.path) && same(from.fm.type, to.fm.type)
+    && ['id', 'created'].every((key) => from.fm[key] === undefined || same(from.fm[key], to.fm[key]));
 }

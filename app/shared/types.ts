@@ -13,6 +13,15 @@ export interface Item {
   error?: string;
 }
 
+/** A file that had also changed elsewhere: both changes are in it. */
+export interface Merge {
+  path: string;
+  /** two versions of a passage follow each other */
+  both: boolean;
+  /** values of its header that gave way to mine, as `due: 2026-06-01` */
+  lost?: string[];
+}
+
 export interface Snapshot {
   repo: string;
   ref: string;
@@ -24,8 +33,8 @@ export interface Snapshot {
   waiting?: number;
   /** why GitHub refuses one of them, when it is not the connection */
   stuck?: string;
-  /** files where two versions of a passage were kept since the last time */
-  both?: string[];
+  /** changes that waited and met another one, since the last time */
+  merged?: Merge[];
   fetchedAt: string;
   items: Item[];
   /** knowledge/*.json by base name (related, themes, graph, papers…) */
@@ -84,8 +93,7 @@ export interface FileResult {
 export interface WriteResponse {
   commit: string;
   files: FileResult[];
-  /** files that had also changed elsewhere: both changes are in them. `both`: two versions of a passage follow each other */
-  merged?: Array<{ path: string; both: boolean }>;
+  merged?: Merge[];
   /** kept by the app until it reaches GitHub */
   waiting?: boolean;
 }

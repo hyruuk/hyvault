@@ -3,6 +3,8 @@ package org.hyvault.today;
 import android.content.*;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import java.io.*;
@@ -12,9 +14,20 @@ import java.io.*;
  * nothing else. The page makes it lighter, and this file is removed: the vault has the photo, the gallery does not.
  */
 public class Photo extends ContentProvider {
+    private static final Handler LATER = new Handler(Looper.getMainLooper());
+
     private static File file(Context c) { return new File(c.getCacheDir(),"photo.jpg"); }
     static Uri uri(Context c) { return Uri.parse("content://"+c.getPackageName()+".photo/photo.jpg"); }
-    static void clear(Context c) { file(c).delete(); }
+    static void clear(Context c) {
+        LATER.removeCallbacksAndMessages(null); // never the next photo
+        file(c).delete();
+    }
+    /** Once the page has read it. */
+    static void clearLater(Context c) {
+        Context app = c.getApplicationContext();
+        LATER.removeCallbacksAndMessages(null);
+        LATER.postDelayed(() -> file(app).delete(),120_000);
+    }
     static boolean taken(Context c) { return file(c).length()>0; }
 
     static Intent camera(Context c) {

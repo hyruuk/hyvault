@@ -85,7 +85,14 @@ function phone() {
   const edit = (sha: string, body: string, message = 'edit') => call('/api/write', { path: PATH, sha, body, message, ref: 'main' });
   const text = (path = PATH) => github.head.files.get(path);
   const back = async () => { state.offline = false; return (await call('/api/snapshot?fresh=1')).data; };
-  return { alone, call, github, state, drawer, elsewhere, leave, edit, text, back, damage: (sha: string) => kept.set(sha, utf8('not an archive')) };
+  /** The hidden page of the widget: the same phone, another page. */
+  const widget = (ms: number) => new Alone(shell, (async (i, init) => { await new Promise((r) => setTimeout(r, ms)); return real(i, init); }) as typeof fetch, drawer);
+  const item = async (path: string) => (await call('/api/snapshot')).data.items.find((i: any) => i.path === path);
+  const write = (path: string, sha: string, change: object) => call('/api/write', { path, sha, ...change, message: 'x', ref: 'main' });
+  /** The connection goes as soon as GitHub has taken a change. */
+  const dropAfter = () => { const was = real.getMockImplementation()!, from = state.asked.length;
+    real.mockImplementation(async (i, init) => { const res = await was(i, init); if (state.asked.slice(from).some((a) => a.startsWith('PATCH'))) { state.offline = true; real.mockImplementation(was); } return res; }); };
+  return { widget, item, write, dropAfter, alone, call, github, state, drawer, elsewhere, leave, edit, text, back, damage: (sha: string) => kept.set(sha, utf8('not an archive')) };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -261,15 +268,15 @@ describe('changes made without a connection', () => {
     const home = await p.back();
     expect(p.text()).toContain('tags: [sea, moon]');
     expect(p.text()).toContain('Early morning.\n\nThe tide was low.\n\nEvening.\n\nNight.\n');
-    expect(home.both).toBeUndefined();
+    expect(home.merged).toBeUndefined();
   });
 
   it('keeps both versions of a passage, says it once, and goes on from the text of the page', async () => {
     const p = phone(), note = await p.leave();
     const mine = await p.edit(note.sha, note.body.replace('The tide was low.', 'No wind at all.'));
     await p.elsewhere(PATH, (t) => t.replace('The tide was low.', 'Fog until noon.'));
-    expect((await p.back()).both).toEqual([PATH]);
-    expect((await p.back()).both).toBeUndefined();
+    expect((await p.back()).merged).toEqual([{ path: PATH, both: true }]);
+    expect((await p.back()).merged).toBeUndefined();
     expect(p.text()).toContain('Fog until noon.\n\nNo wind at all.\n\nEvening.');
     // an editor opened before the connection came back
     const { data } = await p.edit(mine.data.files[0].sha, note.body.replace('The tide was low.', 'No wind at all.').replace('Evening.', 'Late evening.'));
@@ -346,6 +353,230 @@ describe('changes made without a connection', () => {
     p.github.fetch = real;
     expect((await p.back()).waiting).toBeUndefined();
     expect(p.text()).toContain('Mine.');
+  });
+});
+
+describe('nothing that someone wrote is lost', () => {
+  const CAPTURE = 'inbox/20260504-0800-fog.md';
+  const capture = (p: ReturnType<typeof phone>) => p.call('/api/create', { path: CAPTURE, fm: { type: 'capture' }, body: 'Fog.\n', message: 'c', ref: 'main' });
+
+  it('keeps an edit made while the widget is sending the one before', async () => {
+    let last: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal('navigator', { locks: { request: (_: string, job: () => Promise<unknown>) => { const run = last.then(job); last = run.catch(() => undefined); return run; } } });
+    for (const ms of [0, 1, 2, 5, 12]) {
+      const p = phone(), note = await p.leave();
+      const one = await p.edit(note.sha, note.body + '\nFirst.\n');
+      const widget = p.widget(ms);
+      await widget.names();
+      const editing = p.edit(one.data.files[0].sha, note.body + '\nFirst.\n\nSecond.\n');
+      p.state.offline = false;
+      await Promise.all([editing, widget.sendWaiting()]);
+      await p.back();
+      expect(p.text()).toMatch(/First[.]\n\nSecond[.]/);
+      expect(p.text()!.match(/First/g)).toHaveLength(1);
+      expect((await p.back()).waiting).toBeUndefined();
+    }
+  });
+
+  it('does not take another file of the same name for one that moved', async () => {
+    const p = phone(), PROJECT = '---\ntype: project\ntitle: The fern\n---\nPlans.\n';
+    await p.elsewhere('projects/fern.md', () => PROJECT);
+    await p.elsewhere('notes/reference/Tides.md', () => NOTE);
+    const note = await p.leave(), task = await p.item('tasks/fern.md');
+    await p.write(task.path, task.sha, { fm: { status: 'done' } });
+    await p.edit(note.sha, 'Mine.\n');
+    await p.elsewhere(task.path, () => null);
+    await p.elsewhere(PATH, () => null);
+    await p.back();
+    expect(p.text('projects/fern.md')).toBe(PROJECT);
+    expect(p.text('notes/reference/Tides.md')).toBe(NOTE);
+    expect(p.text(task.path)).toContain('status: done');
+    expect(p.text()).toContain('Mine.');
+  });
+
+  it('recognises its own commit when the answer was lost, whatever came after', async () => {
+    for (const then of [null, 'Fog.\nSeen by the assistant.\n']) {
+      const p = phone();
+      await p.leave();
+      p.state.offline = false;
+      p.state.lose = 'PATCH';
+      expect((await capture(p)).data.waiting).toBe(true);
+      await p.elsewhere(CAPTURE, () => then);
+      const home = await p.back();
+      expect(home.waiting).toBeUndefined();
+      expect(p.text(CAPTURE)).toBe(then);
+      expect([...p.github.head.files.keys()].filter((k) => k.startsWith('inbox/'))).toEqual([CAPTURE]);
+    }
+    const p = phone();
+    await p.leave();
+    const task = await p.item('tasks/fern.md');
+    p.state.offline = false;
+    p.state.lose = 'PATCH';
+    await p.write(task.path, task.sha, { fm: { due: '2026-05-10' } });
+    await p.elsewhere(task.path, (t) => t.replace('2026-05-10', '2026-06-01'));
+    await p.back();
+    expect(p.text(task.path)).toContain('due: 2026-06-01');
+  });
+
+  it('follows its own new file when the name was taken and the answer lost', async () => {
+    const p = phone(), path = 'notes/fleeting/Moon-5.md', THEIRS = '---\ntype: note\n---\nTheir moon.\n';
+    await p.leave();
+    const one = await p.call('/api/create', { path, fm: { type: 'note' }, body: 'My moon.\n', message: 'c', ref: 'main' });
+    await p.elsewhere(path, () => THEIRS);
+    p.state.offline = false;
+    p.dropAfter();
+    await expect(p.call('/api/snapshot?fresh=1')).rejects.toThrow(TypeError);
+    await p.write(path, one.data.files[0].sha, { body: 'My moon.\n\nFull.\n' });
+    await p.back();
+    expect(p.text(path)).toBe(THEIRS);
+    expect(p.text('notes/fleeting/Moon-5-2.md')).toContain('My moon.\n\nFull.');
+  });
+
+  it('still shows what was sent when the vault did not download after it', async () => {
+    const p = phone(), note = await p.leave();
+    const one = await p.edit(note.sha, note.body + '\nNight.\n');
+    p.state.offline = false;
+    p.dropAfter();
+    await expect(p.call('/api/snapshot?fresh=1')).rejects.toThrow(TypeError);
+    expect((await p.item(PATH)).body).toContain('Night.');
+    expect((await p.edit(one.data.files[0].sha, note.body + '\nNight.\n\nDawn.\n')).status).toBe(200);
+    await p.back();
+    expect(p.text()).toContain('Night.\n\nDawn.');
+    // saved online on top of a change made elsewhere, then offline
+    await p.elsewhere(PATH, (t) => t + '\nTheirs.\n');
+    const two = await p.edit((await p.item(PATH)).sha, (await p.item(PATH)).body.replace('Morning', 'Early morning'));
+    p.state.offline = true;
+    expect((await p.item(PATH)).body).toContain('Theirs.');
+    expect((await p.edit(two.data.files[0].sha, two.data.files[0].body.replace('Evening', 'Late evening'))).status).toBe(200);
+    await p.back();
+    expect(p.text()).toMatch(/Early morning[\s\S]*Late evening[\s\S]*Theirs/);
+    await p.back();
+    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
+  });
+
+  it('puts a change behind the one that GitHub refused', async () => {
+    const p = phone(), note = await p.leave();
+    const one = await p.edit(note.sha, note.body.replace('The tide was low.', 'No wind today.'));
+    p.state.offline = false;
+    const real = p.github.fetch.bind(p.github);
+    let once = 0;
+    p.github.fetch = async (url, init) => (init?.method === 'PATCH' && !once++ ? new Response('{}', { status: 502 }) : real(url, init));
+    expect((await p.edit(one.data.files[0].sha, note.body.replace('The tide was low.', 'No wind this morning.'))).data.waiting).toBe(true);
+    await p.back();
+    expect(p.text()!.match(/No wind/g)).toHaveLength(1);
+    expect(p.text()).toContain('No wind this morning.');
+  });
+
+  it('tells which value gave way', async () => {
+    const p = phone();
+    await p.leave();
+    const task = await p.item('tasks/fern.md');
+    await p.write(task.path, task.sha, { fm: { title: 'Water it on Monday' } });
+    await p.elsewhere(task.path, (t) => t.replace('Water the fern', 'Water it a little'));
+    expect((await p.back()).merged).toEqual([{ path: task.path, both: false, lost: ['title: Water it a little'] }]);
+    expect(p.text(task.path)).toContain('title: Water it on Monday');
+  });
+
+  it('knows a text that was replaced while it waited', async () => {
+    const p = phone(), note = await p.leave();
+    const one = await p.edit(note.sha, note.body + '\nOne.\n');
+    await p.write(PATH, one.data.files[0].sha, { fm: { tags: ['sea', 'moon'] } });
+    expect((await p.edit(one.data.files[0].sha, note.body + '\nOne.\n\nTwo.\n')).status).toBe(200);
+    await p.back();
+    expect(p.text()).toMatch(/moon[\s\S]*One[.]\n\nTwo[.]/);
+  });
+
+  it('makes one page of a day started twice', async () => {
+    const p = phone(), path = 'journal/2026/2026-05-04.md';
+    await p.leave();
+    await p.call('/api/create', { path, fm: { type: 'journal', date: '2026-05-04' }, body: 'Mine.\n', message: 'c', ref: 'main' });
+    await p.elsewhere(path, () => '---\ntype: journal\ndate: 2026-05-04\n---\nTheirs.\n');
+    await p.back();
+    expect(p.text(path)).toBe('---\ntype: journal\ndate: 2026-05-04\n---\nTheirs.\n\nMine.\n');
+    expect([...p.github.head.files.keys()].filter((k) => k.startsWith('journal/'))).toEqual([path]);
+  });
+});
+
+describe('the pages, when the file changed elsewhere', () => {
+  const LIST = '---\ntype: note\nkind: fleeting\n---\nMorning.\n\n- [ ] one\n- [ ] two\n';
+  async function open() {
+    vi.resetModules();
+    const p = phone();
+    await p.elsewhere(PATH, () => LIST);
+    const store = await import('../src/store'), actions = await import('../src/lib/actions');
+    store.setAfterWriteRefresh(null);
+    await store.refresh(true);
+    return { p, store, actions, note: () => store.getState().snap!.items.find((i) => i.path === PATH)!, told: () => store.getState().toasts.map((t) => t.text) };
+  }
+  const theirs = (t: string) => t + '\nTheirs.\n';
+
+  it('keeps their words when a step is ticked or a photo added during a refresh', async () => {
+    const { p, store, actions, note } = await open();
+    await p.elsewhere(PATH, theirs);
+    const reading = store.refresh(true);
+    expect(await actions.tickStep(note(), 0, true)).toBe(true);
+    await reading;
+    expect(p.text()).toMatch(/\[x\] one\n- \[ \] two\n\nTheirs/);
+    await p.elsewhere(PATH, (t) => t + '\nAgain.\n');
+    const again = store.refresh(true);
+    expect(await actions.addPhoto(note(), JPEG)).toBe(true);
+    await again;
+    expect(p.text()).toMatch(/Theirs[.]\n\nAgain[.]\n\n!\[Photo\]/);
+  });
+
+  it('keeps their words when two steps are ticked in a row', async () => {
+    const { p, actions, note } = await open();
+    await p.elsewhere(PATH, theirs);
+    expect(await Promise.all([actions.tickStep(note(), 0, true), actions.tickStep(note(), 1, true)])).toEqual([true, true]);
+    expect(p.text()).toMatch(/\[x\] one\n- \[x\] two\n\nTheirs/);
+  });
+
+  it('puts both together when a refused text is saved again', async () => {
+    const { p, actions, note } = await open(), original = note().body, text = original.replace('Morning.', 'Early morning.');
+    p.state.status = 502;
+    expect(await actions.saveFileBody(note(), text, original)).toBe(false);
+    p.state.status = 0;
+    await p.elsewhere(PATH, theirs);
+    await p.call('/api/snapshot?fresh=1');
+    expect(await actions.saveFileBody(note(), text, original)).toBe(true);
+    expect(p.text()).toMatch(/Early morning[\s\S]*Theirs/);
+  });
+
+  it('brings back a text deleted while it was edited, and never deletes unseen words', async () => {
+    const { p, store, actions, note } = await open(), was = note();
+    await p.elsewhere(PATH, () => null);
+    const reading = store.refresh(true);
+    expect(await actions.saveFileBody(was, 'Kept.\n', was.body)).toBe(true);
+    await reading;
+    expect(p.text()).toContain('Kept.');
+
+    const task = store.getState().snap!.items.find((i) => i.path === 'tasks/fern.md')!;
+    await p.elsewhere(task.path, theirs);
+    const again = store.refresh(true);
+    expect(await actions.deleteTask(task)).toBe(false);
+    await again;
+    expect(p.text(task.path)).toContain('Theirs.');
+    expect(store.getState().snap!.items.some((i) => i.path === task.path)).toBe(true);
+  });
+
+  it('follows a file that moved while it was edited', async () => {
+    const { p, store, actions, note } = await open(), was = note(), to = 'notes/permanent/Tides.md';
+    await p.elsewhere(to, () => LIST);
+    await p.elsewhere(PATH, () => null);
+    const reading = store.refresh(true);
+    expect(await actions.saveFileBody(was, was.body + '\nNight.\n', was.body)).toBe(true);
+    await reading;
+    expect(p.text(to)).toContain('Night.');
+    expect(p.text() ?? null).toBeNull();
+  });
+
+  it('says which value gave way', async () => {
+    const { p, store, told } = await open();
+    await p.elsewhere('tasks/fern.md', (t) => t.replace('Water the fern', 'Water it a little'));
+    const reading = store.refresh(true);
+    await store.patchItem('tasks/fern.md', { title: 'Water it on Monday' }, 'rename');
+    await reading;
+    expect(told().join()).toContain('Yours was kept instead of “title: Water it a little”');
   });
 });
 

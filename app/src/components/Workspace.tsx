@@ -12,7 +12,6 @@ import { Writer } from './Writer';
 interface Draft {
   text: string;
   original: string;
-  base: string;
   busy?: boolean;
   conflict?: boolean;
 }
@@ -32,8 +31,8 @@ const KEY = globalThis.hyvault ? `hyvault.drafts:${about(globalThis.hyvault).rep
 function keptDrafts(): Map<string, Draft> {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Draft>;
-    return new Map(Object.entries(kept).filter(([, d]) => typeof d?.text === 'string' && typeof d.original === 'string' && typeof d.base === 'string')
-      .map(([path, d]) => [path, { text: d.text, original: d.original, base: d.base, conflict: d.conflict === true }]));
+    return new Map(Object.entries(kept).filter(([, d]) => typeof d?.text === 'string' && typeof d.original === 'string')
+      .map(([path, d]) => [path, { text: d.text, original: d.original, conflict: d.conflict === true }]));
   } catch {
     return new Map();
   }
@@ -141,7 +140,7 @@ export function OpenFiles() {
 export function useEditor(item?: Item) {
   const { drafts, update } = useContext(WorkspaceContext)!;
   const draft = item && drafts.get(item.path);
-  const edit = () => item && update(item.path, { text: item.body, original: item.body, base: item.sha });
+  const edit = () => item && update(item.path, { text: item.body, original: item.body });
   return { editing: !!draft, edit };
 }
 
@@ -149,18 +148,19 @@ export function useEditor(item?: Item) {
 export function Editor({ item }: { item: Item }) {
   const { drafts, update } = useContext(WorkspaceContext)!;
   const draft = drafts.get(item.path)!;
-  const { text, busy, conflict, base } = draft;
+  const { text, busy, conflict, original } = draft;
   const save = async () => {
     if (busy) return;
     if (!dirty(draft)) return update(item.path);
     update(item.path, { ...draft, busy: true });
-    if (await saveFileBody(item, text, base)) {
+    if (await saveFileBody(item, text, original)) {
       update(item.path);
       toast(getState().snap?.waiting ? 'Saved on this phone. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
       return;
     }
     const fresh = getState().snap?.items.find((i) => i.path === item.path);
-    update(item.path, fresh && fresh.sha !== base ? { ...draft, base: fresh.sha, conflict: true } : draft);
+    // The text it started from stays: the next save still knows what each side wrote.
+    update(item.path, { ...draft, conflict: !!fresh && fresh.body !== original });
   };
   const insert = useRef<((text: string) => void) | null>(null);
   const photo = async (picture: string) => {

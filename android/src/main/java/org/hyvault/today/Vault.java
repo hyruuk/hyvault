@@ -137,7 +137,7 @@ public class Vault extends Activity {
         // Android may close the pages while the camera uses the memory of the phone.
         if (taken && photo==null) Toast.makeText(this,"The phone ran out of memory for this photo. Take it again.",Toast.LENGTH_LONG).show();
         photo(taken && photo!=null ? new Uri[]{Photo.uri(this)} : null);
-        if (taken) new android.os.Handler(getMainLooper()).postDelayed(() -> Photo.clear(getApplicationContext()),120_000); // read by then
+        if (taken) Photo.clearLater(this);
         else Photo.clear(this);
     }
 

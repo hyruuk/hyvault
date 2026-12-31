@@ -28,7 +28,7 @@ Your vault has to be in a private repository on GitHub, as [`hyvault init --gith
 
 The app keeps a copy of your vault on the phone, and downloads it again only when it has changed. Without a connection you can read, search, capture, tick, edit your notes and tasks, take photos and write to your assistant. All of it is kept on the phone and sent when the connection returns, even with the app closed.
 
-**If a file changed elsewhere meanwhile**, both changes are put together by themselves. Where you and someone else rewrote the same passage, both versions stay in the note, one after the other, and the app tells you. Nothing is dropped. For a single value, such as a due date, yours counts. A file deleted elsewhere comes back with your changes, one that moved gets them in its new place.
+**If a file changed elsewhere meanwhile**, both changes are put together by themselves. Where you and someone else rewrote the same passage, both versions stay in the note, one after the other, and the app tells you. Nothing is dropped. For a single value, such as a due date, yours counts, and the app shows the other one. A file deleted elsewhere comes back with your changes, one that moved gets them in its new place.
 
 Only undoing a change of your assistant, and refusing one of its links or papers, need a connection.
 

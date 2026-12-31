@@ -60,9 +60,11 @@ export function setTaskAfter(t: Item, after: string | null): Promise<boolean> {
   return patchItem(t.path, { after, updated: clock().now }, after ? `task ${q(titleOf(t))} comes after ${after}` : `task ${q(titleOf(t))} no longer follows another`);
 }
 
+const held = (path: string) => getState().snap!.items.find((i) => i.path === path)!;
+
 /** The file goes (git history keeps it). */
 export function deleteTask(t: Item): Promise<boolean> {
-  return commitChanges([{ path: t.path, content: null, latestSha: true }], `delete task ${q(titleOf(t))}`, (items) => items.filter((i) => i.path !== t.path));
+  return commitChanges([{ path: t.path, content: null, from: t }], `delete task ${q(titleOf(t))}`, (items) => items.filter((i) => i.path !== t.path));
 }
 
 /** `source` goes into `target` (see mergeTaskResult), its place in a chain too (mergeLinks), and is deleted, in one commit. */
@@ -74,9 +76,9 @@ export function mergeTask(source: Item, target: Item): Promise<boolean> {
   links.delete(target.path);
   return commitChanges(
     [
-      { path: target.path, fm, body, latestSha: true },
-      { path: source.path, content: null, latestSha: true },
-      ...[...links].map(([path, after]) => ({ path, fm: { after, updated: now }, latestSha: true as const })),
+      { path: target.path, fm, body, from: target },
+      { path: source.path, content: null, from: source },
+      ...[...links].map(([path, after]) => ({ path, fm: { after, updated: now }, from: held(path) })),
     ],
     `merge task ${q(titleOf(source))} into ${q(titleOf(target))}`,
     (items) => items.filter((i) => i.path !== source.path).map((i) => (i.path === target.path ? { ...i, fm: applyPatch(i.fm, fm), body } : links.has(i.path) ? { ...i, fm: applyPatch(i.fm, { after: links.get(i.path), updated: now }) } : i)),
@@ -133,7 +135,7 @@ export function sendMessage(text: string, opts: { to?: string; subject?: string;
   if (!replyTo) return createItem(path, fm, body, `message to ${to} ${q(subject)}`);
   const closeOriginal = replyTo.fm.status === 'open' && incoming(replyTo);
   const done = { status: 'done', updated: c.now };
-  return commitChanges([{ path, content }, ...(closeOriginal ? [{ path: replyTo.path, fm: done, latestSha: true as const }] : [])], `reply to ${q(String(replyTo.fm.subject ?? ''))}`, (items) => [
+  return commitChanges([{ path, content }, ...(closeOriginal ? [{ path: replyTo.path, fm: done, from: replyTo }] : [])], `reply to ${q(String(replyTo.fm.subject ?? ''))}`, (items) => [
     ...items.map((i) => (closeOriginal && i.path === replyTo.path ? { ...i, fm: { ...i.fm, ...done } } : i)),
     localItem(path, content),
   ]);
@@ -153,7 +155,7 @@ export function markDone(messages: Item[], label: string) {
   const paths = new Set(open.map((m) => m.path));
   const done = { status: 'done', updated: clock().now };
   return commitChanges(
-    open.map((m) => ({ path: m.path, fm: done, latestSha: true as const })),
+    open.map((m) => ({ path: m.path, fm: done, from: m })),
     `mark ${q(label)} done`,
     (items) => items.map((i) => (paths.has(i.path) ? { ...i, fm: { ...i.fm, ...done } } : i)),
   );
@@ -232,8 +234,8 @@ export function fileAsJournal(capture: Item, journal: Item | undefined) {
     const body = journal.body.trimEnd() ? `${journal.body.trimEnd()}\n\n${para}\n` : `${para}\n`;
     return commitChanges(
       [
-        { path, fm: { updated: c.now }, body, latestSha: true },
-        { path: capture.path, content: null, sha: capture.sha },
+        { path, fm: { updated: c.now }, body, from: journal },
+        { path: capture.path, content: null, from: capture },
       ],
       label,
       (items) => items.filter((i) => i.path !== capture.path).map((i) => (i.path === path ? { ...i, fm: { ...i.fm, updated: c.now }, body } : i)),
@@ -247,7 +249,7 @@ async function fileCapture(capture: Item, path: string, content: string, message
   const ok = await commitChanges(
     [
       { path, content },
-      { path: capture.path, content: null, sha: capture.sha },
+      { path: capture.path, content: null, from: capture },
     ],
     message,
     (items) => [...items.filter((i) => i.path !== capture.path), localItem(path, content)],
@@ -266,8 +268,8 @@ export function mergeCapture(capture: Item, target: Item): Promise<boolean> {
   const label = target.type === 'note' ? noteTitleOf(target) : titleOf(target);
   return commitChanges(
     [
-      { path: target.path, fm: { updated: c.now }, body, latestSha: true },
-      { path: capture.path, content: null, sha: capture.sha },
+      { path: target.path, fm: { updated: c.now }, body, from: target },
+      { path: capture.path, content: null, from: capture },
     ],
     `merge capture ${captureLabel(capture)} into ${target.type} ${q(label)}`,
     (items) => items.filter((i) => i.path !== capture.path).map((i) => (i.path === target.path ? { ...i, fm: { ...i.fm, updated: c.now }, body } : i)),
@@ -275,7 +277,7 @@ export function mergeCapture(capture: Item, target: Item): Promise<boolean> {
 }
 
 export function deleteCapture(capture: Item) {
-  return commitChanges([{ path: capture.path, content: null, sha: capture.sha }], `delete capture ${captureLabel(capture)}`, (items) => items.filter((i) => i.path !== capture.path));
+  return commitChanges([{ path: capture.path, content: null, from: capture }], `delete capture ${captureLabel(capture)}`, (items) => items.filter((i) => i.path !== capture.path));
 }
 
 // ------------------------------------------------------------------ notes
@@ -307,9 +309,9 @@ export async function createNote(kind: string, title: string, text: string, tags
   return ok ? path : null;
 }
 
-/** Save an edited body; `baseSha` = the version the editor started from. */
-export function saveFileBody(item: Item, body: string, baseSha: string) {
-  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, baseSha);
+/** Save an edited body; `original` = the text the editor started from. */
+export function saveFileBody(item: Item, body: string, original: string) {
+  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, { fm: item.fm, body: original });
 }
 
 const newPicture = () => {
@@ -325,7 +327,7 @@ export function addPhoto(item: Item, picture: string): Promise<boolean> {
   const path = newPicture(), fm = { updated: clock().now };
   const body = `${now.body.trimEnd()}\n\n${photoLine(path)}\n`.trimStart();
   remember(path, picture);
-  return commitChanges([{ path, picture }, { path: item.path, fm, body, latestSha: true }], `add a photo to ${item.type} ${q(fileTitle(item))}`,
+  return commitChanges([{ path, picture }, { path: item.path, fm, body, from: now }], `add a photo to ${item.type} ${q(fileTitle(item))}`,
     (items) => items.map((i) => (i.path === item.path ? { ...i, fm: applyPatch(i.fm, fm), body } : i)));
 }
 
@@ -342,14 +344,14 @@ export function tickStep(item: Item, index: number, done: boolean): Promise<bool
   const now = getState().snap?.items.find((i) => i.path === item.path) ?? item;
   const body = setStep(now.body, index, done);
   if (body === undefined) return Promise.resolve(false);
-  return patchItem(item.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of ${item.type} ${q(fileTitle(item))}`, body);
+  return patchItem(item.path, { updated: clock().now }, `${done ? 'tick' : 'untick'} a step of ${item.type} ${q(fileTitle(item))}`, body, now);
 }
 
 /** Accept a suggested link: `- [[Target]]` in the links of the source note. */
 export function linkNotes(source: Item, target: Item): Promise<boolean> {
   const body = appendLink(source.body, noteTitleOf(target), words().links);
   if (body === null) return Promise.resolve(true);
-  return patchItem(source.path, { updated: clock().now }, `link note ${q(noteTitleOf(source))} to ${q(noteTitleOf(target))}`, body);
+  return patchItem(source.path, { updated: clock().now }, `link note ${q(noteTitleOf(source))} to ${q(noteTitleOf(target))}`, body, source);
 }
 
 /** Refuse a suggested link: the pair goes to knowledge/refused.json. */

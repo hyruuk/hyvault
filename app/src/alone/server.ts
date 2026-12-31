@@ -10,7 +10,7 @@ import * as refuse from '../../functions/api/refuse';
 import * as undo from '../../functions/api/undo';
 import * as write from '../../functions/api/write';
 import { fromBase64, fromUtf8, gitBlobSha, utf8 } from '../../functions/lib/bytes';
-import { GitHub, HttpError, prepare, type RepoFile } from '../../functions/lib/github';
+import { GitHub, HttpError, type Made, prepare, type RepoFile } from '../../functions/lib/github';
 import { fail, json, type Ctx, type Env } from '../../functions/lib/http';
 import { snapshotFromFiles } from '../../functions/lib/snapshot';
 import { gunzip, parseTar, stripTop } from '../../functions/lib/tar';
@@ -18,7 +18,7 @@ import type { Change, WriteResponse } from '../../shared/types';
 import { namesOf, type Names } from './names';
 import { PhonePictures, type Pictures } from './pictures';
 import { about, type Shell } from './shell';
-import { Waiting } from './waiting';
+import { type Tried, Waiting } from './waiting';
 
 const REASONS: Record<string, string> = {
   github_401: 'GitHub no longer accepts the key of this app. It may have expired: give a new one in the app settings.',
@@ -35,9 +35,14 @@ const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }
 const OFFLINE = new Set(['commit', 'create', 'picture', 'write']);
 type File = { path: string; data: Uint8Array };
 
-/** The vault as it is on this phone, changes that wait included. What is written here waits too, unless it is `sent` already. */
+type Asked = { path?: string; sha?: string; changes?: Asked[] };
+/** The files that a request changes. */
+const inside = (asked: Asked) => [asked, ...(Array.isArray(asked?.changes) ? asked.changes : [])].filter((c) => typeof c?.path === 'string');
+
+
+/** The vault as it is on this phone, changes that wait included. What is written here waits too. `made`: the commit that may hold it already. */
 class Kept extends GitHub {
-  constructor(private alone: Alone, private files: File[], private how: { tried?: boolean; sent?: string }) { super('', alone.repo); }
+  constructor(private alone: Alone, private files: File[], private made?: Tried) { super('', alone.repo); }
 
   private text(path: string) {
     const file = this.files.find((f) => f.path === path);
@@ -64,18 +69,33 @@ class Kept extends GitHub {
   override async commitChanges(changes: Change[], message: string) {
     const { texts, files, merged } = await prepare(changes, (path) => this.getFile(path), (sha) => this.blob(sha));
     const photos = changes.flatMap(({ path, picture }) => (picture === undefined ? [] : [{ path, bytes: fromBase64(picture) }]));
-    for (const { path, bytes } of photos) await this.alone.pictures.put(path, bytes, this.how.sent === undefined);
-    const all = [...photos.map(({ path }) => ({ path, picture: true as const })), ...texts];
-    if (this.how.sent !== undefined) this.alone.waiting.saved(message, all, this.how.sent);
-    else this.alone.waiting.add(message, all, this.how.tried);
+    for (const { path, bytes } of photos) await this.alone.pictures.put(path, bytes, true);
+    const named = (path: string) => this.files.map((f) => f.path).filter((p) => p !== path && p.endsWith(path.slice(path.lastIndexOf('/'))));
+    this.alone.waiting.add(message, [
+      ...photos.map(({ path }) => ({ path, picture: true as const })),
+      ...texts.map((t) => { const others = named(t.path); return others.length ? { ...t, others } : t; }),
+    ], this.made);
     return { commit: '', files, ...(merged.length ? { merged } : {}) };
   }
 }
 
-/** GitHub, and the texts that only this phone had. */
+/** GitHub, and the texts that only this phone had. Says which commit it made, in case the answer is lost. */
 class Reached extends GitHub {
   constructor(private alone: Alone, ...rest: ConstructorParameters<typeof GitHub>) { super(...rest); }
   override async blob(sha: string) { return await this.alone.waiting.known(sha) ?? super.blob(sha); }
+
+  override async putFile(path: string, text: string, message: string, branch: string, sha?: string) {
+    const { commit, files } = await this.commitChanges([{ path, content: text, sha }], message, branch);
+    return { commit, sha: files[0].sha! };
+  }
+
+  override async commitChanges(changes: Change[], message: string, branch: string, merge = false, made?: (commit: Made) => void) {
+    const out = await super.commitChanges(changes, message, branch, merge, (commit) => { made?.(commit); this.alone.made = commit; });
+    // A photo taken here opens here, with or without a connection.
+    if (!made) for (const { path, picture } of changes)
+      if (picture !== undefined) await this.alone.pictures.put(path, fromBase64(picture), false).catch(() => undefined);
+    return out;
+  }
 }
 
 export class Alone {
@@ -84,6 +104,8 @@ export class Alone {
   lost = 0;
   /** One of them may have changed the vault all the same. */
   private unsure = false;
+  /** The last commit made here. */
+  made?: Made;
   /** To read. A change goes through `writer`, which also tells the assistant. */
   readonly gh: GitHub;
   readonly waiting: Waiting;
@@ -145,25 +167,28 @@ export class Alone {
     const { repo, ref, sha: kept } = about(this.shell);
     const saved = !fresh && kept !== '';
     if (!saved && await this.sendWaiting()) this.shell.changed();
+    const saves = this.waiting.saves();
     const sha = saved ? kept : await this.gh.resolveRef(ref);
-    if (!saved) this.waiting.reached(sha);
     const files = new Map((await this.files(sha)).map((f) => [f.path, f]));
+    if (!saved) this.waiting.reached(sha, saves);
     for (const path of this.waiting.paths()) {
       const file = files.get(path), text = this.waiting.over(path, file && fromUtf8(file.data));
       if (text === undefined) files.delete(path);
       else files.set(path, { path, data: utf8(text) });
     }
     const snap = await snapshotFromFiles([...files.values()], { repo, ref, sha });
-    const waiting = this.waiting.left, both = saved ? [] : this.waiting.both();
+    const waiting = this.waiting.left, merged = saved ? [] : this.waiting.told();
     const stuck = waiting && this.waiting.stuck ? this.explain(this.waiting.stuck, this.lost) ?? this.waiting.stuck.message : undefined;
-    return json({ ...snap, ...(saved ? { saved } : {}), ...(waiting ? { waiting } : {}), ...(stuck ? { stuck } : {}), ...(both.length ? { both } : {}) });
+    return json({ ...snap, ...(saved ? { saved } : {}), ...(waiting ? { waiting } : {}), ...(stuck ? { stuck } : {}), ...(merged.length ? { merged } : {}) });
   }
+
+  private lastMade(): Made | undefined { return this.made; }
 
   /** What was written offline. A failure never hides the vault: it is tried again at the next refresh. */
   async sendWaiting(): Promise<boolean> {
     if (!this.waiting.left) return false;
     const send = async () => {
-      try { return await this.waiting.send(await this.writer(), this.ref); } catch { return false; }
+      try { return await this.waiting.send(await this.writer(), this.ref, about(this.shell).sha); } catch { return false; }
     };
     // The widget's page may do the same meanwhile.
     const locks = globalThis.navigator?.locks;
@@ -201,17 +226,28 @@ export class Alone {
     const before = this.lost, kept = about(this.shell).sha;
     this.unsure = false;
     if (await this.sendWaiting()) this.shell.changed();
-    if (this.lost === before) {
+    this.made = undefined;
+    // What waited may have found its file under another name. The page learns it from the answer.
+    const asked = await Promise.resolve().then(() => JSON.parse(String(init.body)) as Asked).catch((): Asked => ({}));
+    for (const c of inside(asked)) if (c.sha) {
+      const to = this.waiting.went(c.path!, c.sha);
+      if (to !== c.path) { c.path = to; init = { ...init, body: JSON.stringify(asked) }; }
+    }
+    const offline = OFFLINE.has(name) && kept !== '';
+    // GitHub refused an earlier change to the same file: this one waits behind it.
+    if (this.lost === before && !(offline && this.waiting.holds(inside(asked).map((c) => c.path!)))) {
       const res = await run(writer);
       if (res.ok) {
         this.shell.changed();
-        // A copy too old for this change does not matter: the next one has it.
-        if (OFFLINE.has(name) && kept) await run(new Kept(this, await this.files(kept), { sent: kept })).catch(() => undefined);
+        // No room left only means that it shows with the next copy.
+        const made = this.lastMade();
+        if (made && kept) try { this.waiting.saved(made.texts, kept); } catch { /* as above */ }
       }
       if (res.status < 500 || this.lost === before) return res;
     }
-    if (!OFFLINE.has(name) || !kept) throw new TypeError('offline');
-    const res = await run(new Kept(this, await this.files(kept), { tried: this.unsure }));
+    if (!offline) throw new TypeError('offline');
+    const made = this.unsure ? this.lastMade() : undefined;
+    const res = await run(new Kept(this, await this.files(kept), made && { sha: made.sha, date: made.date, now: made.texts, told: made.merged, to: [] }));
     if (!res.ok) return res;
     this.shell.changed(); // asks for the widget's next refresh, which waits for a connection
     return json({ ...await res.json() as WriteResponse, waiting: true }, res.status);

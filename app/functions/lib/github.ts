@@ -6,7 +6,7 @@ import { parseFile, patchFile } from '../../shared/frontmatter';
 import type { ChangedFile } from '../../shared/changes';
 import { mergeFile } from '../../shared/merge';
 import { isContentPath, PICTURES_RULE } from '../../shared/paths';
-import type { Change, FileResult, WriteResponse } from '../../shared/types';
+import type { Change, FileResult, Merge, WriteResponse } from '../../shared/types';
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -36,8 +36,11 @@ interface Prepared {
   /** what to write: `text` null removes the file. `from`: what it held before */
   texts: Array<{ path: string; text: string | null; from?: string }>;
   files: FileResult[];
-  merged: Array<{ path: string; both: boolean }>;
+  merged: Merge[];
 }
+
+/** A commit that is ready, before the branch moves to it. */
+export interface Made extends Pick<Prepared, 'texts' | 'merged'> { sha: string; date?: string }
 
 /**
  * What a list of changes gives, on top of the files that `read` finds. A file
@@ -64,9 +67,9 @@ export async function prepare(changes: Change[], read: (path: string) => Promise
     if (ch.content === undefined && !cur) throw conflict(`${ch.path} is gone`);
     let text = ch.content ?? patchFile(start ?? cur!.text, ch.fm ?? {}, ch.body);
     if (start !== null) {
-      const { text: together, both } = mergeFile(start, text, cur!.text);
+      const { text: together, ...how } = mergeFile(start, text, cur!.text);
       text = together;
-      out.merged.push({ path: ch.path, both });
+      out.merged.push({ path: ch.path, ...how });
     }
     const { fm, body } = parseFile(text);
     out.texts.push({ path: ch.path, text, from: cur?.text });
@@ -230,9 +233,10 @@ export class GitHub {
   /**
    * Several changes in one commit through the git data API. Expected shas are
    * checked against the branch head; a moved head is retried once. With
-   * `merge`, a file that changed elsewhere gets both changes.
+   * `merge`, a file that changed elsewhere gets both changes. `made` is told
+   * each commit before it is tried: if the answer is lost, look for it.
    */
-  async commitChanges(changes: Change[], message: string, branch: string, merge = false): Promise<Omit<WriteResponse, 'waiting'>> {
+  async commitChanges(changes: Change[], message: string, branch: string, merge = false, made?: (commit: Made) => void): Promise<Omit<WriteResponse, 'waiting'>> {
     const pictures: TreeEntry[] = [];
     for (let attempt = 0; ; attempt++) {
       const ref = await this.json<{ object: { sha: string } }>('GET', `/repos/${this.repo}/git/ref/heads/${encodeURIComponent(branch)}`);
@@ -258,7 +262,8 @@ export class GitHub {
         }
       }
       const newTree = await this.json<{ sha: string }>('POST', `/repos/${this.repo}/git/trees`, { base_tree: base.tree.sha, tree });
-      const commit = await this.json<{ sha: string }>('POST', `/repos/${this.repo}/git/commits`, { message, tree: newTree.sha, parents: [head] });
+      const commit = await this.json<{ sha: string; committer?: { date: string } }>('POST', `/repos/${this.repo}/git/commits`, { message, tree: newTree.sha, parents: [head] });
+      made?.({ sha: commit.sha, date: commit.committer?.date, texts, merged });
       const res = await this.request('PATCH', `/repos/${this.repo}/git/refs/heads/${encodeURIComponent(branch)}`, { sha: commit.sha, force: false });
       if (res.ok) return { commit: commit.sha, files, ...(merged.length ? { merged } : {}) };
       if ((res.status === 422 || res.status === 409) && attempt === 0) continue; // head moved: re-check and retry
