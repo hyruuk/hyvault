@@ -1,7 +1,7 @@
 // The Markdown editor of notes, tasks and projects. Loaded only when someone
 // writes: see Writer.tsx.
 
-import { autocompletion, startCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
+import { autocompletion, completionStatus, startCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, undo } from '@codemirror/commands';
 import { Compartment, EditorState, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import { drawSelection, EditorView, keymap, placeholder, type PluginValue, ViewPlugin, type ViewUpdate, type Command, type DecorationSet } from '@codemirror/view';
@@ -40,13 +40,19 @@ export interface LiveTextProps {
 
 const linkCommand: Command = (view) => startLink(view) && startCompletion(view);
 
+const linksAt = (state: EditorState, pos: number, links: () => LinkChoice[]) => {
+  const line = state.doc.lineAt(pos), at = linkChoices(line.text.slice(0, pos - line.from), links());
+  return at && { from: line.from + at.from, found: at.found };
+};
+
 const complete = (links: () => LinkChoice[]) => (cx: CompletionContext): CompletionResult | null => {
-  const line = cx.state.doc.lineAt(cx.pos);
-  const at = linkChoices(line.text.slice(0, cx.pos - line.from), links());
+  const at = linksAt(cx.state, cx.pos, links);
   if (!at) return null;
   return {
-    from: line.from + at.from,
+    from: at.from,
     filter: false,
+    // with the letter just typed, not a moment later: see `suggest`
+    update: (_now, _from, _to, next) => complete(links)(next),
     options: at.found.map((l) => ({
       label: l.title,
       detail: l.detail,
@@ -57,6 +63,19 @@ const complete = (links: () => LinkChoice[]) => (cx: CompletionContext): Complet
     })),
   };
 };
+
+/**
+ * The list of notes opens after `[[`, and sleeps the rest of the time. By itself it would look for something to offer
+ * a moment after each letter, and redraw the text while the keyboard of an older Android writes the next one there:
+ * that letter then lands on the wrong side of the cursor.
+ */
+const suggest = (links: () => LinkChoice[]) => [
+  autocompletion({ override: [complete(links)], icons: false, activateOnTyping: false }),
+  EditorView.updateListener.of(({ state, transactions, view }) => {
+    if (!transactions.some((tr) => tr.docChanged && tr.isUserEvent('input.type')) || completionStatus(state) || !linksAt(state, state.selection.main.head, links)) return;
+    setTimeout(() => { if (view.dom.isConnected) startCompletion(view); });
+  }),
+];
 
 function live(resolve: () => Resolver, show?: Show) {
   const plugin = ViewPlugin.fromClass(class implements PluginValue {
@@ -152,7 +171,7 @@ export default function LiveText(props: LiveTextProps) {
         keymap.of([{ key: 'Escape', run: () => (latest.current.onCancel(), true) }]),
         history(),
         drawSelection(),
-        autocompletion({ override: [complete(() => latest.current.links())], icons: false }),
+        suggest(() => latest.current.links()),
         markdownText(),
         live(() => latest.current.resolve, p.page === undefined ? undefined : show),
         p.page === undefined ? [] : blocks(show),
