@@ -23,6 +23,11 @@
       "pattern": "^(owner|agent|app|migration|action|code(@[A-Za-z0-9._-]+)?)$",
       "description": "who wrote the item: owner, agent, app, migration, action, or code@<host>"
     },
+    "author": {
+      "type": "string",
+      "pattern": "^(owner|agent|app|migration|action|code(@[A-Za-z0-9._-]+)?)$",
+      "description": "whose idea it is, when it is not the owner's: agent for an idea of the assistant's own"
+    },
     "tags": {
       "type": "array",
       "items": {
