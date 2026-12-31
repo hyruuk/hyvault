@@ -1,6 +1,6 @@
 // The documentation as a small website, with the public demo in demo/: the Markdown
-// files of this repository, as they are, in pages without scripts. A link to a
-// file or a title that does not exist stops the build.
+// files of this repository, as they are, in pages without scripts, behind a front
+// page (home.html). A link to a file or a title that does not exist stops the build.
 //
 //   node scripts/docs.mjs [FOLDER]      dist-site by default
 
@@ -16,7 +16,7 @@ const SOURCE = 'https://github.com/hyruuk/hyvault/blob/main/';
 
 /** In reading order: the file, its page, its name in the menu. */
 const PAGES = [
-  ['docs/start.md', 'index', 'Set up your vault'],
+  ['docs/start.md', 'start', 'Set up your vault'],
   ['docs/guide.md', 'guide', 'Using hyvault'],
   ['docs/phone.md', 'phone', 'On your phone'],
   ['app/MOBILE.md', 'online', 'Online'],
@@ -47,7 +47,7 @@ function render({ file, page, text }) {
       return SOURCE + to + (hash && `#${hash}`);
     }
     if (hash) wanted.push({ file, href, page: target.page, hash });
-    return (path ? (target.page === 'index' ? './' : `${target.page}.html`) : '') + (hash && `#${hash}`);
+    return (path ? `${target.page}.html` : '') + (hash && `#${hash}`);
   };
   const marked = new Marked({
     renderer: {
@@ -117,7 +117,7 @@ img { display: block; max-width: 100%; height: auto; border-radius: 10px; margin
 footer { display: flex; justify-content: space-between; gap: 2rem; margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 `;
 
-const href = ({ page }) => (page === 'index' ? './' : `${page}.html`);
+const href = ({ page }) => `${page}.html`;
 const pages = PAGES.map((p, i) => {
   const { html, heads } = render(p);
   const menu = PAGES.map((q) => `<a href="${href(q)}"${q === p ? ' aria-current="page"' : ''}>${escape(q.name)}</a>`
@@ -151,12 +151,20 @@ ${html}<footer><span>${past ? `<a href="${href(past)}">← ${escape(past.name)}<
 </html>
 `];
 });
+// The front page is written by hand, and its links are checked like the others.
+const home = readFileSync(join(app, 'scripts/home.html'), 'utf8');
+for (const [, page, hash] of home.matchAll(/href="([a-z]+)[.]html(?:#([^"]+))?"/g)) {
+  if (!titles.has(page)) throw new Error(`home.html: ${page}.html does not exist`);
+  if (hash) wanted.push({ file: 'home.html', href: `${page}.html#${hash}`, page, hash });
+}
+for (const [, name] of home.matchAll(/src="images\/([^"]+)"/g)) images.add(`docs/images/${name}`);
 for (const { file, href, page, hash } of wanted) if (!titles.get(page).has(hash)) throw new Error(`${file}: ${href} does not lead to a title`);
 
 mkdirSync(join(out, 'images'), { recursive: true });
+writeFileSync(join(out, 'index.html'), home);
 for (const [page, html] of pages) writeFileSync(join(out, `${page}.html`), html);
 writeFileSync(join(out, 'docs.css'), STYLE.trimStart());
 cpSync(join(app, 'public/sun.svg'), join(out, 'sun.svg'));
 for (const image of images) cpSync(join(repo, image), join(out, 'images', image.split('/').pop()));
 for (const font of ['geist', 'geist-mono']) cpSync(join(app, `node_modules/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`), join(out, `${font}.woff2`));
-console.log(`${pages.length} pages in ${out}`);
+console.log(`${pages.length + 1} pages in ${out}`);

@@ -4,6 +4,10 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 
 ## 1.2.0 — 2026-12-31
 
+### Added
+
+- [A front page](https://hyruuk.github.io/hyvault/) that shows what hyvault is, before the documentation. [Set up your vault](docs/start.md) is much shorter.
+
 ### Changed
 
 - **Text is written where it is read.** Notes, tasks, projects and journal days have no Edit button and no field any more: click in the text and write. The tools come with the cursor, **Save** and **Cancel** with the first change.

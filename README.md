@@ -4,7 +4,7 @@
 
 Your tasks, your notes and the links between them, as plain Markdown files in a private Git repository. You throw things in. An assistant files them, connects them and brings back the right one at the right time. You think, decide and write.
 
-**[Try the demo](https://hyruuk.github.io/hyvault/demo/)**: an invented vault, in your browser, with nothing to install. **[Set up yours](docs/start.md)**: from nothing to a first conversation with your assistant. [All the documentation](https://hyruuk.github.io/hyvault/) is also a website.
+**[Try the demo](https://hyruuk.github.io/hyvault/demo/)**: an invented vault, in your browser, with nothing to install. **[Set up yours](docs/start.md)**, step by step. [All the documentation](https://hyruuk.github.io/hyvault/) is also a website.
 
 | Today | Knowledge growth |
 | --- | --- |

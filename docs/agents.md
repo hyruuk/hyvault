@@ -40,7 +40,7 @@ A skill is a page of instructions for one job. An assistant reads it when the jo
 | [connect-phone](../cli/src/hyvault/files/skills/connect-phone/SKILL.md) | You want your vault and the widget on your Android phone |
 | [put-online](../cli/src/hyvault/files/skills/put-online/SKILL.md) | You want the dashboard in any browser, or on an iPhone |
 
-They are plain Markdown files, linked from the rules, so any assistant that reads the repository can follow them. hyvault does not start them: ask your assistant, or schedule it. For example, every morning: "In my vault, read `AGENTS.md` and follow `.hyvault/skills/morning-brief/SKILL.md`."
+They are plain Markdown files, linked from the rules, so any assistant that reads the repository can follow them. hyvault does not start them: ask your assistant, or [schedule it](#a-rhythm).
 
 Each one is a `SKILL.md` with a `name` and a `description`, the layout that several coding agents load on their own from a folder of theirs. For Claude Code, link each skill, from the root of your vault. Do it again when an update brings a new one:
 
@@ -48,7 +48,24 @@ Each one is a `SKILL.md` with a `name` and a `description`, the layout that seve
 mkdir -p .claude/skills && (cd .claude/skills && ln -sf ../../.hyvault/skills/* .)
 ```
 
-To do a job your way, write it in `AGENTS.md`: it wins over the skill. Keep skills of your own outside `.hyvault/`.
+To do a job your way, write it in `AGENTS.md`: it wins over the skill. Keep skills of your own outside `.hyvault/`, such as `skills/plan-my-class/SKILL.md`, and name them in `AGENTS.md`.
+
+### A rhythm
+
+| When | Say, or schedule | What happens |
+| --- | --- | --- |
+| Every morning | "Do my morning brief" | Yesterday's list is put away. One to three tasks are suggested, and you pick. |
+| Once a week | "Let's do my weekly review" | At most twelve short questions: old tasks, tasks that could be easier, quiet projects, the notes of the week. |
+| Any time | "File my inbox" | Captures become tasks, notes or journal entries. |
+
+If you are not there for the weekly review, up to five questions wait on the **Assistant** page. Each decision is saved alone, so each can be undone.
+
+hyvault starts nothing by itself. To schedule a job, use your assistant's own scheduler, with a prompt that says it all. Try it once by hand first.
+
+> In my vault, read `AGENTS.md` and follow `.hyvault/skills/morning-brief/SKILL.md`. Save on the `main` branch.
+
+- **Claude Code, in the cloud**: type `/schedule` and give it this prompt and your vault's repository. Name the branch as above: otherwise it saves on a branch of its own, which the dashboard does not show. [Its documentation](https://code.claude.com/docs/en/routines).
+- **On a computer that stays on**: call your agent from cron. For Claude Code, `claude -p "THE PROMPT" --permission-mode acceptEdits --allowedTools "Bash(git *)" "Bash(hyvault *)"`, run from the folder of your vault. [Its documentation](https://code.claude.com/docs/en/headless).
 
 ### What the dashboard does with them
 

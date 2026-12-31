@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hyvault: tasks and notes, kept in order by your assistant</title>
+<meta name="description" content="A calm place for your tasks and notes, kept in order by your assistant. Plain files, in a private repository of your own.">
+<meta property="og:title" content="hyvault">
+<meta property="og:description" content="A calm place for your tasks and notes, kept in order by your assistant.">
+<link rel="icon" type="image/svg+xml" href="sun.svg">
+<link rel="stylesheet" href="docs.css">
+<style>
+:root { --hill: #392c38; --hill-mid: #2a2030; --hill-near: #1b1620; --ridge: #af879d; --ridge-2: #71576e; --ridge-3: #54404f; --star: #e1bdc9; --sun-1: #ffe8cc; --sun-2: #e8adad; --halo: #efa48f; --glint: #f1b3ac; }
+@media (prefers-color-scheme: light) { :root { --hill: #ecd5cf; --hill-mid: #efdcd4; --hill-near: #f3e6dd; --ridge: #b98795; --ridge-2: #cfa9ad; --ridge-3: #dcc0bd; --star: transparent; --sun-1: #ffc987; --sun-2: #ee8f7f; --halo: #f2a36a; --glint: #d98f83; } }
+.wide { max-width: 68rem; margin-inline: auto; padding-inline: 1.5rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.5rem; }
+.top a { color: var(--muted); text-decoration: none; padding: .5rem 0; } .top a:hover { color: var(--text); }
+.top .name { display: flex; align-items: center; gap: .6rem; color: var(--text); font-weight: 550; } .top img { margin: 0; border-radius: 0; }
+.top nav { display: flex; gap: 1.75rem; }
+
+.hero { position: relative; z-index: 1; padding-top: clamp(2rem, 7vh, 5rem); }
+.hero h1 { max-width: 17em; margin: 0; font-size: clamp(2.1rem, 4.6vw, 3.35rem); font-weight: 500; line-height: 1.12; letter-spacing: -.03em; }
+.hero p { max-width: 34em; margin: 1.4rem 0 0; color: var(--muted); font-size: 1.125rem; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; margin-top: 2rem; }
+.ways a:first-child { padding: .7rem 1.35rem; border: 1px solid var(--accent); border-radius: 99px; text-decoration: none; transition: background-color .2s; }
+.ways a:first-child:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.scene { display: block; overflow: visible; clip-path: inset(-20rem 0 12px); width: 100%; height: clamp(190px, 25vw, 330px); margin-top: -1rem; }
+.boat { animation: float 7s ease-in-out infinite alternate; }
+@keyframes float { from { transform: translateY(-2px) rotate(-.8deg); } to { transform: translateY(3px) rotate(.8deg); } }
+@media (prefers-reduced-motion: reduce) { .boat { animation: none; } }
+
+/* who does what: three places, and what goes between them */
+.world { display: grid; grid-template-columns: 1fr 9.5rem 1fr 9.5rem 1fr; margin-top: 1.25rem; }
+.world h2 { margin: 0 0 .5rem; font-size: 1.25rem; } .world p { margin: 0; color: var(--muted); font-size: .975rem; line-height: 1.55; }
+.between { display: grid; align-content: start; gap: 1.1rem; padding: .3rem 1.1rem 0; color: var(--muted); font-size: .8125rem; line-height: 1.3; text-align: center; }
+.between span { position: relative; padding-bottom: .6rem; border-bottom: 1px solid var(--ridge-2); }
+.between span::after { content: ''; position: absolute; bottom: -4px; width: 7px; height: 7px; border: solid var(--ridge); border-width: 1px 1px 0 0; }
+.between .to::after { right: 0; rotate: 45deg; } .between .back::after { left: 0; rotate: -135deg; }
+
+section { margin-top: clamp(5rem, 11vw, 8rem); }
+section > h2 { margin: 0 0 .6rem; font-size: clamp(1.5rem, 2.6vw, 1.95rem); font-weight: 500; letter-spacing: -.02em; }
+section > .lead { max-width: 38em; margin: 0 0 2.5rem; color: var(--muted); }
+
+.story { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 3rem; margin: 0; padding: 0; list-style: none; }
+.story li { margin: 0; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.story small { display: block; margin-bottom: 1.4rem; color: var(--muted); font-size: .875rem; }
+.story .thing { min-height: 7.2rem; font-size: 1.125rem; line-height: 1.5; }
+.story .thing span { display: block; color: var(--muted); font-size: .9375rem; }
+.story .thing b { font-weight: 500; }
+.story .typed { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 1rem; }
+.story .typed::after { content: ''; display: inline-block; width: 1.5px; height: 1.1em; margin-left: 3px; vertical-align: -.18em; background: var(--accent); }
+.story .circle { display: grid; grid-template-columns: 1.35rem 1fr; align-content: start; gap: 0 .8rem; } .story .circle::before { content: ''; width: 1.35rem; height: 1.35rem; margin-top: .15rem; border: 1.5px solid var(--muted); border-radius: 50%; } .story .circle span { grid-column: 2; }
+
+.views { display: grid; gap: 3.5rem; }
+figure { margin: 0; } figure img { width: 100%; margin: 0; border: 1px solid var(--line); border-radius: 14px; } figcaption { margin-top: .9rem; color: var(--muted); font-size: .9375rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.pair img { aspect-ratio: 8 / 5; object-fit: cover; object-position: top; }
+
+.pieces { margin: 0; border-top: 1px solid var(--line); }
+.pieces div { display: grid; grid-template-columns: 15rem 1fr; gap: .2rem 2rem; padding: 1.05rem 0; border-bottom: 1px solid var(--line); }
+.pieces dd { margin: 0; color: var(--muted); }
+.promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem 3rem; } .promises h3 { margin: 0 0 .4rem; } .promises p { margin: 0; color: var(--muted); }
+.end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; margin-top: clamp(5rem, 11vw, 8rem); padding-block: 1.75rem 3rem; border-top: 1px solid var(--line); color: var(--muted); }
+.end nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
+
+@media (max-width: 56rem) {
+  .world { grid-template-columns: minmax(0, 34rem); }
+  .between { grid-template-columns: 1fr 1fr; padding: 1.5rem 0; text-align: left; }
+  .story, .promises, .pair { grid-template-columns: 1fr; gap: 2.25rem; } .story .thing { min-height: 0; }
+  .pieces div { grid-template-columns: 1fr; }
+}
+@media (max-width: 30rem) { .top nav { gap: 1.1rem; } .top nav a:nth-child(3) { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<header class="wide top">
+  <a class="name" href="./"><img src="sun.svg" alt="" width="24" height="24">hyvault</a>
+  <nav aria-label="Site"><a href="start.html">Documentation</a><a href="demo/">Demo</a><a href="https://github.com/hyruuk/hyvault">GitHub</a></nav>
+</header>
+
+<main id="text">
+<div class="wide hero">
+  <h1>A calm place for your tasks and notes, kept in order by your assistant.</h1>
+  <p>Drop in a thought, in any words. Your assistant files it, links it, and brings it back on the right day.</p>
+  <div class="ways"><a href="start.html">Set up yours</a><a href="demo/">Try the demo</a></div>
+</div>
+
+<svg class="scene" viewBox="0 0 1600 330" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A paper boat on a lake at dusk, in front of quiet hills">
+  <defs>
+    <radialGradient id="halo"><stop stop-color="var(--halo)" stop-opacity=".26"/><stop offset=".5" stop-color="var(--halo)" stop-opacity=".06"/><stop offset="1" stop-color="var(--halo)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="var(--sun-1)"/><stop offset="1" stop-color="var(--sun-2)"/></linearGradient>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--hill-near)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
+  </defs>
+  <circle cx="985" cy="112" r="230" fill="url(#halo)"/>
+  <circle cx="985" cy="112" r="31" fill="url(#sun)"/>
+  <g fill="var(--star)" opacity=".7"><circle cx="118" cy="92" r="1.3"/><circle cx="322" cy="60" r="1.5"/><circle cx="471" cy="118" r="1.1"/><circle cx="640" cy="74" r="1.6"/><circle cx="748" cy="106" r="1.1"/><circle cx="861" cy="52" r="1.3"/><circle cx="1134" cy="64" r="1.6"/><circle cx="1290" cy="100" r="1.2"/><circle cx="1441" cy="58" r="1.5"/><circle cx="1538" cy="108" r="1.1"/></g>
+  <g stroke-width="1.3">
+    <path d="M-5 201C130 198 143 164 215 187S364 212 441 187S609 218 729 186S829 116 941 161S1091 125 1181 170S1315 173 1409 151S1515 133 1610 157V340H-5Z" fill="var(--hill)" stroke="var(--ridge)"/>
+    <path d="M-5 210C127 157 213 228 344 201S553 174 701 206S889 147 1028 184S1165 202 1303 183S1516 201 1610 172V340H-5Z" fill="var(--hill-mid)" stroke="var(--ridge-2)"/>
+    <path d="M-5 222Q209 174 388 216T760 212T1095 215Q1248 201 1379 209T1610 194V340H-5Z" fill="url(#lake)" stroke="var(--ridge-3)"/>
+  </g>
+  <path d="M946 226h52m8 0h18m-66 13h46m-50 13h20m9 0h13m-29 13h27" fill="none" stroke="var(--glint)" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>
+  <g transform="translate(792 262)">
+    <g fill="none" stroke="var(--ridge)"><ellipse rx="92" ry="10" opacity=".25"/><ellipse rx="62" ry="6" opacity=".5"/></g>
+    <g class="boat"><path d="M-47-20L0-14L47-20L23 0H-22Z" fill="#e9aabc"/><path d="M-47-20L0-14L-22 0Z" fill="#ac7994"/><path d="M-28-20L-2-50V-16Z" fill="#c6cced"/><path d="M2-45L27-20L2-16Z" fill="#8a7199"/></g>
+  </g>
+</svg>
+
+<div class="wide world">
+  <div><h2>You</h2><p>On your phone, your computer or in any browser. You think, decide and write.</p></div>
+  <div class="between"><span class="to">a few words</span><span class="back">one to three things for today</span></div>
+  <div><h2>Your vault</h2><p>Plain text files in a private GitHub repository. It is yours, and it outlives this tool.</p></div>
+  <div class="between"><span class="to">everything new</span><span class="back">files, links, questions</span></div>
+  <div><h2>Your assistant</h2><p>The one you already use. It tidies up behind you, tells you, and asks when it is not sure.</p></div>
+</div>
+
+<section class="wide">
+  <h2>You throw it in. It comes back.</h2>
+  <p class="lead">Every note system asks for upkeep: file, tag, link, sort, review. That is the part people stop doing, and the part an assistant does well.</p>
+  <ol class="story">
+    <li><small>Tuesday, on the ferry</small><div class="thing typed">ask noor about the old harbour map, before the 14th</div></li>
+    <li><small>A little later, your assistant</small><div class="thing"><b>Ask Noor about the old harbour map</b><span>In the project Old harbour, due on the 14th</span><span>Linked to <a href="demo/">A letter from the station</a></span></div></li>
+    <li><small>On the 12th, in the morning</small><div class="thing circle"><b>Ask Noor about the old harbour map</b><span>With the letter, one tap away</span></div></li>
+  </ol>
+</section>
+
+<section class="wide">
+  <h2>What it looks like</h2>
+  <p class="lead">The same quiet pages everywhere. Everything shown here is invented.</p>
+  <div class="views">
+    <figure><img src="images/phone.png" alt="Four phone screens: today, a note, the graph of the notes, and the widget" width="2020" height="1024"><figcaption>The Android app and its widget. It works without a connection.</figcaption></figure>
+    <div class="pair">
+      <figure><img src="images/today.png" alt="Three tasks for today, under hills and a setting sun" width="1620" height="1253" loading="lazy"><figcaption>One to three things for today. The sun goes down as you finish them.</figcaption></figure>
+      <figure><img src="images/editor.png" alt="A note being written, with a list of notes to link to" width="1620" height="1290" loading="lazy"><figcaption>Notes that link to each other, written where you read them.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="wide">
+  <h2>Take only the pieces you need</h2>
+  <p class="lead">Each one works without the others, and GitHub keeps them in step. Only the vault is required.</p>
+  <dl class="pieces">
+    <div><dt><a href="start.html#1-create-your-vault-on-github">The vault</a></dt><dd>A folder of Markdown files, with one command to create it</dd></div>
+    <div><dt><a href="start.html#connect-an-assistant">Your assistant</a></dt><dd>Any agent that can read and write a Git repository, with skills for the common jobs</dd></div>
+    <div><dt><a href="phone.html">The Android app</a></dt><dd>The whole vault in your pocket, photos, and today on your home screen</dd></div>
+    <div><dt><a href="start.html#4-the-app-on-your-computer">On your computer</a></dt><dd>The same pages in your browser, run by your own machine</dd></div>
+    <div><dt><a href="online.html">Online</a></dt><dd>The same pages behind your own sign-in, for an iPhone or a computer at work</dd></div>
+    <div><dt><a href="cli.html">Command line</a></dt><dd>For the terminal, and a nightly job that finds related notes on your computer</dd></div>
+  </dl>
+</section>
+
+<section class="wide promises">
+  <div><h3>You think, it tends</h3><p>Your permanent notes are never rewritten. <a href="contract.html">What it may do</a> is written down, and you can change it.</p></div>
+  <div><h3>Everything can be undone</h3><p>Each change is recorded in plain words, with a button to take it back.</p></div>
+  <div><h3>No reproach</h3><p>It never counts what is late. After a break, you pick up where you are.</p></div>
+</section>
+</main>
+
+<footer class="wide end"><span>Free and open source, under the MIT licence</span><nav aria-label="More"><a href="start.html">Set up yours</a><a href="guide.html">The guide</a><a href="changelog.html">Changelog</a><a href="https://github.com/hyruuk/hyvault">GitHub</a></nav></footer>
+</body>
+</html>
