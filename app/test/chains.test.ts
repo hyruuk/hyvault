@@ -178,6 +178,19 @@ it('clears the link of a target merged with the step before it', async () => {
   expect(find('b').fm).not.toHaveProperty('after');
 });
 
+it('shows a task again when it could not be saved', async () => {
+  const { store, actions, find } = await app({ a: 'status: today', b: 'status: open' });
+  const [a, b] = [find('a'), find('b')];
+  vi.stubGlobal('fetch', async () => { throw new TypeError('offline'); });
+  const ticks = [actions.doneTask(a), actions.doneTask(find('a')), store.patchItem(b.path, { title: 'Other' }, 'rename')];
+  expect(find('b').fm.title).toBe('Other');
+  await Promise.all(ticks);
+  expect(find('a')).toEqual(a);
+  expect(find('b')).toEqual(b);
+  await store.createItem('tasks/c.md', { type: 'task', title: 'New', status: 'open' }, '', 'add');
+  expect(store.pathTaken('tasks/c.md')).toBe(false);
+});
+
 it('names the unlocked steps once the task is done', async () => {
   const { store, actions, find } = await app({ a: 'status: today', b: 'status: open\nafter: a', c: 'status: open\nafter: b', d: 'status: open\nafter: b' });
   await actions.doneTask(find('a'));

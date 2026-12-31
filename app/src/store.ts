@@ -90,10 +90,27 @@ function setItems(fn: (items: Item[]) => Item[]) {
 
 const find = (path: string) => state.snap?.items.find((i) => i.path === path);
 
+/** Items shown with a change that is not saved yet, as they were before it. */
+const before = new Map<string, Item | undefined>();
+function change(paths: string[], fn: (items: Item[]) => Item[]) {
+  for (const path of paths) if (!before.has(path)) before.set(path, find(path));
+  setItems(fn);
+}
+function putBack(paths: string[]) {
+  for (const path of paths) {
+    if (!before.has(path)) continue;
+    const was = before.get(path);
+    before.delete(path);
+    setItems((items) => (!was ? items.filter((i) => i.path !== path)
+      : items.some((i) => i.path === path) ? items.map((i) => (i.path === path ? was : i)) : [...items, was]));
+  }
+}
+
 function applyResult(res: WriteResponse) {
   setItems((items) => {
     let out = items;
     for (const f of res.files) {
+      before.delete(f.path);
       if (f.sha === null) {
         out = out.filter((i) => i.path !== f.path);
         continue;
@@ -116,6 +133,7 @@ async function load(fresh: boolean, afterWrite = false) {
       return false;
     }
     staleShas.clear();
+    before.clear();
     loaded.ref = snap.ref;
     set({ snap, loading: false, error: null, needsLogin: false, lastSync: Date.now() });
     return true;
@@ -156,7 +174,7 @@ export function refresh(fresh = true): Promise<void> {
   return enqueue(() => load(fresh)).then(() => (!fresh && state.snap?.saved ? refresh(true) : undefined));
 }
 
-function onWriteError(e: unknown) {
+async function onWriteError(e: unknown, paths: string[] = []) {
   if (e instanceof ApiError && e.code === 'other_ref') {
     toast(`${e.message}.`);
   } else if (e instanceof ApiError && e.status === 409) {
@@ -166,7 +184,8 @@ function onWriteError(e: unknown) {
   } else {
     toast(`Could not save. ${e instanceof Error ? e.message : String(e)}`, 8000);
   }
-  return load(true);
+  // Without a connection nothing is read again: show what was there.
+  if (!await load(true)) putBack(paths);
 }
 
 // ------------------------------------------------------------------ writes
@@ -178,7 +197,7 @@ function onWriteError(e: unknown) {
  * overwritten); by default the latest sha the client holds.
  */
 export function patchItem(path: string, fm: FrontmatterPatch, message: string, body?: string, expectSha?: string): Promise<boolean> {
-  setItems((items) => items.map((i) => (i.path === path ? { ...i, fm: applyPatch(i.fm, fm), body: body ?? i.body } : i)));
+  change([path], (items) => items.map((i) => (i.path === path ? { ...i, fm: applyPatch(i.fm, fm), body: body ?? i.body } : i)));
   return enqueue(async () => {
     const cur = find(path);
     if (!cur) return false;
@@ -187,7 +206,7 @@ export function patchItem(path: string, fm: FrontmatterPatch, message: string, b
       wrote();
       return true;
     } catch (e) {
-      await onWriteError(e);
+      await onWriteError(e, [path]);
       return false;
     }
   });
@@ -196,14 +215,14 @@ export function patchItem(path: string, fm: FrontmatterPatch, message: string, b
 /** Create one item. */
 export function createItem(path: string, fm: Frontmatter, body: string, message: string): Promise<boolean> {
   const parsed = parseFile(serializeFile(fm, body));
-  setItems((items) => [...items, { path, type: String(fm.type), fm: parsed.fm, body: parsed.body, sha: '' }]);
+  change([path], (items) => [...items, { path, type: String(fm.type), fm: parsed.fm, body: parsed.body, sha: '' }]);
   return enqueue(async () => {
     try {
       applyResult(await api.create({ path, fm, body, message }));
       wrote();
       return true;
     } catch (e) {
-      await onWriteError(e);
+      await onWriteError(e, [path]);
       return false;
     }
   });
@@ -219,7 +238,8 @@ export type LazyChange = Change | { path: string; fm?: FrontmatterPatch; body?: 
 export function commitChanges(changes: LazyChange[], message: string, optimistic: (items: Item[]) => Item[]): Promise<boolean> {
   // a file the optimistic update removes (a delete) keeps the sha held now
   const held = new Map(changes.map((c) => [c.path, find(c.path)?.sha]));
-  setItems(optimistic);
+  const paths = changes.map((c) => c.path);
+  change(paths, optimistic);
   return enqueue(async () => {
     const resolved: Change[] = changes.map((c) => {
       if ('latestSha' in c) {
@@ -233,7 +253,7 @@ export function commitChanges(changes: LazyChange[], message: string, optimistic
       wrote();
       return true;
     } catch (e) {
-      await onWriteError(e);
+      await onWriteError(e, paths);
       return false;
     }
   });
