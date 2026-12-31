@@ -1,6 +1,6 @@
 # Using hyvault
 
-[Set up your vault](start.md) · [Data and assistants](agents.md) · [Hosting and Android](../app/MOBILE.md) · [Troubleshooting](operations.md)
+[Set up your vault](start.md) · [Data and assistants](agents.md) · [On your phone](phone.md) · [Online](../app/MOBILE.md) · [Troubleshooting](operations.md)
 
 ## Your first five minutes
 
@@ -10,7 +10,7 @@
 4. Open **Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
 5. Press **8** and select today on the calendar to review what you saved.
 
-Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. The browser needs a network connection to save.
+Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. Saving needs a connection. The [app on your phone](phone.md#what-it-can-do-offline) also opens your vault without one.
 
 ## Find your way
 
@@ -67,7 +67,7 @@ Use the arrows or menu under the picture. Hover for a hint and select a mark to 
 
 For a specific note on a given day, add a field such as `resurface: '2030-04-15'` to its YAML header. Completion charts use the latest recorded completion per task. Recurring work therefore contributes at most once to each chart.
 
-**Rotate** stores a selection and interval in this browser. Choose manual, 15 seconds, 30 seconds, one minute or five minutes. Rotation pauses during exploration. Reduced motion disables automatic playback. Android has [its own rotation and gesture settings](../app/MOBILE.md#visualizations-and-rotation).
+**Rotate** stores a selection and interval in this browser. Choose manual, 15 seconds, 30 seconds, one minute or five minutes. Rotation pauses during exploration. Reduced motion disables automatic playback. Android has [its own rotation and gesture settings](phone.md#pictures).
 
 [View sample illustrations](../app/public/gallery.png)
 
@@ -90,11 +90,11 @@ The buttons under the text do the same. Paste a web address over selected words 
 
 ## Build a library
 
-Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](../app/MOBILE.md#phone-privacy) to control what reaches Android.
+Start with **New note**. Use fleeting notes for ideas, permanent notes for your own synthesis, literature notes for sources, drafts for writing, personal notes for private topics and reference notes for reusable material. Select the personal category explicitly to browse it. A category is an organizational choice. Use the [phone privacy controls](phone.md#lock-screen-and-privacy) to control what reaches Android.
 
 - Type `[[` to link another note, a project or a task, and pick from the list. Use backlinks to see where it was mentioned. If names collide, use a specific path.
 - **Open files** lets you move between drafts. A dot marks unsaved work. Unsaved text stays in this browser if the page closes. It is not in your vault until you save.
-- In **Reading log**, choose a paper, book, talk, conference, course or another source. Add the title and summary. Author, speaker, event, DOI or URL and structured sections are optional. An existing filename prompts you to open it or choose another title.
+- In **Reading log**, choose a paper, book, talk, conference, course or another source. Add the title and summary. Author, speaker, event, DOI or URL and structured sections are optional. The Knowledge growth picture groups them by type, and leaves out private and `no-widget` entries. An existing filename prompts you to open it or choose another title.
 - **Graph** draws solid lines for written links. Toggle similarities, personal notes and isolated nodes as needed. Review related notes before accepting or dismissing a suggestion. The full graph can display written links before the small Nodes graph has generated data.
 - **Themes** and paper suggestions depend on [generated knowledge files](agents.md#knowledge-files). Open a paper, start a literature note, or dismiss it as read or irrelevant. A note with a Zotero link can open its source in Zotero.
 

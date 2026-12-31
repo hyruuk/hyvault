@@ -4,15 +4,26 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 
 ## 1.0.0 — 2026-12-31
 
-The first stable version. It works as 0.23.0 does, and the phone app did not change.
+The first stable version. The app on your phone is now the whole of hyvault, and works alone.
 
-- **[A format](cli/src/hyvault/files/rules.md)** for tasks, notes, projects, a journal and messages, in plain Markdown. From now on a valid file stays valid, or is [converted for you](docs/operations.md#format-of-the-files).
-- **An assistant of your choice**, with [rules on what it may do](docs/contract.md), [nine skills](docs/agents.md#skills) and a [first conversation](docs/start.md) to set things up. Everything it changes can be undone.
-- **A dashboard**, on your computer or online behind your own sign-in, to see, write, search and answer. [Try the demo](https://hyruuk.github.io/hyvault/).
-- **An Android widget** with today's tasks, reminders, a search field and ten pictures of your work.
-- **A [command line](docs/cli.md)** and a nightly job that find related notes, themes and papers on your computer.
+### Added
 
-Known limits: the dashboard needs a connection, files cannot be renamed or moved from it, there is no widget for iPhone, and you build the phone app yourself.
+- **[The app](docs/phone.md)** opens your whole vault: read, write, capture, search, plan, answer your assistant, see and undo what it changed. It talks straight to your private repository on GitHub. There is no site to host, and Cloudflare is optional.
+- To connect: the name of your repository, and a key that GitHub makes on a page already filled in. The key opens that repository only, and stays on the phone, encrypted.
+- Your vault stays readable and searchable without a connection.
+- The app prepares its widget itself. A tap on a task, a note or a picture opens it in the app.
+- The app updates itself from a release of your private repository: `bash android/build-local.sh --publish owner/my-vault`.
+- A skill, `connect-phone`: say "Put hyvault on my phone" to your assistant.
+
+### Changed
+
+- A widget connected to a dashboard online keeps working as before. To let the app work alone: **Connection → Change → Use the app alone**.
+- The guide is [in one place for the phone](docs/phone.md). [Hosting](app/MOBILE.md) is a page of its own.
+
+### From now on
+
+- A valid file stays valid, or is [converted for you](docs/operations.md#format-of-the-files).
+- Known limits: writing needs a connection, files cannot be renamed or moved from the app, there is no app for iPhone, and you build the Android app yourself.
 
 ## 0.23.0 — 2026-12-31
 
@@ -44,7 +55,7 @@ Update the phone app with its button.
 
 ### Added
 
-- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](app/MOBILE.md#search-on-the-phone).
+- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](docs/phone.md#with-a-dashboard-online).
 
 ## 0.20.0 — 2026-12-31
 
@@ -84,7 +95,7 @@ Install the phone app again.
 
 ### Added
 
-- In the widget, one tap on a mark of a picture opens what it stands for: a note, a project, a theme, a type of reading or a day. [What each picture opens](app/MOBILE.md#visualizations-and-rotation).
+- In the widget, one tap on a mark of a picture opens what it stands for: a note, a project, a theme, a type of reading or a day. [What each picture opens](docs/phone.md#pictures).
 - A page for each day, with its finished and planned tasks, and a page for each type of reading.
 - The paper boat catches a bubble with the name of the note it brings back. Tap it to read the note.
 - Up to ten tasks for today on the widget, instead of three.
@@ -166,7 +177,7 @@ Install the phone app again. Set `widget_version` to 11.
 ### Changed
 
 - One tap on a line of the widget opens its task or note, even if the vault has changed since the last refresh.
-- The phone's credentials, until now read-only, can finish a task that may appear on the widget. [What they can do](app/MOBILE.md#finish-or-open-a-task).
+- The phone's credentials, until now read-only, can finish a task that may appear on the widget. [What they can do](docs/phone.md#finish-or-open-a-task).
 
 ## 0.13.0 — 2026-12-31
 

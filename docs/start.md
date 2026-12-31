@@ -38,14 +38,14 @@ VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
 
 Open [localhost:8788](http://localhost:8788). It is empty, and says what to do next.
 
-The dashboard is optional. An assistant and the [command line](cli.md) are enough to keep a vault:
+Nothing has to be hosted. Take only what you need:
 
 | You want | You need |
 | --- | --- |
 | Talk to your assistant about your tasks and notes | The vault |
-| See, read, search and undo on this computer | The dashboard, as above |
-| The same from anywhere | The dashboard [online](#7-take-it-on-your-phone) |
-| Tasks and search on an Android home screen | The dashboard online, and the phone app |
+| See, write, search and undo on this computer | The dashboard, as above |
+| The same on your Android phone, with a widget | [The app](#7-take-it-on-your-phone) |
+| The same in any browser, such as on an iPhone | [The dashboard online](../app/MOBILE.md), optional |
 
 ## 3. Connect an assistant
 
@@ -147,8 +147,8 @@ To do a job your own way, describe it in `AGENTS.md`: it wins over the skill. Fo
 
 ## 7. Take it on your phone
 
-The Android widget shows today's tasks, reminders and a search field on your home screen. It reads your tasks from the dashboard, and opens them there, so put that online first. On your computer, tell your assistant:
+The Android app opens your whole vault, and its widget keeps today's tasks on your home screen. It talks straight to your private repository: there is no site to set up. On your computer, tell your assistant:
 
-> Put my dashboard online with me.
+> Put hyvault on my phone.
 
-It takes about half an hour, once. It uses Cloudflare, which is free for this but asks for payment details. Your assistant runs the commands and says what to click. You type the secrets yourself. [The same by hand](../app/MOBILE.md#host-the-dashboard).
+It builds the app and tells you what to tap. You make a key on GitHub, for this repository only, and paste it in the app yourself. It takes about a quarter of an hour, once. [The same by hand, and all that the app does](phone.md).

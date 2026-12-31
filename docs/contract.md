@@ -33,4 +33,4 @@ Undo the change, or say so. It then offers one sentence to add to your rules, as
 
 Nothing is off limits by default: an assistant that keeps the vault reads the vault. If a subject should be left alone, write it under **My rules** in `AGENTS.md`. That is an instruction, not a lock. What must stay unread should not be in the repository.
 
-The phone is a separate matter: `private`, `confidential` and `no-widget` keep a file [out of the widget](../app/MOBILE.md#phone-privacy).
+The phone is a separate matter: `private`, `confidential` and `no-widget` keep a file [out of the widget](phone.md#lock-screen-and-privacy).

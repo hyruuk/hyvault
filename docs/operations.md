@@ -1,6 +1,6 @@
 # Checking and maintaining hyvault
 
-[Local setup](../README.md) · [User guide](guide.md) · [Private hosting](../app/MOBILE.md)
+[Local setup](../README.md) · [User guide](guide.md) · [On your phone](phone.md) · [Online](../app/MOBILE.md)
 
 ## Configuration
 
@@ -30,7 +30,7 @@ Versions follow `MAJOR.MINOR.PATCH` and are listed in the [changelog](../CHANGEL
 - **Patch**: fixes and small adjustments.
 - **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Android's own number is computed from it.
 
-The public demo is the same dashboard with an invented vault and its server inside the page: `npm run demo` in `app` builds it in `app/dist-demo`. Its content is in `app/demo/vault.txt`, with dates counted from today. A push to `main` publishes it on GitHub Pages.
+The same pages are built in three ways. `npm run build` is the dashboard, with its server in `functions/`. `npm run app` puts the pages and that server inside the phone app, in `android/pages`: the app only has to keep the key and pass requests on to GitHub, as described in `app/src/alone/shell.ts`. The public demo is the same dashboard with an invented vault and its server inside the page: `npm run demo` in `app` builds it in `app/dist-demo`. Its content is in `app/demo/vault.txt`, with dates counted from today. A push to `main` publishes it on GitHub Pages.
 
 To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`.
 
@@ -86,10 +86,11 @@ The format has its own number, now **1**, kept in `.hyvault/format` of your vaul
 | No data or sign-in loop | Check GitHub CLI access locally. On Pages, check the exact Access hostname, audience, allowed email, repository and production secrets. |
 | Save conflict | Copy your draft first. Cancel to see the latest file, merge the changes and save. Saving again after the conflict warning can replace someone else's edit. |
 | No projects or themes | Add a project file or build the knowledge files with [the command line](cli.md#related-notes-themes-and-papers). |
-| Widget has no tasks | Pick tasks for Today. Check the tasks hidden in the phone app, private tags, phone hostname, service token expiration and the separate widget audience. Tap refresh. |
+| Widget has no tasks | Pick tasks for Today. Check the tasks hidden in the phone app and private tags, then tap refresh. Through a dashboard online, also check the hostname, the expiration of the service token and the separate widget audience. |
 | Sticky note is missing or incomplete | Check **Reminders and ideas** in the phone app. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |
 | Lock screen looks empty | Check Android notification permission, channel settings and the display style. Some phones display an icon until you expand the notification. |
 | No agent reply | Confirm the message recipient, branch and agent schedule. A handoff or email needs a running consumer. |
+| The app says GitHub refused the key | It expired, does not have this repository, or lacks Contents: Read and write. [Make another](phone.md#the-key). |
 | Upgrade rejected | Compare the package name and signing key with the installed build. Uninstalling clears the saved token. |
 
 ## Checks and recovery
@@ -108,15 +109,16 @@ For a deleted file, inspect the history in a separate private clone. Restore jus
 
 ## Android checks
 
-From the repository root with JDK 17, test the timer, both notification layouts and the search without an emulator.
+From the repository root with JDK 17, test the timer, both notification layouts, the search and the access to GitHub without an emulator.
 
 ```sh
 cd android
 out=$(mktemp -d)
-javac -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines,Finder}.java checks/*.java
+javac -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines,Finder,GitHub}.java checks/*.java
 java -ea -cp "$out" org.hyvault.today.CycleCheck
 java -ea -cp "$out" org.hyvault.today.TaskLinesCheck
 java -ea -cp "$out" org.hyvault.today.FinderCheck
+java -ea -cp "$out" org.hyvault.today.GitHubCheck
 ```
 
 On a phone, keep two pictures and set them to change every 20 minutes. Confirm only one is visible, the arrows wrap around, and a swipe inside the sun gallery changes the home widget. Refresh halfway through a cycle to check that sync keeps the active picture. Turn off rotation and confirm manual navigation still works. If the launcher retains an old layout, remove and re-add the widget without uninstalling the app.

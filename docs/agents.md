@@ -37,7 +37,8 @@ A skill is a page of instructions for one job. An assistant reads it when the jo
 | [organize-tasks](../cli/src/hyvault/files/skills/organize-tasks/SKILL.md) | Tasks are too big, in no order, or a project is stuck |
 | [morning-brief](../cli/src/hyvault/files/skills/morning-brief/SKILL.md) | Every morning |
 | [weekly-review](../cli/src/hyvault/files/skills/weekly-review/SKILL.md) | Once a week, for about ten minutes. It uses sort-notes and organize-tasks. |
-| [put-online](../cli/src/hyvault/files/skills/put-online/SKILL.md) | You want the dashboard from anywhere, or the phone widget |
+| [connect-phone](../cli/src/hyvault/files/skills/connect-phone/SKILL.md) | You want your vault and the widget on your Android phone |
+| [put-online](../cli/src/hyvault/files/skills/put-online/SKILL.md) | You want the dashboard in any browser, or on an iPhone |
 
 They are plain Markdown files, linked from the rules, so any assistant that reads the repository can follow them. hyvault does not start them: ask your assistant, or schedule it. For example, every morning: "In my vault, read `AGENTS.md` and follow `.hyvault/skills/morning-brief/SKILL.md`."
 

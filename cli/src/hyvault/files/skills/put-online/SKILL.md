@@ -1,6 +1,6 @@
 ---
 name: put-online
-description: Put the owner's dashboard online with them, behind a sign-in on Cloudflare, and connect their phone. Use when they want to reach their vault from anywhere, install the widget, or ask about Cloudflare, hosting or the phone app.
+description: Put the owner's dashboard online with them, behind a sign-in on Cloudflare. Use when they want their vault in the browser of any device, such as an iPhone or a computer at work, or ask about Cloudflare or hosting.
 ---
 <!-- Copied from hyvault {{version}} by `hyvault sync`: do not edit. Your own way of doing goes in AGENTS.md. -->
 
@@ -12,7 +12,7 @@ Before you start, read `AGENTS.md`. The page for people is https://github.com/hy
 
 ## Is it needed?
 
-The vault, you and the `hyvault` commands work without it. It is what the phone widget and access from anywhere need. For one computer, `npm run dev` in the `app` folder is enough. Say so first.
+Often not. The Android app opens the whole vault without it: skill `connect-phone`. On one computer, `npm run dev` in the `app` folder is enough. It is for the browser of other devices: an iPhone, a tablet, a computer at work. Say so first.
 
 ## Who does what
 
@@ -52,14 +52,14 @@ Run the commands from the `app` folder. `FILE` is the path of `install.json`.
    3. Workers & Pages → the project → Settings: **Enable access policy**. This only covers the address of each version.
    4. Manage that policy, open the application of the project, and in its public hostname delete the `*` of the subdomain, so that it covers the main address. Save, then enable the policy again as in 3: there are now two applications.
    5. In both, a single policy: **Allow**, with their email address alone.
-4. **The phone**, if they have Android and want the widget. It can also be done later.
+4. **The Android app through this site**, only if they do not want to give the phone a key of GitHub. Otherwise skip this step: the app works alone, skill `connect-phone`.
    1. Zero Trust → Access controls → Service credentials: create a **service token** for this phone. Its secret is shown once: they keep it in their password manager. It lasts a year unless they choose otherwise.
    2. A new self-hosted application for the same host with the path `widget`, with a single policy: **Service Auth**, for that token alone.
    3. Write the client ID, which ends in `.access` and is not the secret, as `"widget_client"` in the file.
 5. **Check.** `python3 scripts/online.py check FILE`. It names what is still open, and fills in the identifiers. Go on only when it passes, then commit the file.
 6. **The GitHub token.** The owner creates a fine-grained token at https://github.com/settings/personal-access-tokens/new: only their vault's repository, **Contents: Read and write**, nothing else. Then they run this themselves, in a terminal of their own, and paste it there: `python3 scripts/online.py secrets FILE`.
-7. **Publish.** `python3 scripts/update.py FILE --no-phone`, or with the phone app: build it first with `bash android/build-local.sh` at the root of the clone (Linux; it downloads several hundred MB the first time, so ask), then set `HYVAULT_APK` to the absolute path of the `.apk` it names.
-8. **Try it together.** In a private window, the site asks for a code. Once signed in, tick a task and see the commit arrive. On the phone, open the site, install the app from its Settings, then enter the address, the client ID and the secret.
+7. **Publish.** `python3 scripts/update.py FILE --no-phone`. After step 4, add the phone app instead: build it with `bash android/build-local.sh` at the root of the clone (Linux; it downloads several hundred MB the first time, so ask), then set `HYVAULT_APK` to the absolute path of the `.apk` it names, without `--no-phone`.
+8. **Try it together.** In a private window, the site asks for a code. Once signed in, tick a task and see the commit arrive. After step 4, open the site on the phone, install the app from its Settings, choose **Use a dashboard online instead**, then enter the address, the client ID and the secret.
 
 ## Afterwards
 

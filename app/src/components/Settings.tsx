@@ -43,7 +43,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </section>
         <section>
           <h3>{APP ? 'Widget and connection' : 'Phone widget'}</h3>
-          <p class="muted small">{APP ? 'Everything about the widget, the lock screen and the key of this app.' : 'Everything about the widget is set in its app, on the phone.'}</p>
+          <p class="muted small">{APP ? 'The widget, the lock screen, and the key of this app.' : 'Everything about the widget is set in its app, on the phone.'}</p>
           {APP && <button type="button" class="btn btn-sm" onClick={() => globalThis.hyvault?.settings()}>Open</button>}
           {import.meta.env.MODE !== 'demo' && !APP && <a class="btn btn-sm" href="/hyvault.apk" download>Install or update the app</a>}
         </section>

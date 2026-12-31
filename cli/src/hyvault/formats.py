@@ -17,7 +17,7 @@ from .texts import LANGUAGES
 
 FILES = files("hyvault") / "files"
 TYPES = ("brief", "capture", "handoff", "journal", "note", "project", "task", "watch")
-SKILLS = ("file-captures", "fill-in-task", "first-conversation", "link-notes", "morning-brief", "organize-tasks", "put-online",
+SKILLS = ("connect-phone", "file-captures", "fill-in-task", "first-conversation", "link-notes", "morning-brief", "organize-tasks", "put-online",
           "sort-notes", "weekly-review")
 FOLDER = ".hyvault"
 # The number of the file formats, kept in .hyvault/format (none: 1). Adding an optional field does not change it.
