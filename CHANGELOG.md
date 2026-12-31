@@ -2,6 +2,12 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.13.0 — 2026-12-31
+
+### Added
+
+- `hyvault init --github` makes the first commit, creates the private repository on GitHub, pushes and has each push checked.
+
 ## 0.12.0 — 2026-12-31
 
 ### Added

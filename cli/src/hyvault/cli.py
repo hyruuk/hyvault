@@ -9,7 +9,7 @@ from typing import Annotated, Optional
 
 import typer
 
-from . import __version__, commands, core, formats, git
+from . import __version__, commands, core, formats, git, github
 from . import check as checks
 from . import setup as setups
 from .texts import texts
@@ -385,10 +385,12 @@ def init(
     language: Annotated[str, typer.Option(help="Language of the generated pages: en or fr.")] = "en",
     owner: Annotated[str, typer.Option(help="Your id in messages: lowercase letters, digits, hyphens.")] = "owner",
     agent: Annotated[str, typer.Option(help="The assistant's id in messages.")] = "agent",
+    on_github: Annotated[bool, typer.Option("--github", help="Also commit it, create a private GitHub repository named after the folder, push, and check each push. Uses the GitHub CLI.")] = False,
 ):
-    """Create an empty vault: folders, settings, rules and formats. Nothing is committed or sent."""
+    """Create an empty vault: folders, settings, rules and formats. Without --github, nothing is committed or sent."""
+    account = github.ready(path) if on_github else None
     root = setups.init(path, timezone=timezone, language=language, owner_id=owner, agent_id=agent)
-    typer.echo(setups.next_steps(root))
+    typer.echo(github.publish(root, account) if account else setups.next_steps(root))
 
 
 @app.command()

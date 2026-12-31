@@ -17,17 +17,13 @@ gh auth login
 git clone https://github.com/hyruuk/hyvault.git
 cd hyvault
 uv tool install ./cli
-hyvault init ../my-private-data --timezone UTC
-git -C ../my-private-data init -b main
-git -C ../my-private-data add .
-git -C ../my-private-data commit -m "Start my vault"
-gh repo create my-private-data --private --source ../my-private-data --push
+hyvault init ../my-private-data --timezone UTC --github
 cd app
 npm ci
 VAULT_REPO="$(gh api user --jq .login)/my-private-data" npm run dev
 ```
 
-Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit directly to your private repo. If you already have a compatible vault, skip initialization and set `VAULT_REPO` to its owner and name.
+Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit directly to your private repo. `--github` makes the first commit, creates the private repository `my-private-data` on your account and has each push checked. Leave it out to do this yourself: the commands are printed, for GitHub or another host. The web app and the widget need GitHub. The command line and its nightly job work with any Git host. If you already have a compatible vault, skip initialization and set `VAULT_REPO` to its owner and name.
 
 ### Explore hyvault
 

@@ -46,10 +46,22 @@ def init(path: Path, **chosen: str) -> Path:
     return root
 
 
+def repo_name(root: Path) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", root.name).strip("-.") or "my-private-data"
+
+
+def last_steps(root: Path) -> list[str]:
+    return [
+        "Then:",
+        f"  hyvault use {shlex.quote(str(root))}        # commands work from any folder",
+        "  hyvault setup nightly      # related notes and map every night (Linux)",
+    ]
+
+
 def next_steps(root: Path) -> str:
     """What is left to do by hand after `init`, ready to copy: nothing is committed or sent without the owner."""
     folder = shlex.quote(str(root))
-    name = shlex.quote(re.sub(r"[^A-Za-z0-9._-]+", "-", root.name).strip("-.") or "my-private-data")
+    name = shlex.quote(repo_name(root))
     git = f"  git -C {folder}"
     first = [] if (root / ".git").exists() else [f"{git} init -b main"]
     return "\n".join([
@@ -68,10 +80,8 @@ def next_steps(root: Path) -> str:
         f"{git} remote add origin ADDRESS",
         f"{git} push -u origin main",
         "",
-        "Then:",
-        f"  hyvault use {folder}        # commands work from any folder",
+        *last_steps(root),
         "  hyvault setup github       # check each push (GitHub only)",
-        "  hyvault setup nightly      # related notes and map every night (Linux)",
     ])
 
 

@@ -11,6 +11,6 @@ android {
         targetSdk 35
         versionCode 10
         buildConfigField 'String', 'WIDGET_HOST', '"' + widgetHost + '"'
-        versionName '0.12.0'
+        versionName '0.13.0'
     }
 }

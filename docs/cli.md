@@ -13,7 +13,9 @@ uv tool install ./cli                  # files, map
 uv tool install "./cli[knowledge]"     # also related notes, themes and papers
 ```
 
-`hyvault init PATH` creates a vault. In an existing one, run `hyvault sync` once. Commands use the vault you are in. From anywhere else they use `--root`, then `$HYVAULT_ROOT`, then the one chosen with `hyvault use PATH`.
+`hyvault init PATH` creates a vault on your computer and prints how to save it in a private repository, on GitHub or elsewhere. With `--github` it does so itself: first commit, private repository named after the folder, push, and a check of each push. This needs the [GitHub CLI](https://cli.github.com), signed in. Nothing is written if something is missing or the name is taken.
+
+In an existing vault, run `hyvault sync` once. Commands use the vault you are in. From anywhere else they use `--root`, then `$HYVAULT_ROOT`, then the one chosen with `hyvault use PATH`.
 
 ## Everyday commands
 
