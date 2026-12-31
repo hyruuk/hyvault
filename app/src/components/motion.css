@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion:no-preference) {
   .gallery .sun::before {
     content:""; position:absolute; inset:-25px; border-radius:50%;
-    background:repeating-conic-gradient(#ffdaa685 0deg 1.1deg, transparent 1.5deg 15deg);
+    background:repeating-conic-gradient(var(--rays) 0deg 1.1deg, transparent 1.5deg 15deg);
     mask-image:radial-gradient(circle,transparent 23px,black 25px,transparent 41px);
     animation:sun-rays 32s linear infinite;
   }

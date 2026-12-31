@@ -11,9 +11,8 @@ import { visibleOnWidget, views, type WidgetSettings } from './widget';
 // 2 + 6n = closed cubic path. Palette bands attenuate opacity to 48% and 22%.
 export interface Scene { label: string; route?: 'projects'|'themes'|'notes'|'tasks'|'idea'|'graph'|'today'; graph: boolean; shapes: number[][] }
 export const palettes = {
-  midnight: ['#ffda9d','#eca6b9','#855e79','#49364f','#b8c5ed'],
-  paper: ['#ee9d40','#a64762','#d39791','#f1d7bc','#515489'],
-  forest: ['#ffe19a','#93deba','#427f78','#23534d','#b0c9fc'],
+  dark: ['#ffda9d','#eca6b9','#855e79','#49364f','#b8c5ed'],
+  light: ['#ee9d40','#a64762','#d39791','#f1d7bc','#515489'],
 };
 export type Edge = {source:string; target:string; kind:string};
 export function scene(items: Item[], config: WidgetSettings, today: string, edges: Edge[] = [], refused = new Set<string>(), themes: {notes:string[]}[] = [], modern = true, graphPaths?: string[]): Scene | undefined {

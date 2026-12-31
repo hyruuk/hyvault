@@ -5,7 +5,7 @@
 @keyframes gallery-in { from { opacity: 0; } to { opacity: 1; } }
 .gallery-stage { animation: gallery-in .7s ease both; }
 .gallery-art {
-  background: radial-gradient(ellipse at 50% 45%, #e89aac0d, transparent 70%);
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%);
   color: var(--muted);
 }
 .gallery-picture > svg {
@@ -58,7 +58,7 @@
   margin-bottom: 10px;
 }
 .gallery-picks input { margin: 0; }
-.gallery-options p { color: var(--faint); }
+.gallery-options p { color: var(--muted); }
 .gallery-picture { position:relative; }
 .gallery-hit { position:absolute; inset:0; cursor:pointer; touch-action:pan-y; }
 .gallery-caption { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; line-height:1.55; min-height:40px; }
@@ -66,3 +66,5 @@
 .gallery-caption > select { max-width:6.5rem; color:var(--accent); }
 .gallery-art .progress-detail { overflow-wrap:anywhere; }
 .gallery-art .close-progress { border:0; background:none; cursor:pointer; }
+
+.lamp { stroke: var(--lamp); fill: color-mix(in srgb, var(--lamp) 10%, transparent); }

@@ -2,7 +2,6 @@ import './assistant.css';
 import { useState } from 'preact/hooks';
 import { titleOf } from '../../shared/tasks';
 import { Changes } from '../components/Changes';
-import { EmailAlerts } from '../components/EmailAlerts';
 import { Question } from '../components/Question';
 import { ThreadView } from '../components/ThreadView';
 import { Disclosure, Empty, PageHeader, Section } from '../components/ui';
@@ -72,7 +71,6 @@ export function Assistant() {
             </ul>
           </Disclosure>
         )}
-        <EmailAlerts />
       </div>
     </>
   );

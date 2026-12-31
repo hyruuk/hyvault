@@ -23,7 +23,7 @@ const TO_STRING = { lineWidth: 0, flowCollectionPadding: false } as const;
 export const KEY_ORDER: Record<string, string[]> = {
   task: ['type', 'title', 'status', 'project', 'priority', 'due', 'scheduled', 'recurrence', 'waiting_on', 'follow_up', 'after', 'proposed', 'picked', 'done', 'dropped', 'created', 'updated', 'source', 'tags'],
   capture: ['type', 'created', 'updated', 'source', 'hint', 'tags'],
-  note: ['type', 'kind', 'id', 'title', 'project', 'created', 'updated', 'source', 'tags', 'citekey', 'doi', 'url', 'zotero', 'migrated_from'],
+  note: ['type', 'kind', 'id', 'title', 'project', 'created', 'updated', 'source', 'author', 'tags', 'citekey', 'doi', 'url', 'zotero', 'migrated_from'],
   project: ['type', 'title', 'status', 'area', 'summary', 'links', 'status_note', 'created', 'updated', 'source', 'tags'],
   journal: ['type', 'date', 'created', 'updated', 'source', 'tags', 'migrated_from'],
   handoff: ['type', 'from', 'to', 'subject', 'status', 'reply_to', 'created', 'updated', 'source', 'tags'],

@@ -1,13 +1,12 @@
 import { selectionRevision } from '../../shared/points';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../api';
-import { slugOf } from '../../shared/tasks';
 import { galleryPoints, linkedPoint } from './galleryPoints';
 import type { Item } from '../../shared/types';
 import { explanations, views } from '../../shared/widget';
 import { fileHref, fileTitle } from '../lib/data';
 import { readKnowledge } from '../lib/knowledge';
 import { useStore } from '../store';
+import { useTheme } from '../theme';
 import { Drawing } from './Drawing';
 import { Horizon } from './Horizon';
 import './gallery.css';
@@ -36,6 +35,7 @@ function step(view: View, cycle: View[], by: number): View {
 }
 
 function Art({ view, items, today, initial }: { view: View; items: Item[]; today: string; initial:number }) {
+  const theme = useTheme();
   const raw = useStore().snap!.knowledge;
   const knowledge = useMemo(() => readKnowledge(raw), [raw]);
   const {drawing,points,note} = useMemo(() => galleryPoints(view,items,today,knowledge),[view,items,today,knowledge]);
@@ -66,13 +66,13 @@ function Art({ view, items, today, initial }: { view: View; items: Item[]; today
   };
   return <div class="gallery-art" data-view={view}>
     <div class="gallery-picture">
-      <Drawing drawing={drawing} theme="midnight" view={view} selected={hover>=0 ? hover : picked} />
+      <Drawing drawing={drawing} theme={theme} view={view} selected={hover>=0 ? hover : picked} />
       {points.length>0 && <svg viewBox="0 0 360 108" class="gallery-hit" aria-hidden="true"
         onPointerMove={e=>{ if(e.pointerType!=='touch') hint(nearest(e,e.currentTarget)); }}
         onPointerLeave={()=>hint(-1)}
         onClick={e=>{ const next=nearest(e,e.currentTarget); pick(next===picked ? -1 : next); }}>
         <rect width="360" height="108" fill="transparent"/>
-        {active && view!=='orbits' && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} stroke="#ffd6ba" fill="#ffd6ba18" stroke-width=".85"/>}
+        {active && view!=='orbits' && <circle cx={active.x} cy={active.y} r={view==='heatmap'?8:12} class="lamp" stroke-width=".85"/>}
       </svg>}
     </div>
     <div class="gallery-caption">
@@ -114,21 +114,7 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
   },[head,today,token,point]);
   const valid = token===null || (checked?.key===checkKey && checked.ok);
   const stale = point>=0 && checked?.key===checkKey && !checked.ok;
-  const wantsFilter = valid && point>=0 && linked && ['orbits','garden','zen','heatmap','week','tide','idea'].includes(linked);
-  // Hidden tasks may alter the planet order and the matching details.
-  const [filter,setFilter] = useState<{hidden:string[]; failed?:boolean}>();
-  useEffect(()=>{
-    if (!wantsFilter) return;
-    let live=true;
-    setFilter(undefined);
-    api.widgetSettings().then(({settings})=>{
-      if (live) setFilter({hidden:settings.hidden});
-    }).catch(()=>{ if (live) setFilter({hidden:[],failed:true}); });
-    return ()=>{live=false;};
-  },[wantsFilter,linked]);
-  const filtered = useMemo(()=>!wantsFilter || !filter ? items :
-    items.filter(t=>t.type!=='task' || !filter.hidden.includes(slugOf(t.path))),[items,wantsFilter,filter]);
-  const initial = !valid || (wantsFilter && (!filter || filter.failed)) ? -1 : point;
+  const initial = valid ? point : -1;
   const [view, setView] = useState<View>(linked ?? settings.view);
   const [editing, setEditing] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -166,9 +152,8 @@ export function Gallery({ items, today, done }: { items: Item[]; today: string; 
   return <section class="gallery" aria-label="Dashboard views">
     <div ref={stage} class="gallery-stage" key={view+":"+initial}>
       {stale && <p role="status">The vault has changed since your last widget sync. Choose a point here or refresh the widget.</p>}
-      {wantsFilter && filter?.failed && <p role="status">Could not match the widget selection. Choose a point to explore.</p>}
-      {view === 'zen' ? <Horizon items={filtered} today={today} done={done} initial={initial} />
-        : <Art view={view} items={filtered} today={today} initial={initial} />}
+      {view === 'zen' ? <Horizon items={items} today={today} done={done} initial={initial} />
+        : <Art view={view} items={items} today={today} initial={initial} />}
     </div>
     <div class="gallery-controls">
       <button type="button" aria-label="Previous view" onClick={() => show(step(view, cycle, -1))}>‹</button>

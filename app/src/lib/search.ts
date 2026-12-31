@@ -1,4 +1,4 @@
-// Instant full-text search over the notes of the snapshot (client side).
+// Instant full-text search over the files of the snapshot (client side).
 // Accent- and case-insensitive, French and English: "eleve" finds "élève",
 // "coeur" finds "cœur", "notes" finds "note".
 
@@ -56,10 +56,10 @@ export function plainText(md: string): string {
     .replace(/[ \t]+/g, ' ');
 }
 
-export function buildSearch(notes: Item[]): SearchDoc[] {
-  return notes.map((item) => {
-    const title = noteTitleOf(item);
-    const raw = plainText(item.body);
+export function buildSearch(items: Item[], titled: (item: Item) => string = noteTitleOf): SearchDoc[] {
+  return items.map((item) => {
+    const title = titled(item);
+    const raw = plainText((typeof item.fm.summary === 'string' ? item.fm.summary + '\n\n' : '') + item.body);
     return { item, title, t: fold(title), tags: fold(tagsOf(item).join(' ')), body: fold(raw), raw };
   });
 }

@@ -1,0 +1,44 @@
+// What version 12 of the phone app asks for. Its settings live on the phone: the
+// server is told only what changes the text it sends. Colours, spacing,
+// pictures and their rotation never leave the phone.
+
+import { REF } from './refs';
+import type { View, WidgetSettings } from './widget';
+
+export interface PhoneSettings {
+  limit: 1 | 2 | 3;
+  /** reminders and suggestions under today's tasks */
+  notes: boolean;
+  /** names in the hints of the pictures */
+  names: boolean;
+  /** tasks kept off this phone, by reference (refs.ts) */
+  hide: string[];
+}
+
+/** From the address: undefined when the phone has no settings yet, null when they make no sense. */
+export function phoneSettings(query: URLSearchParams): PhoneSettings | null | undefined {
+  const limit = query.get('limit');
+  if (limit === null) return undefined;
+  const flag = (name: string) => ({ '0': false, '1': true })[query.get(name) ?? ''];
+  const notes = flag('notes');
+  const names = flag('names');
+  const hide = (query.get('hide') ?? '').split(',').filter(Boolean);
+  if (!/^[123]$/.test(limit) || notes === undefined || names === undefined ||
+    hide.length > 50 || hide.some((ref) => !REF.test(ref) || !ref.startsWith('t'))) return null;
+  return { limit: Number(limit) as 1 | 2 | 3, notes, names, hide };
+}
+
+/** What a phone starts with: the settings once chosen on the dashboard, if there are any. */
+export function firstSettings(config: WidgetSettings) {
+  const views = (config.rotation?.views ?? []).filter((v): v is Exclude<View, 'tasks'> => v !== 'tasks');
+  return {
+    theme: config.theme === 'paper' ? 'light' : 'dark',
+    compact: config.layout === 'compact',
+    heading: config.showHeader,
+    limit: config.limit,
+    notes: config.sticky === true,
+    names: config.showLabels !== false,
+    minutes: config.rotation?.minutes ?? 0,
+    views,
+  };
+}

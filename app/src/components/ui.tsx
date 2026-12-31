@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { countSteps } from '../../shared/steps';
 import { renderMarkdown, type Resolver } from '../lib/markdown';
 import type { Toast } from '../store';
+import { useTheme } from '../theme';
 
 const PATHS = {
   check: 'M5 12.5l4.2 4.2L19 7',
@@ -13,6 +14,11 @@ const PATHS = {
   pen: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
   close: 'M6 6l12 12M18 6L6 18',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  search: 'M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M16 16l4 4',
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
+  tasks: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M8.5 12.3l2.5 2.5 4.6-5',
+  notes: 'M6 3.5h8l4 4V20.5H6zM9 11h6M9 15h6',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4M9 14.8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4',
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) {
@@ -143,10 +149,8 @@ export function AutoTextarea(props: { value: string; onInput: (v: string) => voi
   );
 }
 
-/** Canvas and theme swatches follow the app palette, independent of OS settings. */
-export function useDark(): boolean {
-  return getComputedStyle(document.documentElement).colorScheme === 'dark';
-}
+/** Canvas and theme swatches need the palette in use. */
+export const useDark = (): boolean => useTheme() === 'dark';
 
 /** A small round swatch of a theme colour. */
 export function ThemeDot({ color }: { color: string }) {

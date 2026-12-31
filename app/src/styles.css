@@ -20,6 +20,16 @@
   --radius-sm: 6px;
   font-weight: 350;
 
+  --hill: #392c38;
+  --hill-near: #211a23;
+  --hill-line: #af879d;
+  --hill-line-2: #886d82;
+  --hill-line-3: #71576e;
+  --lamp: #ffd6ba;
+  --sun: linear-gradient(#ffe8cc, #e8adad);
+  --sun-glow: 0 0 26px #efaaa344, 0 0 76px 26px #e89aac22;
+  --rays: #ffdaa685;
+
   color-scheme: dark;
   accent-color: var(--accent);
   font-family: var(--font);
@@ -29,6 +39,33 @@
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+:root[data-theme='light'] {
+  --bg: #f8f3eb;
+  --surface: #fffcf7;
+  --surface-2: #efe6de;
+  --line: #e6dbd3;
+  --line-strong: #cbbab5;
+  --text: #282128;
+  --muted: #645862;
+  --faint: #73666f;
+  --accent: #854052;
+  --accent-text: #fffaf7;
+  --accent-soft: #f3dfe0;
+  --accent-line: #cda3ab;
+  --focus: #854052;
+  --hill: #ecd5cf;
+  --hill-near: #f1e2d8;
+  --hill-line: #b98795;
+  --hill-line-2: #cfa9ad;
+  --hill-line-3: #dcc0bd;
+  --lamp: #c4703f;
+  --sun: linear-gradient(#ffc987, #ee8f7f);
+  --sun-glow: 0 0 26px #f2a36a55, 0 0 76px 26px #f2a36a1f;
+  --rays: #e59a5a99;
+  font-weight: 400;
+  color-scheme: light;
 }
 
 *,
@@ -177,24 +214,66 @@ html {
 .open-files summary::-webkit-details-marker {
   display: none;
 }
-@media (max-width: 600px) {
-  .primary-links {
-    font-size: 0.875rem;
-  }
-  .nav .capture-btn span, .nav .ref-note {
-    display: none;
-  }
-  .nav .capture-btn, .nav .nav-foot .sync, .nav .open-files summary {
-    width: 32px;
-  }
+.tabbar {
+  display: none;
 }
-@media (max-width: 365px) {
-  .nav {
-    padding-inline: 8px;
+@media (max-width: 600px) {
+  html {
+    scroll-padding: 64px 0 80px;
   }
-  .primary-links {
-    gap: 10px;
-    font-size: 0.8125rem;
+  .primary-links, .wide-only {
+    display: none !important;
+  }
+  .nav {
+    flex-wrap: nowrap;
+  }
+  .sub-links {
+    order: 0;
+    flex: 1;
+    gap: 20px;
+    font-size: 1rem;
+  }
+  .nav-tools {
+    margin-left: auto;
+  }
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .tabbar > * {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tabbar [aria-current] {
+    color: var(--accent);
+  }
+  .tabbar .icon {
+    stroke-width: 1.5;
+  }
+  .tabbar .nav-mark {
+    position: absolute;
+    top: 7px;
+    left: calc(50% + 13px);
   }
 }
 .nav-mark {
@@ -205,26 +284,29 @@ html {
   opacity: 0.7;
   flex: none;
 }
-.nav-foot {
-  order: 1;
+.nav-tools {
   display: flex;
   align-items: center;
-  color: var(--muted);
-  font-size: 0.75rem;
+  gap: 2px;
 }
-.nav-foot .sync {
-  padding: 0;
+.nav-tools .btn-icon {
   width: 40px;
   height: 40px;
+}
+.nav-tools [aria-current] {
+  color: var(--accent);
+}
+.ref-note {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 .sync-label {
   position: absolute;
   clip-path: inset(50%);
 }
 .nav .capture-btn {
-  order: 2;
   padding: 4px 0;
-  margin-left: 6px;
+  margin-left: 8px;
   min-height: 44px;
   color: var(--text);
   font-weight: 350;
@@ -797,6 +879,74 @@ dialog.modal {
   padding: 6px 2px;
 }
 
+/* ------------------------------------------------------------ settings */
+
+.settings-modal {
+  max-height: 84vh;
+  overflow: auto;
+}
+.settings {
+  padding: 18px 22px 22px;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -10px;
+}
+.settings h2 {
+  font-size: 1.25rem;
+  font-weight: 520;
+}
+.settings h3 {
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.settings section {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.settings section:last-child {
+  padding-bottom: 0;
+}
+.settings section > p + .btn,
+.settings .seg + p {
+  margin-top: 8px;
+}
+.settings .seg-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.settings dl > div {
+  display: flex;
+  gap: 14px;
+  padding: 3px 0;
+  font-size: 0.875rem;
+}
+.settings dt {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 76px;
+}
+.settings dd {
+  color: var(--muted);
+}
+kbd {
+  min-width: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  font: 500 0.75rem/20px var(--font);
+  color: var(--muted);
+  text-align: center;
+}
+@media (hover: none) {
+  .settings-keys {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------ brief */
 
 .brief {
@@ -888,9 +1038,9 @@ a.wikilink.is-quiet {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(#ffe8cc, #e8adad);
+  background: var(--sun);
   opacity: calc(0.68 + 0.32 * var(--rise));
-  box-shadow: 0 0 26px #efaaa344, 0 0 76px 26px #e89aac22;
+  box-shadow: var(--sun-glow);
   transition: top 1.2s ease, opacity 1.2s ease;
 }
 .day-record {
@@ -930,6 +1080,20 @@ a.wikilink.is-quiet {
 .day .task--today .task-title {
   font-size: clamp(1rem, 2vw, 1.2rem);
   font-weight: 350;
+}
+.do-today {
+  color: var(--accent);
+}
+.idea-group + .idea-group {
+  margin-top: 14px;
+}
+.idea-group h3 {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+.idea-note {
+  padding: 8px 2px 8px 38px;
 }
 .day .check {
   border-width: 1px;
@@ -1172,11 +1336,41 @@ dialog.sheet {
   margin-left: -1.2em;
 }
 .prose li input[type='checkbox'] {
-  width: 1.15em;
-  height: 1.15em;
   margin: 0 0.45em 0 0;
-  vertical-align: -0.2em;
-  accent-color: var(--accent);
+  vertical-align: -0.24em;
+}
+/* Something to tick is a circle everywhere (a switch is not: notes.css). */
+:where(input[type='checkbox']) {
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+:where(input[type='checkbox']):checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:where(input[type='checkbox'])::after {
+  content: '';
+  width: 0.28em;
+  height: 0.56em;
+  margin-top: -0.12em;
+  border: solid transparent;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+:where(input[type='checkbox']):checked::after {
+  border-color: var(--accent-text);
+}
+:where(input[type='checkbox']):disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 .sheet-body li:has(> input:enabled) {
   padding-block: 0.25em;
@@ -1292,28 +1486,6 @@ dialog.sheet {
   flex: none;
   font-size: 0.8125rem;
   color: var(--muted);
-}
-
-/* ------------------------------------------------------------ write to Assistant */
-
-.write-agent form {
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-.write-agent .textarea {
-  border: 0;
-  padding: 2px 4px;
-  min-height: 48px;
-  background: transparent;
-}
-.write-agent .textarea:focus-visible {
-  outline: none;
-}
-.write-agent form:focus-within {
-  border-color: var(--accent-line);
-  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ------------------------------------------------------------ cards (inbox, projects, watches, threads) */
@@ -1652,7 +1824,12 @@ dialog.sheet {
     padding: 20px 20px 40px;
   }
   main {
-    padding: 28px 20px 96px;
+    padding: 20px 20px 120px;
+  }
+  .toasts {
+    bottom: 84px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
   }
   .page-header {
     margin-bottom: 28px;
@@ -1671,6 +1848,10 @@ dialog.sheet {
     flex-basis: calc(100% - 30px);
     justify-content: flex-start;
     margin: 0 0 0 30px;
+  }
+  .task--proposed .task-actions {
+    flex-basis: auto;
+    margin: -4px -8px 0 0;
   }
   .more {
     display: grid;

@@ -78,15 +78,7 @@ async function snapshot(fresh = false): Promise<Snapshot> {
  */
 export const loaded: { ref?: string } = {};
 
-export interface WidgetResponse {
-  settings: import('../shared/widget').WidgetSettings;
-  sha: string | null;
-}
-
 export const api = {
-  widgetSettings: () => call<WidgetResponse>('GET', '/api/widget-settings'),
-  saveWidgetSettings: (data: WidgetResponse, ref: string) =>
-    call<WidgetResponse & { commit: string }>('POST', '/api/widget-settings', { ...data, ref }),
   snapshot,
   write: (req: WriteRequest) => call<WriteResponse>('POST', '/api/write', { ...req, ref: loaded.ref }),
   create: (req: CreateRequest) => call<WriteResponse>('POST', '/api/create', { ...req, ref: loaded.ref }),

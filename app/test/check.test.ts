@@ -21,9 +21,8 @@ const vault: Record<string, string> = {
   'tasks/finished.md': task('title: Finished\nstatus: done\ndone: 2030-05-13'),
   'tasks/later.md': task('title: Later\nstatus: scheduled\nscheduled: 2030-05-15\ndone: 2030-05-14\nrecurrence: daily'),
   'tasks/private.md': task('title: Hush\nstatus: open\nprivate: true'),
-  'tasks/hidden.md': task('title: Hidden\nstatus: open'),
   'notes/fleeting/Bees.md': '---\ntype: note\n---\nSECRET BODY\n',
-  [WIDGET_PATH]: JSON.stringify({ ...defaultWidgetSettings, sticky: true, hidden: ['hidden'] }),
+  [WIDGET_PATH]: JSON.stringify({ ...defaultWidgetSettings, sticky: true }),
 };
 const archive = await gzip(buildTar(Object.entries(vault).map(([path, content]) => ({ path: 'repo/' + path, content }))));
 const blobs = Object.fromEntries(await Promise.all(Object.entries(vault).map(async ([path, text]) => [path, await gitBlobSha(text)])));
@@ -79,7 +78,7 @@ describe('a box ticked on the phone', () => {
 
   it('reaches nothing that the widget does not show', async () => {
     const note = await itemRef({ path: 'notes/fleeting/Bees.md', type: 'note' });
-    for (const [id, status] of [[await ref('private'), 404], [await ref('hidden'), 404], [await ref('missing'), 404], [note, 400], ['t' + note.slice(1), 404],
+    for (const [id, status] of [[await ref('private'), 404], [await ref('missing'), 404], [note, 400], ['t' + note.slice(1), 404],
       ['tasks/seeds.md', 400], ['', 400], [null, 400]] as const) {
       const out = await post({ id, day });
       expect([out.status, out.written, out.text], String(id)).toEqual([status, undefined, '{"error":"not_saved"}']);

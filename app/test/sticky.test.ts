@@ -7,7 +7,6 @@ import { dueText, noteLines, stickyFeed, stickyLines, stickyRows } from '../shar
 import type { Item } from '../shared/types';
 import { defaultWidgetSettings, parseWidgetSettings, selectWidgetTitles, type WidgetSettings } from '../shared/widget';
 import { guessType } from '../shared/paths';
-import { stickyPoint } from '../src/components/StickyLink';
 import { buildTar, gzip } from './helpers';
 
 const today = '2030-05-14';
@@ -298,11 +297,5 @@ describe('the phone feed', () => {
   it('works without a note, a project or a task', async () => {
     expect((await get('v=7&sticky=1', on, {})).settings.sticky).toBeUndefined();
     expect((await get('v=7', on, { 'tasks/a.md': task('A', { due: today }) })).titles).toEqual(['Soon\n–  A · due today']);
-  });
-
-  it('reads the address of a tapped line', () => {
-    expect(stickyPoint('#/today/sticky?point=2&r=' + 'a'.repeat(16))).toEqual({ point: 2, token: 'a'.repeat(16) });
-    expect(stickyPoint('#/today/sticky?point=-1')).toEqual({ point: -1, token: '' });
-    expect(stickyPoint('#/today/zen?point=2')).toBeUndefined();
   });
 });

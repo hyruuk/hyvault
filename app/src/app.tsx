@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Workspace, OpenFiles } from './components/Workspace';
-import { Files } from './views/Files';
+import { File } from './views/File';
 import { QuickCapture } from './components/QuickCapture';
+import { Settings } from './components/Settings';
 import { Icon, Toasts } from './components/ui';
 import { byType, openForOwner } from './lib/data';
 import { refresh, useStore } from './store';
@@ -11,55 +12,64 @@ import { Graph } from './views/Graph';
 import { Notes } from './views/Notes';
 import { Projects } from './views/Projects';
 import { Tasks } from './views/Tasks';
-import { Themes } from './views/Themes';
+import { Search } from './views/Search';
+import { ThemePage } from './views/Theme';
 import { Today } from './views/Today';
-import { Widget } from './views/Widget';
 import { Assistant } from './views/Assistant';
 
 export const ROUTES = [
   { id: 'today', label: 'Today', key: '1' },
-  { id: 'inbox', label: 'Inbox', key: '2' },
+  { id: 'assistant', label: 'Assistant', key: '2' },
   { id: 'tasks', label: 'Tasks', key: '3' },
   { id: 'projects', label: 'Projects', key: '4' },
-  { id: 'assistant', label: 'Assistant', key: '5' },
-  { id: 'notes', label: 'Notes', key: '7' },
-  { id: 'graph', label: 'Graph', key: '8' },
-  { id: 'memory', label: 'Memory', key: 'm' },
-  { id: 'files', label: 'Files', key: '0' },
-  { id: 'widget', label: 'Widget', key: 'w' },
-  { id: 'themes', label: 'Themes', key: '9' },
+  { id: 'inbox', label: 'Inbox', key: '5' },
+  { id: 'notes', label: 'Notes', key: '6' },
+  { id: 'graph', label: 'Graph', key: '7' },
+  { id: 'memory', label: 'Memory', key: '8' },
+  { id: 'search', label: 'Search', key: '/' },
+  // pages reached from another one: always with a theme or a file
+  { id: 'themes', label: 'Theme', key: '' },
+  { id: 'files', label: 'File', key: '' },
 ] as const;
 type RouteId = (typeof ROUTES)[number]['id'];
 
-const GROUPS: { label: string; views: RouteId[] }[] = [
-  { label: 'Today', views: ['today', 'widget'] },
-  { label: 'Tasks', views: ['tasks', 'projects', 'inbox'] },
-  { label: 'Library', views: ['notes', 'files', 'graph', 'themes'] },
-  { label: 'Memory', views: ['memory'] },
-  { label: 'Assistant', views: ['assistant'] },
+const GROUPS: { label: string; icon: 'home' | 'tasks' | 'notes'; views: RouteId[] }[] = [
+  { label: 'Home', icon: 'home', views: ['today', 'assistant'] },
+  { label: 'Tasks', icon: 'tasks', views: ['tasks', 'projects', 'inbox'] },
+  { label: 'Notes', icon: 'notes', views: ['notes', 'graph', 'memory'] },
 ];
+const PARENT: Partial<Record<RouteId, RouteId>> = { themes: 'notes' };
+type Marks = Partial<Record<RouteId, boolean>>;
 
-function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<RouteId, boolean>> }) {
-  const group = GROUPS.find((g) => g.views.includes(route))!;
+/** The three sections, at the top on a wide screen and at the bottom on a phone. */
+function SectionLinks({ route, marks, icons }: { route: RouteId; marks: Marks; icons?: boolean }) {
+  const at = PARENT[route] ?? route;
+  return (
+    <>
+      {GROUPS.map((g) => (
+        <a key={g.label} href={`#/${g.views[0]}`}
+          onClick={() => { if (g.views[0] === route) window.scrollTo(0, 0); }}
+          aria-current={g.views.includes(at) ? 'page' : undefined}>
+          {icons && <Icon name={g.icon} size={21} />}
+          {g.label}
+          {g.views.some((id) => marks[id]) && <span class="nav-mark" aria-label="New activity" />}
+        </a>
+      ))}
+    </>
+  );
+}
+
+function SubLinks({ route: page, marks }: { route: RouteId; marks: Marks }) {
+  const route = PARENT[page] ?? page;
+  const group = GROUPS.find((g) => g.views.includes(route));
   const start = useRef<[number, number] | null>(null);
   const wheel = useRef({ time: 0, delta: 0, moved: false });
+  if (!group) return null;
   const step = (sign: number) => {
     const next = group.views[group.views.indexOf(route) + sign];
     if (next) location.hash = `#/${next}`;
   };
   return (
-    <>
-      <div class="primary-links">
-        {GROUPS.map((g) => (
-          <a key={g.label} href={`#/${g.views[0]}`}
-            onClick={() => { if (g.views[0] === 'today') window.scrollTo(0, 0); }}
-            aria-current={g === group ? 'page' : undefined}>
-            {g.label}
-            {g.views.some((id) => marks[id]) && <span class="nav-mark" aria-label="New activity" />}
-          </a>
-        ))}
-      </div>
-      {group.views.length > 1 && (
         <div class="sub-links" aria-label={group.label}
           onTouchStart={(e) => {
             const touch = e.touches[0];
@@ -98,13 +108,13 @@ function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<Rout
             </a>
           ))}
         </div>
-      )}
-    </>
   );
 }
 
 /** Views that moved: an old link or bookmark still opens the right page. */
-const OLD_ROUTES: Record<string, RouteId> = { messages: 'assistant', watches: 'assistant' };
+const OLD_ROUTES: Record<string, RouteId> = { messages: 'assistant', watches: 'assistant', widget: 'today' };
+/** Lists that are now part of another page; one theme or one file keeps its own. */
+const OLD_LISTS: Partial<Record<RouteId, RouteId>> = { themes: 'notes', files: 'search' };
 
 /** `#/notes/<path>` → {id: 'notes', sub: '<path>'} (sub still URI-encoded). */
 function currentRoute(): { id: RouteId; sub: string } {
@@ -113,7 +123,7 @@ function currentRoute(): { id: RouteId; sub: string } {
   const id = OLD_ROUTES[first] ?? first;
   const known = ROUTES.find((r) => r.id === id)?.id as RouteId | undefined;
   const sub = known && h[id.length] === '/' ? h.slice(id.length + 1).split('#')[0] : '';
-  return { id: known ?? 'today', sub };
+  return { id: (known && !sub && OLD_LISTS[known]) || known || 'today', sub };
 }
 
 function useRoute(): { id: RouteId; sub: string } {
@@ -140,6 +150,7 @@ export function App() {
   const login = s.needsLogin && <a class="btn" href="/" target="_blank" rel="noopener noreferrer">Sign in</a>;
   const { id: route, sub } = useRoute();
   const [capturing, setCapturing] = useState(false);
+  const [settings, setSettings] = useState(false);
 
   useEffect(() => {
     refresh(false);
@@ -157,7 +168,11 @@ export function App() {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       const r = ROUTES.find((x) => x.key === e.key);
       if (document.querySelector('dialog[open]')) return;
-      if (r) location.hash = `#/${r.id}`;
+      if (r) {
+        e.preventDefault();
+        if (r.id === 'search' && currentRoute().id === 'search') document.querySelector<HTMLInputElement>('.search-big input')?.focus();
+        else location.hash = `#/${r.id}`;
+      }
       else if (e.key === 'r') refresh(true);
       else if (e.key === 'c') {
         e.preventDefault();
@@ -174,7 +189,8 @@ export function App() {
 
   useEffect(() => {
     const r = ROUTES.find((x) => x.id === route)!;
-    if (!((route === 'notes' || route === 'tasks') && sub)) document.title = `${r.label} · hyvault`;
+    // a note, a task, a theme or a file puts its own title
+    if (!sub || route === 'today' || route === 'graph' || route === 'memory') document.title = `${r.label} · hyvault`;
   }, [route, sub]);
 
   const items = s.snap?.items ?? [];
@@ -201,18 +217,25 @@ export function App() {
         Skip to content
       </a>
       <nav class="nav" aria-label="Sections">
-        <Sections route={route} marks={marks} />
-        <OpenFiles />
-        <button type="button" class="btn btn-quiet capture-btn" aria-label="Capture" onClick={() => setCapturing(true)} title="Capture something (c)" aria-keyshortcuts="c">
-          <Icon name="plus" size={15} />
-          <span>Capture</span>
-        </button>
-        <div class="nav-foot">
-          <button type="button" class="btn btn-quiet btn-sm sync" onClick={() => refresh(true)} aria-label="Refresh (r)" title="Refresh (r)" disabled={s.loading}>
+        <div class="primary-links"><SectionLinks route={route} marks={marks} /></div>
+        <SubLinks route={route} marks={marks} />
+        <div class="nav-tools">
+          <OpenFiles />
+          <button type="button" class="btn btn-quiet btn-icon sync" onClick={() => refresh(true)} aria-label="Refresh (r)" title="Refresh (r)" disabled={s.loading}>
             <span class={s.loading || s.pending ? 'spin' : ''}>
-              <Icon name="refresh" size={15} />
+              <Icon name="refresh" size={16} />
             </span>
             <span class="sync-label">{s.pending ? 'Saving…' : s.loading ? 'Refreshing…' : s.error ? 'Retry' : 'Up to date'}</span>
+          </button>
+          <button type="button" class="btn btn-quiet btn-icon" onClick={() => setSettings(true)} aria-label="Settings" title="Settings">
+            <Icon name="settings" size={18} />
+          </button>
+          <a class="btn btn-quiet btn-icon wide-only" href="#/search" aria-label="Search (/)" title="Search (/)" aria-current={route === 'search' ? 'page' : undefined}>
+            <Icon name="search" size={18} />
+          </a>
+          <button type="button" class="btn btn-quiet capture-btn wide-only" onClick={() => setCapturing(true)} title="Capture something (c)" aria-keyshortcuts="c">
+            <Icon name="plus" size={15} />
+            <span>Capture</span>
           </button>
           {s.snap && s.snap.ref !== 'main' && <span class="ref-note">branch {s.snap.ref}</span>}
         </div>
@@ -237,20 +260,26 @@ export function App() {
             <>
               {s.error && <p class="notice notice-soft">Could not refresh. {s.error} {login}</p>}
               {route === 'today' && <Today />}
-              {route === 'widget' && <Widget key={s.snap.ref} items={items} branch={s.snap.ref} />}
               {route === 'inbox' && <Inbox />}
               {route === 'tasks' && <Tasks sub={sub} />}
               {route === 'projects' && <Projects />}
               {route === 'assistant' && <Assistant />}
               {route === 'memory' && <Memory items={items} sub={sub} />}
-              {route === 'files' && <Files sub={sub} items={items} />}
+              {route === 'search' && <Search />}
+              {route === 'files' && <File sub={sub} items={items} />}
               {route === 'notes' && <Notes sub={sub} />}
               {route === 'graph' && <Graph sub={sub} />}
-              {route === 'themes' && <Themes sub={sub} />}
+              {route === 'themes' && <ThemePage sub={sub} />}
             </>
           )}
         </div>
       </main>
+      <nav class="tabbar" aria-label="Sections">
+        <SectionLinks route={route} marks={marks} icons />
+        <a href="#/search" aria-current={route === 'search' ? 'page' : undefined}><Icon name="search" size={21} />Search</a>
+        <button type="button" onClick={() => setCapturing(true)}><Icon name="plus" size={21} />Capture</button>
+      </nav>
+      {settings && <Settings onClose={() => setSettings(false)} />}
       {capturing && s.snap && <QuickCapture onClose={() => setCapturing(false)} />}
       <Toasts toasts={s.toasts} />
     </Workspace>

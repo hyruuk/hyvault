@@ -23,7 +23,7 @@
   flex: 1;
   min-width: 0;
 }
-.search-icon {
+.search > .icon {
   position: absolute;
   left: 13px;
   top: 50%;
@@ -55,9 +55,29 @@
   text-align: center;
   pointer-events: none;
 }
-.search-input:focus + .search-key,
-.search-input:not(:placeholder-shown) + .search-key {
-  display: none;
+.search-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  text-decoration: none;
+}
+.search-link:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+.search-big .search-input {
+  min-height: 52px;
+  font-size: 1.0625rem;
+}
+@media (hover: none) {
+  .search-key {
+    display: none;
+  }
 }
 .filters {
   display: flex;
@@ -673,28 +693,14 @@ a.wikilink:hover {
 
 /* ------------------------------------------------------------ themes */
 
-.lead-note {
-  color: var(--faint);
-}
-.calm-empty {
-  padding: 28px 24px;
-  border-radius: var(--radius);
-  border: 1px dashed var(--line-strong);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.calm-empty code {
-  font-size: 0.875em;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--surface-2);
-}
 .theme-index {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: -16px 0 28px;
+  margin: 14px 0 22px;
+}
+.theme-chip[aria-current] {
+  border-color: var(--accent);
 }
 .theme-chip {
   display: inline-flex;
@@ -710,11 +716,6 @@ a.wikilink:hover {
 }
 .theme-chip:hover {
   border-color: var(--line-strong);
-}
-.theme-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 .theme-card {
   position: relative;
@@ -736,7 +737,7 @@ a.wikilink:hover {
   justify-content: space-between;
   gap: 12px;
 }
-.theme-head h2 {
+.theme-head h1 {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -896,6 +897,8 @@ a.wikilink:hover {
 }
 .switch input {
   appearance: none;
+  display: block;
+  border: 0;
   position: relative;
   width: 32px;
   height: 18px;
@@ -907,6 +910,9 @@ a.wikilink:hover {
 }
 .switch input::after {
   content: '';
+  margin: 0;
+  border: 0;
+  rotate: none;
   position: absolute;
   top: 2px;
   left: 2px;

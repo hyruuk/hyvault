@@ -79,7 +79,7 @@ export function TaskRow({ task, variant, today, projectTitle, badge, onGone }: P
   if (before) m.unshift(`after “${shortTitle(titleOf(before))}”`);
   const step = chainStep(items, task);
   if (step) m.push(`step ${step.step} of ${step.total}`);
-  const canCheck = variant === 'today' || variant === 'backlog' || variant === 'waiting' || triage;
+  const canCheck = variant === 'today' || variant === 'proposed' || variant === 'backlog' || variant === 'waiting' || triage;
   const compostHint = variant === 'backlog' && pointsToPastDay(task, today);
   const toggle = (p: Panel) => setPanel(panel === p ? null : p);
   /** close a panel and give the focus back to the button that opened it */
@@ -129,7 +129,7 @@ export function TaskRow({ task, variant, today, projectTitle, badge, onGone }: P
         )}
         <div class="task-actions">
           {variant === 'proposed' && (
-            <button type="button" class="btn btn-accent btn-sm" onClick={() => pickTask(task)}>
+            <button type="button" class="btn btn-quiet btn-sm do-today" onClick={() => pickTask(task)}>
               Do today
             </button>
           )}

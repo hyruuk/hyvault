@@ -32,7 +32,7 @@ export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; tod
         <svg viewBox="0 0 720 140" preserveAspectRatio="none">
           <defs>
             <linearGradient id="mist" x2="0" y2="1">
-              <stop stop-color="#392c38" />
+              <stop stop-color="var(--hill)" />
               <stop offset="1" stop-color="var(--bg)" />
             </linearGradient>
             <linearGradient id="hill-light">
@@ -46,13 +46,13 @@ export function Horizon({ items, today, done, initial=-1 }: { items: Item[]; tod
                 fill="url(#hill-light)" />
             </mask>
           </defs>
-          <path d={skyline} fill="url(#mist)" stroke="#af879d" />
-          <g class="hill-glow" opacity={lit ? 1 : 0} fill="none" stroke="#ffd6ba" mask="url(#hill-beam)">
+          <path d={skyline} fill="url(#mist)" stroke="var(--hill-line)" />
+          <g class="hill-glow" opacity={lit ? 1 : 0} fill="none" stroke="var(--lamp)" mask="url(#hill-beam)">
             <path d={skyline} stroke-width="10" opacity="0.38" style={{ filter: 'blur(6px)' }} />
             <path d={skyline} stroke-width="1.5" opacity="0.85" />
           </g>
-          <path d="M0 99 C94 88 142 122 240 111 S354 86 449 108 S631 87 720 105 V145 H0Z" fill="#211a23" stroke="#886d82" />
-          <path d="M0 122 C100 110 121 93 238 112 S400 134 532 110 S638 100 720 120 V145 H0Z" fill="var(--bg)" stroke="#71576e" />
+          <path d="M0 99 C94 88 142 122 240 111 S354 86 449 108 S631 87 720 105 V145 H0Z" fill="var(--hill-near)" stroke="var(--hill-line-2)" />
+          <path d="M0 122 C100 110 121 93 238 112 S400 134 532 110 S638 100 720 120 V145 H0Z" fill="var(--bg)" stroke="var(--hill-line-3)" />
         </svg>
       </div>
       <div class="day-record" aria-live="polite">

@@ -1,7 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import type { Item } from '../shared/types';
 import { defaultWidgetSettings as defaults, parseWidgetSettings, selectWidgetTitles } from '../shared/widget';
-import { api } from '../src/api';
 
 function task(slug: string, fields = {}): Item {
   return { path: 'tasks/' + slug + '.md', fm: { title: slug, status: 'today', ...fields }, type: 'task', body: 'Private body', sha: 'abc' };
@@ -27,17 +26,4 @@ it('pins never override visibility or today eligibility', () => {
   const items = [task('a',{private:true}),task('b',{tags:['CONFIDENTIAL']}),task('c',{tags:['no-widget']}),
     task('d',{tags:'private'}),task('e',{status:'done'}),task('f'),task('g')];
   expect(selectWidgetTitles(items, { ...defaults, hidden:['f'], pinned:['a','b','c','d','e','f'] }, '2026-04-04')).toEqual(['g']);
-});
-
-afterEach(() => vi.unstubAllGlobals());
-it('sends the branch and settings revision with a save and reports stale writes', async () => {
-  const initial = { settings: defaults, sha: 'old' };
-  const fetch = vi.fn().mockResolvedValueOnce(Response.json(initial))
-    .mockResolvedValueOnce(Response.json({error:'conflict'},{status:409}));
-  vi.stubGlobal('fetch', fetch);
-  const loaded = await api.widgetSettings();
-  expect(loaded).toEqual(initial);
-  await expect(api.saveWidgetSettings(loaded, 'main')).rejects.toMatchObject({status:409});
-  expect(fetch.mock.calls[1][0]).toBe('/api/widget-settings');
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({...initial,ref:'main'});
 });

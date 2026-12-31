@@ -55,7 +55,8 @@ export function scenePoints(view: View, items: Item[], today: string, edges: Edg
     case 'garden':
     case 'orbits': {
       const garden = view === 'garden';
-      const marks = garden ? shapes.filter(s => s.length === 10 && s[2] === 89).map(s => [0,s[1],(s[2]+s[8])/2])
+      // The soil is drawn like a stem, but starts at the left edge.
+      const marks = garden ? shapes.filter(s => s.length === 10 && s[2] === 89 && s[1] > 0).map(s => [0,s[1],(s[2]+s[8])/2])
         : shapes.filter(s => s.length === 4 && s[3] >= 2 && (s[0]===1 || s[0]===4));
       const start = addDays(today,-13);
       const projects = visible.filter(i => i.type === 'project' && /^projects\/[^/.][^/]*\.md$/.test(i.path) && i.fm.status === 'active')

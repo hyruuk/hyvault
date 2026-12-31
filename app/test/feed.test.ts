@@ -1,8 +1,7 @@
 import { expect, it, vi, afterEach } from 'vitest';
 import { feed, widgetData } from '../functions/widget';
 import { defaultWidgetSettings as defaults } from '../shared/widget';
-import { buildTar, gzip, mockFetch, contentsRes, jsonRes } from './helpers';
-import { onRequestGet, onRequestPost } from '../functions/api/widget-settings';
+import { buildTar, gzip } from './helpers';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 
 const origin = 'https://example.org/widget';
@@ -41,19 +40,4 @@ it('waits for a new revision before fetching the archive and also handles an APK
   const controller = new AbortController();
   controller.abort();
   expect((await feed(new Request(request, {signal:controller.signal}), gh, 'main', 2, wait)).status).toBe(204);
-});
-
-it('persists settings at a fixed path with branch and blob conflicts', async () => {
-  const env = { GITHUB_TOKEN:'fixture', VAULT_REPO:'demo/data' };
-  const { fn, calls } = mockFetch([c=>c.method==='PUT' ? jsonRes({content:{sha:'new'},commit:{sha:'commit'}}) :
-    contentsRes(WIDGET_PATH,JSON.stringify(defaults),'old')]);
-  vi.stubGlobal('fetch',fn);
-  const post = (body:unknown) => onRequestPost({env,request:new Request(origin,{method:'POST',body:JSON.stringify(body)})});
-  expect(await (await onRequestGet({env,request:new Request(origin)})).json()).toEqual({settings:defaults,sha:'old'});
-  expect((await post({settings,ref:'other',sha:'old'})).status).toBe(409);
-  expect((await post({settings:{},ref:'main',sha:'old'})).status).toBe(400);
-  expect((await post({settings,ref:'main',sha:null})).status).toBe(409);
-  expect((await post({settings,ref:'main',sha:'old'})).status).toBe(200);
-  expect(calls.filter(c=>c.method==='PUT')).toHaveLength(1);
-  expect(calls.at(-1)?.url.endsWith(WIDGET_PATH)).toBe(true);
 });

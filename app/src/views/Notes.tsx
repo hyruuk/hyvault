@@ -1,8 +1,9 @@
-// Notes: the list (by kind and theme subfolder, tag filter, instant search)
+// Notes: the list (by theme, or by kind and tag)
 // and, at #/notes/<path>, the reader (views/Note.tsx).
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
+import { AGENT_ID, AGENT_NAME } from '../roles';
 import { AutoTextarea, Empty, Icon, PageHeader, ThemeDot, useDark } from '../components/ui';
 import { createNote } from '../lib/actions';
 import { themeColor } from '../lib/color';
@@ -10,14 +11,13 @@ import { noteIndex } from '../lib/data';
 import { noteWhen, plural } from '../lib/format';
 import { centralNotes, isResearchTheme, readKnowledge, type Knowledge } from '../lib/knowledge';
 import { groupNotes, KIND_LABEL, kindOf, noteDate, noteHref, noteTitleOf, subfolderOf, tagCounts, tagsOf, type NoteIndex } from '../lib/links';
-import { buildSearch, search, type Hit, type SearchDoc } from '../lib/search';
 import { noteExcerpt } from '../lib/text';
 import { clock, useStore } from '../store';
 import { NoteReader } from './Note';
 import { Reading } from './Reading';
 
 // list state survives a visit to a note and back
-const memory = { q: '', kind: '', tag: '', scroll: 0 };
+const memory = { kind: '', tag: '', scroll: 0 };
 
 interface NewNoteInit {
   kind?: string;
@@ -63,12 +63,6 @@ function safeDecode(s: string): string {
   }
 }
 
-let docsCache: { items: Item[]; docs: SearchDoc[] } | null = null;
-function searchDocs(items: Item[], notes: Item[]): SearchDoc[] {
-  if (docsCache?.items !== items) docsCache = { items, docs: buildSearch(notes) };
-  return docsCache.docs;
-}
-
 const SUB_LABEL: Record<string, string> = { admin: 'Admin' };
 const subLabel = (s: string) => SUB_LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -77,44 +71,24 @@ function NotesList() {
   const items = s.snap!.items;
   const index = noteIndex(items);
   const today = clock().date;
-  const [q, setQ] = useState(memory.q);
   const [kind, setKind] = useState(memory.kind);
   const [tag, setTag] = useState(memory.tag);
   const [creating, setCreating] = useState<NewNoteInit | null>(pendingNew);
   const k = useMemo(() => readKnowledge(s.snap!.knowledge), [s.snap!.knowledge]);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const fresh = pendingNew;
     pendingNew = null;
     if (memory.scroll && !fresh) requestAnimationFrame(() => window.scrollTo(0, memory.scroll));
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.key === '/' && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
-        e.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    addEventListener('keydown', onKey);
-    return () => {
-      memory.scroll = window.scrollY;
-      removeEventListener('keydown', onKey);
-    };
+    return () => { memory.scroll = window.scrollY; };
   }, []);
   useEffect(() => {
-    Object.assign(memory, { q, kind, tag });
-  }, [q, kind, tag]);
+    Object.assign(memory, { kind, tag });
+  }, [kind, tag]);
 
   const notes = index.notes;
   // the default view leaves personal notes out (their own “Perso” filter shows them)
   const filtered = useMemo(() => notes.filter((n) => (kind ? kindOf(n) === kind : !isPersonal(n)) && (!tag || tagsOf(n).includes(tag))), [notes, kind, tag]);
-  const docs = searchDocs(items, notes);
-  const hits = useMemo(() => {
-    if (!q.trim()) return null;
-    // search finds every note (personal ones too) unless a kind is chosen
-    const allowed = new Set(notes.filter((n) => (!kind || kindOf(n) === kind) && (!tag || tagsOf(n).includes(tag))).map((n) => n.path));
-    return search(docs, q, 200).filter((h) => allowed.has(h.item.path));
-  }, [docs, q, notes, kind, tag]);
   const groups = useMemo(() => groupNotes(filtered), [filtered]);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
@@ -138,28 +112,11 @@ function NotesList() {
 
       <div class="notes-tools">
         <div class="search-row">
-          <label class="search">
-            <span class="sr-only">Search notes</span>
-            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="M16 16l4 4" />
-            </svg>
-            <input
-              ref={searchRef}
-              class="input search-input"
-              type="search"
-              placeholder="Search…"
-              value={q}
-              onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setQ('');
-                if (e.key === 'Enter' && hits?.length) location.hash = noteHref(hits[0].item.path);
-              }}
-            />
-            <kbd class="search-key" aria-hidden="true">
-              /
-            </kbd>
-          </label>
+          <a class="search search-link" href="#/search">
+            <Icon name="search" size={17} />
+            <span>Search…</span>
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+          </a>
           {tags.length > 0 && (
             <label class="tag-filter">
               <span class="sr-only">Tag</span>
@@ -196,8 +153,6 @@ function NotesList() {
 
       {notes.length === 0 ? (
         <Empty>No notes yet.</Empty>
-      ) : hits ? (
-        <Results hits={hits} q={q} today={today} />
       ) : filtered.length === 0 ? (
         <Empty>No notes match these filters.</Empty>
       ) : !kind && !tag ? (
@@ -291,6 +246,7 @@ function NoteRows({ notes, today, hideSub, onTag, compact }: { notes: Item[]; to
               {ex && <span class="note-row-excerpt">{ex}</span>}
             </a>
             <span class="note-row-meta">
+              {n.fm.author === AGENT_ID && <span>{AGENT_NAME}’s idea</span>}
               {!hideSub && sub && <span>{subLabel(sub)}</span>}
               <span>{noteWhen(noteDate(n), today)}</span>
               {tags.slice(0, 3).map((t) => (
@@ -304,41 +260,6 @@ function NoteRows({ notes, today, hideSub, onTag, compact }: { notes: Item[]; to
       })}
     </ul>
   );
-}
-
-function Results({ hits, q, today }: { hits: Hit[]; q: string; today: string }) {
-  if (!hits.length) return <Empty>No results for “{q.trim()}”.</Empty>;
-  return (
-    <>
-      <p class="results-note">{hits.length === 1 ? '1 note' : `${hits.length} notes`}</p>
-      <ul class="note-rows">
-        {hits.map((h) => (
-          <li key={h.item.path} class="note-row">
-            <a class="note-row-link" href={noteHref(h.item.path)}>
-              <span class="note-row-title">{h.title}</span>
-              {h.snippet && <Snippet text={h.snippet.text} marks={h.snippet.marks} />}
-            </a>
-            <span class="note-row-meta">
-              <span>{KIND_LABEL[kindOf(h.item)] ?? kindOf(h.item)}</span>
-              <span>{noteWhen(noteDate(h.item), today)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Snippet({ text, marks }: { text: string; marks: Array<[number, number]> }) {
-  const parts: preact.ComponentChildren[] = [];
-  let at = 0;
-  marks.forEach(([a, b], i) => {
-    if (a > at) parts.push(text.slice(at, a));
-    parts.push(<mark key={i}>{text.slice(a, b)}</mark>);
-    at = b;
-  });
-  parts.push(text.slice(at));
-  return <span class="note-row-excerpt">{parts}</span>;
 }
 
 // ------------------------------------------------------------------ new note

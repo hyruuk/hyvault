@@ -3,36 +3,43 @@ import { aggregateHeader } from './lib/widget-header';
 // Access service credentials authorize this route only, never /api: read the
 // feed, and tick a task it shows (lib/check.ts).
 import { nowIn, addDays } from '../shared/dates';
+import { slugOf } from '../shared/tasks';
 import { refusedSet } from '../shared/refused';
 import { scene, type Edge } from '../shared/scene';
 import { allowed } from './lib/access';
 import { type Ctx, github, json, refOf } from './lib/http';
 import { gunzip, parseTar, stripTop } from './lib/tar';
 import { parseFile } from '../shared/frontmatter';
-import { views, type View, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../shared/widget';
+import { views, type View, type WidgetSettings, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../shared/widget';
 import { WIDGET_PATH } from './lib/widget-config';
 import { guessType, isContentPath } from '../shared/paths';
 import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
 import { itemRef } from '../shared/refs';
 import { checkTask } from './lib/check';
+import { firstSettings, phoneSettings, type PhoneSettings } from '../shared/phone';
 import type { Item } from '../shared/types';
 import { type GitHub, HttpError } from './lib/github';
 
 export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false, checks = false) {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false, checks = false, phone?: PhoneSettings | 'first') {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
   const files = new Map(entries.filter(e=>e.kind === '0').map(e=>[stripTop(e.path),e.data]));
   const read = (path:string) => JSON.parse(decoder.decode(files.get(path)) || 'null');
-  const config = files.has(WIDGET_PATH) ? parseWidgetSettings(read(WIDGET_PATH)) : defaultWidgetSettings;
+  const saved = files.has(WIDGET_PATH) ? parseWidgetSettings(read(WIDGET_PATH)) : defaultWidgetSettings;
+  // A phone that starts without any settings shows reminders and ideas.
+  const start: WidgetSettings = files.has(WIDGET_PATH) ? saved : {...defaultWidgetSettings,sticky:true};
+  const config: WidgetSettings = !phone ? saved : phone === 'first' ? start : {...defaultWidgetSettings,limit:phone.limit,
+    showLabels:phone.names,...(phone.notes ? {sticky:true} : {}),hidden:await hiddenSlugs([...files.keys()],phone.hide)};
   // The illustration stack never competes with the separate Today list.
   const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
-  const cycle = config.rotation?.views.filter(v=>v!=='tasks') ?? [];
+  // Since version 12 the phone picks among all the pictures itself.
+  const cycle = phone ? [] : config.rotation?.views.filter(v=>v!=='tasks') ?? [];
   const order = cycle.length >= 2 ? cycle : available;
   const preferred = config.view && config.view !== 'tasks' ? config.view : 'zen';
-  const first = config.rotation ? order[Math.floor(now/(60000*config.rotation.minutes)) % order.length] : preferred;
+  const first = config.rotation && !phone ? order[Math.floor(now/(60000*config.rotation.minutes)) % order.length] : preferred;
   const offset = Math.max(0,order.indexOf(first));
   const stack = [...order.slice(offset),...order.slice(0,offset)];
   const selected = swipe ? first : modern ? activeView(config,now) : config.view ?? 'tasks';
@@ -46,7 +53,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const graph = needs('graph') ? read('knowledge/graph.json') : null;
   const edges: Edge[] = Array.isArray(graph?.edges) ? graph.edges : [];
   const endpoints = new Set(edges.flatMap(e=>[e?.source,e?.target]));
-  const start = addDays(today,needs('heatmap') ? -89 : -13);
+  const from = addDays(today,needs('heatmap') ? -89 : -13);
   let hasIdea = false;
   for (const [path,bytes] of files) {
     const task = /^tasks\/[^/]+\.md$/.test(path);
@@ -57,7 +64,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
     if (task && !needs('zen') && !(sticky && mayMatter(source)) && !source.includes('today') && !/^pinned:/m.test(source) && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
       if (!wantsProjects && !needs('week','heatmap')) continue;
       const done = source.match(/^done:\s*['"]?(\d{4}-\d{2}-\d{2})/m);
-      if (!done || done[1] < start || done[1] > today) continue;
+      if (!done || done[1] < from || done[1] > today) continue;
     }
     const { fm, error } = task ? parseFile(source) : aggregateHeader(source);
     const type = task ? 'task' : path.startsWith('projects/') ? 'project' : 'note';
@@ -74,7 +81,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
       notes:Array.isArray(t.notes) ? t.notes.filter((p:unknown)=>typeof p==='string') : []})) : [];
   const gallery = swipe ? stack.map(id=>{
     if (!interactive) return {id,...render(id)!};
-    const {drawing,points} = widgetPoints(id,candidates,today,edges,refused,themes,config);
+    const {drawing,points} = widgetPoints(id,candidates,today,edges,refused,themes,{...config,hidden:[]});
     // Never serialize the browser's links, paths, or note bodies.
     return {id,r,...drawing!,points:points.map(({x,y,label},i)=>({
       x,y,label:config.showLabels===false ? views[id]+' · '+(i+1) : label,
@@ -86,8 +93,15 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const lines = sticky ? stickyLines([...candidates,...stickySources(files,candidates,today)],config,today) : [];
   // Older APKs reject the entire update if any row exceeds 100 characters.
   return { titles:!swipe ? titles.map(t=>t.slice(0,100)) : grouped ? titles : stickyRows(titles,lines),
-    settings:{theme,layout,showHeader,...(grouped && lines.length ? {sticky:{r,groups:checks ? await checkFeed(lines) : stickyFeed(lines)}} : {}),
-      ...(checks ? {refs:await Promise.all(selectWidgetTasks(candidates,config,today).map(itemRef))} : {}),...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+    settings:{theme,layout,showHeader,...(phone === 'first' ? {first:firstSettings(start)} : {}),...(grouped && lines.length ? {sticky:{r,groups:checks ? await checkFeed(lines) : stickyFeed(lines)}} : {}),
+      ...(checks ? {refs:await Promise.all(selectWidgetTasks(candidates,config,today).map(itemRef))} : {}),...(interactive ? {minutes:phone ? 0 : config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+}
+
+async function hiddenSlugs(paths: string[], refs: string[]): Promise<string[]> {
+  if (!refs.length) return [];
+  const tasks = paths.filter(path=>/^tasks\/[^/.][^/]*\.md$/.test(path));
+  const known = await Promise.all(tasks.map(path=>itemRef({path,type:'task'})));
+  return tasks.filter((_,i)=>refs.includes(known[i])).map(slugOf);
 }
 
 /** The recent briefs and the few files other than tasks that the assistant's note links to. */
@@ -140,6 +154,9 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
   const grouped = local && query.get('sticky')==='1';
   // Sent by app version 11: each line comes with what it opens or ticks.
   const checks = grouped && query.get('check')==='1';
+  // Sent by app version 12, which keeps its own settings.
+  const own = checks && query.get('own')==='1' ? phoneSettings(query) ?? (query.has('limit') ? null : 'first') : undefined;
+  if (own === null) return json({ error: 'invalid_settings' }, 400);
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
   const unchanged = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   // Watch the authoritative ref across isolates, including changes made outside
@@ -153,10 +170,10 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const today = nowIn(timeZone,new Date(now)).date;
     // v7 cycles locally without another vault download.
     const slot = local ? '/7-garden' : modern ? String(Math.floor(now / 1200000)) : '';
-    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : '') + (checks ? '/check' : ''), versionCode);
+    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : '') + (checks ? '/check' : '') + (own ? '/own/' + JSON.stringify(own) : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,
-        interactive ? await selectionRevision(head,today) : undefined,grouped,checks);
+        interactive ? await selectionRevision(head,today) : undefined,grouped,checks,own);
       return json({ ...data, revision, versionCode });
     }
   }

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { View } from '../../shared/widget';
 import './motion.css';
 import { palettes, type Scene } from '../../shared/scene';
-import type { WidgetSettings } from '../../shared/widget';
 
 
 // Animate connected parts together. A branch pivots at the trunk and a plant
@@ -16,7 +15,7 @@ function layers(view: View, shapes: number[][]) {
     if (view==='tree' && s.length===10 && s[0]===2) {
       kind='limb';
       while (i<shapes.length && shapes[i].length!==10) i++;
-    } else if (view==='garden' && s.length===10 && s[2]===89) {
+    } else if (view==='garden' && s.length===10 && s[2]===89 && s[1]>0) {
       kind='plant';
       while (i<shapes.length && shapes[i].length!==6) i++;
     } else if (view==='orbits' && s.length===6 && s[5]===0) {
@@ -74,7 +73,7 @@ function TideLine({segments,ink}:{segments:number[][];ink:string}) {
 }
 
 export function Drawing({drawing,theme,view,selected=-1}: {
-  drawing:Scene; theme:WidgetSettings['theme']; view:View; selected?:number
+  drawing:Scene; theme:keyof typeof palettes; view:View; selected?:number
 }) {
   const root=useRef<SVGSVGElement>(null);
   const shapes=drawing.shapes;
@@ -127,7 +126,7 @@ export function Drawing({drawing,theme,view,selected=-1}: {
           {marks[start]}
           <g class="planet" data-orbit={[rx,ry,cx,cy].join(',')}>
             {marks.slice(start+1,end)}
-            {selected===planet && <circle cx={cx} cy={cy} r="12" stroke="#ffd6ba" fill="#ffd6ba18" stroke-width=".85"/>}
+            {selected===planet && <circle cx={cx} cy={cy} r="12" class="lamp" stroke-width=".85"/>}
           </g>
         </g>;
       }

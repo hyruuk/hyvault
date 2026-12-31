@@ -34,6 +34,16 @@ it('matches projects in the order of the plants and planets',()=>{
   expect(data('orbits').points[0].links).toEqual([project,recent]);
 });
 
+it('puts the names of the garden on its plants, not on the soil',()=>{
+  const projects = ['a','b','c'].map(name => item('projects/'+name+'.md',{status:'active',title:'Bed '+name}));
+  const {points,drawing} = galleryPoints('garden',projects,today,knowledge);
+  expect(points.map(p=>p.label.split(' · ')[0])).toEqual(['Bed a','Bed b','Bed c']);
+  expect(points.map(p=>p.x)).toEqual([...points.map(p=>p.x)].sort((a,b)=>a-b));
+  expect(points.every(p=>p.x>0)).toBe(true);
+  // the soil has the same shape as a stem
+  expect(drawing!.shapes.filter(s=>s.length===10 && s[2]===89)).toHaveLength(4);
+});
+
 it('links only visible notes at the rendered nodes, branches, galaxies and boat',()=>{
   expect(data('tree').points.map(p=>p.links)).toEqual([[paper],[book]]);
   expect(data('graph').points.map(p=>p.links)).toEqual([[paper],[book]]);

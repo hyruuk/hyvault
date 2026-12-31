@@ -126,6 +126,7 @@ export function Graph({ sub }: { sub: string }) {
           .linkWidth((l) => (l.kind === 'link' ? 1.2 : 0.8))
           .linkLineDash((l) => (l.kind === 'similar' ? [2, 3] : null))
           .nodeCanvasObject((n, ctx, scale) => drawNode(n, ctx, scale))
+          .onRenderFramePost((ctx, scale) => drawLabels(g.graphData().nodes, ctx, scale))
           .nodePointerAreaPaint((n, color, ctx) => {
             ctx.fillStyle = color;
             ctx.beginPath();
@@ -248,23 +249,35 @@ export function Graph({ sub }: { sub: string }) {
       ctx.strokeStyle = L.bg;
       ctx.stroke();
     }
-    // labels: the lit notes, the well-linked ones when a bit closer, all when close
-    const showLabel = on === true || (on === null && (scale > 2.2 || (scale > 1.1 && n.degree >= 3) || (scale > 0.6 && n.degree >= 6)));
-    if (showLabel) {
-      const size = Math.max(10.5, Math.min(13, 12 * Math.sqrt(scale))) / scale;
-      ctx.font = `${n.id === (live.current.hover ?? live.current.focus) ? 600 : 450} ${size}px "Geist Variable", system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      const label = n.title.length > 42 ? n.title.slice(0, 40).trimEnd() + '…' : n.title;
-      const y = n.y! + r + 3 / scale;
+    ctx.globalAlpha = 1;
+  }
+
+  /** Names of the notes, the most linked first. One that would cover another name is left out until you zoom in. */
+  function drawLabels(nodes: GNode[], ctx: CanvasRenderingContext2D, scale: number) {
+    const L = live.current.look!;
+    const main = live.current.hover ?? live.current.focus;
+    const rank = (n: GNode) => (n.id === main ? 1e6 : lit(n.id) ? 1e3 : 0) + n.degree;
+    const placed: Array<[number, number, number, number]> = [];
+    const size = Math.max(10.5, Math.min(13, 12 * Math.sqrt(scale))) / scale;
+    const gap = 3 / scale;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.lineJoin = 'round';
+    for (const n of nodes.filter((x) => isVisible(x) && lit(x.id) !== false).sort((a, b) => rank(b) - rank(a))) {
+      ctx.font = `${n.id === main ? 600 : 450} ${size}px "Geist Variable", system-ui, sans-serif`;
+      const most = scale > 2.2 ? 42 : 28;
+      const label = n.title.length > most && n.id !== main ? n.title.slice(0, most - 2).trimEnd() + '…' : n.title;
+      const y = n.y! + nodeRadius(n) + gap;
+      const half = ctx.measureText(label).width / 2 + gap;
+      const box: [number, number, number, number] = [n.x! - half, y - gap, n.x! + half, y + size + gap];
+      if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      placed.push(box);
       ctx.lineWidth = 3.5 / scale;
       ctx.strokeStyle = L.bg;
-      ctx.lineJoin = 'round';
       ctx.strokeText(label, n.x!, y);
-      ctx.fillStyle = on === true ? L.text : L.muted;
+      ctx.fillStyle = lit(n.id) ? L.text : L.muted;
       ctx.fillText(label, n.x!, y);
     }
-    ctx.globalAlpha = 1;
   }
 
   const toggleTheme = (id: string) => {
@@ -311,7 +324,7 @@ export function Graph({ sub }: { sub: string }) {
           <label class="sr-only" for="graph-q">
             Find a note in the graph
           </label>
-          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
           </svg>

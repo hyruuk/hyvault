@@ -117,7 +117,7 @@ function NoteMeta({ note }: { note: Item }) {
   const created = typeof fm.created === 'string' ? fm.created : '';
   const updated = typeof fm.updated === 'string' ? fm.updated : '';
   const tags = tagsOf(note);
-  const source = typeof fm.source === 'string' ? (SOURCE[fm.source] ?? (fm.source.startsWith('code') ? CODE_NAME : fm.source)) : '';
+  const source = fm.author === AGENT_ID ? `an idea of ${AGENT_NAME}’s` : typeof fm.source === 'string' ? (SOURCE[fm.source] ?? (fm.source.startsWith('code') ? CODE_NAME : fm.source)) : '';
   const doi = typeof fm.doi === 'string' ? fm.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') : '';
   const url = typeof fm.url === 'string' && /^https?:\/\//.test(fm.url) ? fm.url : '';
   const zotero = typeof fm.zotero === 'string' && fm.zotero.startsWith('zotero://') ? fm.zotero : '';

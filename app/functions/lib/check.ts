@@ -4,14 +4,13 @@
 import { parseFile } from '../../shared/frontmatter';
 import { addDays, daysBetween, isDate, nowIn } from '../../shared/dates';
 import { findRef, REF } from '../../shared/refs';
-import { donePatch, isHiddenScheduled, slugOf, statusOf, titleOf } from '../../shared/tasks';
-import { defaultWidgetSettings, parseWidgetSettings, visibleOnWidget } from '../../shared/widget';
+import { donePatch, isHiddenScheduled, statusOf, titleOf } from '../../shared/tasks';
+import { visibleOnWidget } from '../../shared/widget';
 import { fromUtf8, gitBlobSha } from './bytes';
 import { type GitHub, HttpError } from './github';
 import { appMessage, bad, json, readJson } from './http';
 import { invalidateSnapshot } from './snapshot';
 import { gunzip, parseTar, stripTop } from './tar';
-import { WIDGET_PATH } from './widget-config';
 
 export async function checkTask(request: Request, gh: Pick<GitHub, 'resolveRef' | 'tarball' | 'commitChanges'>, ref: string, timeZone?: string) {
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) throw bad('send JSON');
@@ -21,13 +20,11 @@ export async function checkTask(request: Request, gh: Pick<GitHub, 'resolveRef' 
 
   const { entries } = parseTar(await gunzip(await gh.tarball(await gh.resolveRef(ref))));
   const files = entries.filter((e) => e.kind === '0').map((e) => ({ path: stripTop(e.path), type: 'task', data: e.data }));
-  const settings = files.find((f) => f.path === WIDGET_PATH);
-  const { hidden } = settings ? parseWidgetSettings(JSON.parse(fromUtf8(settings.data))) : defaultWidgetSettings;
   const file = await findRef(files.filter((f) => /^tasks\/[^/.][^/]*\.md$/.test(f.path)), id);
   const parsed = file && parseFile(fromUtf8(file.data));
   const task = file && parsed && !parsed.error && parsed.fm.type === 'task'
     ? { path: file.path, type: 'task', fm: parsed.fm, body: '', sha: await gitBlobSha(file.data) } : undefined;
-  if (!task || !visibleOnWidget(task) || hidden.includes(slugOf(task.path))) throw new HttpError(404, 'unknown_task', 'This task is no longer on the widget');
+  if (!task || !visibleOnWidget(task)) throw new HttpError(404, 'unknown_task', 'This task is no longer on the widget');
 
   // The phone sends a tick again when it got no answer, perhaps the next day.
   const { date: today, time } = nowIn(timeZone);
