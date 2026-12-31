@@ -20,11 +20,11 @@ const PAGES = [
   ['docs/guide.md', 'guide', 'Using hyvault'],
   ['docs/phone.md', 'phone', 'On your phone'],
   ['app/MOBILE.md', 'online', 'Online'],
-  ['docs/agents.md', 'assistant', 'Assistant and data'],
-  ['docs/contract.md', 'contract', 'What the assistant may do'],
+  ['docs/agents.md', 'assistant', 'Your assistant'],
   ['docs/cli.md', 'cli', 'Command line'],
-  ['docs/operations.md', 'maintenance', 'Updates and troubleshooting'],
+  ['docs/operations.md', 'help', 'Updates and help'],
   ['CHANGELOG.md', 'changelog', 'Changelog'],
+  ['docs/developers.md', 'developers', 'For developers'],
 ].map(([file, page, name]) => ({ file, page, name, text: readFileSync(join(repo, file), 'utf8') }));
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

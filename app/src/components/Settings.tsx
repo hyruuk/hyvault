@@ -45,7 +45,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <h3>{APP ? 'Widget and connection' : 'Phone app'}</h3>
           <p class="muted small">{APP ? 'The widget, the lock screen, and the key of this app.' : 'It opens the same vault by itself, straight from GitHub, with a widget for today.'}</p>
           {APP && <button type="button" class="btn btn-sm" onClick={() => globalThis.hyvault?.settings()}>Open</button>}
-          {import.meta.env.MODE !== 'demo' && !APP && <a class="btn btn-sm" href="https://github.com/hyruuk/hyvault/blob/main/docs/phone.md" target="_blank" rel="noopener noreferrer">How to install the app</a>}
+          {import.meta.env.MODE !== 'demo' && !APP && <a class="btn btn-sm" href="https://hyruuk.github.io/hyvault/start.html#3-the-app-on-android" target="_blank" rel="noopener noreferrer">How to install the app</a>}
         </section>
         <section class="settings-keys">
           <h3>Keys</h3>

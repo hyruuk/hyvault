@@ -86,7 +86,7 @@ It runs the commands and tells you what to click. You type the secrets yourself.
 ## 6. Go further
 
 - [A morning brief and a weekly review](agents.md#a-rhythm), when you ask or on a schedule
-- [Your own rules](contract.md) and [your own skills](agents.md#skills)
+- [Your own rules](agents.md#your-own-rules) and [your own skills](agents.md#skills)
 - [Related notes, themes and papers](cli.md#related-notes-themes-and-papers), found by your computer at night
 - [Everything from a terminal](cli.md#everyday-commands)
 - [Updates](operations.md#update-your-installation)

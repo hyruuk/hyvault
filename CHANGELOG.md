@@ -1,12 +1,12 @@
 # Changelog
 
-Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
+Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
 ## 1.2.0 — 2026-12-31
 
 ### Added
 
-- [A front page](https://hyruuk.github.io/hyvault/) that shows what hyvault is, before the documentation. [Set up your vault](docs/start.md) is much shorter.
+- [A front page](https://hyruuk.github.io/hyvault/) that shows what hyvault is, before the documentation. The documentation is less than half as long, and what only developers need has [its own page](docs/developers.md).
 
 ### Changed
 
@@ -19,11 +19,11 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 
 ### Added
 
-- **[Edit without a connection](docs/phone.md#what-it-can-do-offline).** Everything you write in the app is kept on the phone, and sent by itself when the connection returns.
+- **[Edit without a connection](docs/phone.md#without-a-connection).** Everything you write in the app is kept on the phone, and sent by itself when the connection returns.
 - **Changes made in two places are put together**, in the app and on the dashboard online. When the same passage was rewritten twice, both versions stay and you are told.
 - A text you are writing follows its note when the note moves elsewhere, and can be brought back when the note was deleted.
 - **[Photos](docs/phone.md#photos)**: a camera button on notes, projects and journal days. The photo is made lighter, loses its location, and shows in the note.
-- **[The Android app](docs/phone.md#install-it) is on the page of each version**, ready to install. There is nothing to build.
+- **[The Android app](docs/start.md#3-the-app-on-android) is on the page of each version**, ready to install. There is nothing to build.
 - **It updates from there.** The widget shows **Update** when a new version is out. The app asks without a key, and accepts only an update signed like itself.
 
 ### Changed
@@ -35,9 +35,9 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 
 ### By hand
 
-- **An app you built yourself, or got before this version**, is not replaced by the public one, since it has another signature. Open it once with a connection, disconnect it, uninstall it, then [install the public one](docs/phone.md#install-it).
+- **An app you built yourself, or got before this version**, is not replaced by the public one, since it has another signature. Open it once with a connection, disconnect it, uninstall it, then [install the public one](docs/start.md#3-the-app-on-android).
 - **An app that you go on building, and that was connected to a dashboard**, asks for your repository and a key. It keeps what you chose for the widget.
-- **A dashboard online**: `HYVAULT_APK` and `--no-phone` are no longer needed to update it. You can [remove what was made for the phone](app/MOBILE.md#if-your-phone-went-through-the-dashboard) on Cloudflare.
+- **A dashboard online**: `HYVAULT_APK` and `--no-phone` are no longer needed to update it. You can [remove what was made for the phone](app/MOBILE.md#if-your-phone-was-connected-before-version-110) on Cloudflare.
 - `phone_search` in `config.yaml` no longer does anything.
 
 ## 1.0.0 — 2026-12-31
@@ -68,7 +68,7 @@ The first stable version. The app on your phone is now the whole of hyvault, and
 
 ### From now on
 
-- A valid file stays valid, or is [converted for you](docs/operations.md#format-of-the-files).
+- A valid file stays valid, or is [converted for you](docs/developers.md#the-format-of-a-vault).
 - Known limits: editing needs a connection, files cannot be renamed or moved from the app, there is no app for iPhone, and you build the Android app yourself.
 
 ## 0.23.0 — 2026-12-31
@@ -101,7 +101,7 @@ Update the phone app with its button.
 
 ### Added
 
-- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](docs/phone.md#what-it-can-do-offline).
+- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](docs/phone.md#without-a-connection).
 
 ## 0.20.0 — 2026-12-31
 
@@ -111,7 +111,7 @@ Update the phone app with its button, then run `hyvault sync`.
 
 - A search button on the widget, always there. It opens a field with the keyboard ready, then the results on the dashboard.
 - Search finds close words too, after the exact ones: a typing mistake, an unfinished word, a word of the same family. When nothing has all your words, it shows what has the most of them.
-- The format of the files has a number, now 1, in `.hyvault/format`. If it ever changes, `hyvault sync` converts your files in one commit. [What is promised](docs/operations.md#format-of-the-files).
+- The format of the files has a number, now 1, in `.hyvault/format`. If it ever changes, `hyvault sync` converts your files in one commit. [What is promised](docs/developers.md#the-format-of-a-vault).
 - Tests run on every push to this repository.
 
 ### Changed
@@ -141,7 +141,7 @@ Install the phone app again.
 
 ### Added
 
-- In the widget, one tap on a mark of a picture opens what it stands for: a note, a project, a theme, a type of reading or a day. [What each picture opens](docs/phone.md#pictures).
+- In the widget, one tap on a mark of a picture opens what it stands for: a note, a project, a theme, a type of reading or a day. [What each picture opens](docs/phone.md#the-widget).
 - A page for each day, with its finished and planned tasks, and a page for each type of reading.
 - The paper boat catches a bubble with the name of the note it brings back. Tap it to read the note.
 - Up to ten tasks for today on the widget, instead of three.
@@ -186,7 +186,7 @@ Install the phone app again. Set `widget_version` to 12.
 
 ### Added
 
-- [What the assistant may do](docs/contract.md): what it does alone, what it asks first, what it never does. The rules kept in a vault say the same.
+- [What the assistant may do](docs/agents.md#what-it-may-do): what it does alone, what it asks first, what it never does. The rules kept in a vault say the same.
 - A light theme for the dashboard and the widget. Dark stays the default.
 - One search for the whole vault, with the key `/`.
 - Today lists the same reminders and ideas as the phone, with a circle to tick on each task.
@@ -223,7 +223,7 @@ Install the phone app again. Set `widget_version` to 11.
 ### Changed
 
 - One tap on a line of the widget opens its task or note, even if the vault has changed since the last refresh.
-- The phone's credentials, until now read-only, can finish a task that may appear on the widget. [What they can do](docs/phone.md#finish-or-open-a-task).
+- The phone's credentials, until now read-only, can finish a task that may appear on the widget. [What they can do](docs/phone.md#the-widget).
 
 ## 0.13.0 — 2026-12-31
 
