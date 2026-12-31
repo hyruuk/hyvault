@@ -15,7 +15,7 @@ export const RECIPIENTS: Array<[string, string]> = [
 ];
 
 /** Older messages show as a one-line excerpt, long ones are clamped; both open on demand. */
-function MessageBody({ body, resolve, older }: { body: string; resolve: Resolver; older: boolean }) {
+export function MessageBody({ body, resolve, older }: { body: string; resolve: Resolver; older: boolean }) {
   const long = body.length > 500 || body.split('\n').length > 8;
   const [open, setOpen] = useState(false);
   if (!body.trim()) return <p class="muted">(no text)</p>;

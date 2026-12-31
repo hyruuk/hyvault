@@ -41,6 +41,10 @@ When the owner turns on **Today → Widget → Sticky note**, the Android widget
 
 The other lines are computed from the tasks, with or without an assistant. **Soon** has up to three tasks due within seven days, or whose date has passed, and waiting tasks whose `follow_up` has come. **Matters** has up to two pinned or high priority tasks. **Could do** has up to two open tasks of active or permanent projects. It changes every day and starts with tasks whose `proposed` date is within the last week or that today's morning brief proposes. There are seven lines at most in all, counting the assistant's.
 
+### Questions and changes
+
+The [rules](../cli/src/hyvault/files/rules.md) describe both. A message with `choices` becomes a question the owner answers with one tap. The reply carries `answer`. The commits whose subject starts with the assistant's identifier are listed under **What changed**, and an undo is a commit `app: undo "…"`.
+
 ## Change delivery
 
 Every dashboard save that creates a commit also updates one daily message in the same commit when signals are enabled. Its filename follows `handoff/YYYYMMDD-0000-app-to-agent-dashboard-changes.md`. The midnight slot is a stable key. The frontmatter records the actual local creation and update times. The next edit reopens a resolved signal, and the Git log preserves the individual events. Direct Git edits outside the app do not generate these messages.

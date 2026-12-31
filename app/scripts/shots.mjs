@@ -8,7 +8,7 @@ const out = process.argv[2] ?? 'shots';
 const base = process.argv[3] ?? 'http://localhost:8788';
 const executablePath = process.env.CHROME ?? '/usr/bin/google-chrome';
 // a view is a hash route, e.g. notes, graph, themes, notes/<encoded path>
-const views = (process.env.VIEWS ?? 'today,widget,inbox,tasks,projects,messages,watches,notes,graph,themes').split(',');
+const views = (process.env.VIEWS ?? 'today,widget,inbox,tasks,projects,assistant,notes,graph,themes').split(',');
 const schemes = (process.env.SCHEMES ?? 'light,dark').split(',');
 const widths = [
   ['desktop', 1280, 900],

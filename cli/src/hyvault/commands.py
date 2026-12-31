@@ -107,14 +107,22 @@ def _handoff_path(root: Path, to: str, subject: str) -> tuple[Path, str]:
     return core.unique_path(root / "handoff", stem), core.stamp(moment)
 
 
-def handoff_send(root: Path, to: str, subject: str, text: str, **opts) -> tuple[Path, list]:
+def handoff_send(root: Path, to: str, subject: str, text: str, choices: list[str] | None = None,
+                 about: list[str] | None = None, **opts) -> tuple[Path, list]:
     settings = core.settings(root)
     if to.split("@")[0] not in (settings.owner, settings.agent, "code", "any"):
         raise VaultError(f"unknown recipient {to!r} (use: {settings.owner}, {settings.agent}, code, code@<host>, any)")
     subject = _one_line(subject)
     path, created = _handoff_path(root, to, subject)
-    meta = {"type": "handoff", "from": core.me(), "to": to, "subject": subject, "status": "open",
-            "created": created, "source": core.me()}
+    meta = {"type": "handoff", "from": core.me(), "to": to, "subject": subject, "status": "open"}
+    if choices:
+        meta["choices"] = [_one_line(c) for c in choices]
+    if about:
+        missing = [a for a in about if not (root / a).is_file()]
+        if missing:
+            raise VaultError(f"no such file: {', '.join(missing)}")
+        meta["about"] = about
+    meta |= {"created": created, "source": core.me()}
     return path, save(root, {path: core.render(meta, text)}, f"message to {to}: {_short(subject)}", **opts)
 
 

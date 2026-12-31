@@ -134,6 +134,15 @@ def test_every_command_output_passes_check(vault):
     assert check.run(vault).issues == []
 
 
+def test_question_with_choices(vault):
+    put(vault, "tasks/order-seeds.md", "---\ntype: task\ntitle: Order seeds\nstatus: open\ncreated: 2026-12-20\nsource: agent\n---\n")
+    args = ["handoff", "send", "--to", "owner", "--subject", "Keep it?", "t", "--no-commit", "--about", "tasks/order-seeds.md"]
+    vault_cli(vault, *args, "--choice", "Keep", "--choice", "Drop")
+    meta = core.parse(only_file(vault / "handoff").read_text())[0]
+    assert meta["choices"] == ["Keep", "Drop"] and meta["about"] == ["tasks/order-seeds.md"]
+    assert check.run(vault).issues == []
+
+
 def git(root, *args):
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout
 

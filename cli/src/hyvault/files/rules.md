@@ -153,6 +153,35 @@ The message.
 
 Read the messages addressed to you or to `any` that are `open`. Answer with a new file whose `reply_to` is the file name answered, without `.md`, addressed to the original's exact `from`. Then set the original to `done`. Messages to the owner are closed by the owner. A message with `signal: dashboard-v1` only says that the dashboard saved something: read the commits, no reply is needed.
 
+### Question
+
+To ask the owner something, give the answers they can tap. The dashboard shows open questions under **To decide**.
+
+```markdown
+---
+type: handoff
+from: {{agent}}
+to: {{owner}}
+subject: Take up the greenhouse again?
+status: open
+choices: [Take it up, Pause until March, Drop it]     # 1 to 5 short answers
+about: [projects/greenhouse.md]                       # files it is about (optional)
+created: 2030-05-14T09:05
+source: {{agent}}
+---
+Nothing has moved there since February.
+```
+
+- One question per message, understandable on its own, in the owner's language. Ask only what you cannot settle yourself, a few at a time.
+- The answer comes back as a message whose `reply_to` names the question, with `answer` holding the choice word for word. Apply it, set that message to `done`, and write back only if something needs saying. The owner can also answer in their own words, without `answer`.
+- A question set to `done` without a reply was skipped: do not ask it again.
+
+### What the owner sees of your work
+
+The dashboard lists your commits under **What changed**. Write the subject for the owner: what changed, in plain words, not which files (`{{agent}}: file "order the seeds" as a task`). Put unrelated changes in separate commits, so that each can be undone alone.
+
+A commit `app: undo "…"` takes one of yours back. Do not do it again, and leave what it restored, including a capture back in `inbox/`, to the owner.
+
 ## Brief
 
 ```markdown
@@ -211,7 +240,7 @@ What to look for, and how.
 - 2030-05-13 — two new varieties, in the evening brief.
 ```
 
-`schedule` uses the words of `recurrence`, then a time. Before a run, read the file: if it is `paused` or `done`, skip silently. After a run, add a line to `## Log` and update `last_run` and `next_run`. Something the owner must do is a task, not a watch.
+`schedule` uses the words of `recurrence`, then a time. Before a run, read the file: if it is `paused` or `done`, skip silently. After each run, wherever you gave the result, add a line to `## Log` (`- YYYY-MM-DD — what you found`, or that there was nothing new) and update `last_run` and `next_run`: the dashboard shows the last line as the result. Something the owner must do is a task, not a watch.
 
 ## Links and suggestions
 

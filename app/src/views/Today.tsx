@@ -5,13 +5,13 @@ import { isBlocked } from '../../shared/chains';
 import { doneToday, proposedTasks, slugOf, todayTasks, upcoming, type AgendaEntry } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { Gallery } from '../components/Gallery';
+import { Question } from '../components/Question';
 import { StickyLink } from '../components/StickyLink';
 import { TaskRow } from '../components/TaskRow';
 import { AutoTextarea, Empty, Markdown, Section } from '../components/ui';
-import { markDone, sendMessage } from '../lib/actions';
-import { latestBrief, linkResolver, openForOwner, projectsBySlug, projectTitle, who } from '../lib/data';
-import { cap, clockTime, dayMonth, longDate, relDay, when } from '../lib/format';
-import { excerpt } from '../lib/text';
+import { sendMessage } from '../lib/actions';
+import { latestBrief, linkResolver, openForOwner, projectsBySlug, projectTitle } from '../lib/data';
+import { cap, clockTime, dayMonth, longDate, relDay } from '../lib/format';
 import { clock, useStore } from '../store';
 
 const SHOWN_FIRST = 3;
@@ -109,10 +109,11 @@ export function Today() {
       {messages.length > 0 && (
         <Section title={messages.every((m) => m.fm.from === AGENT_ID) ? `Messages from ${AGENT_NAME}` : 'Messages'} id="messages">
           <ul class="messages">
-            {messages.map((m) => (
-              <MessageCard key={m.path} m={m} today={today} />
+            {messages.slice(0, 2).map((m) => (
+              <Question key={m.path} m={m} today={today} />
             ))}
           </ul>
+          {messages.length > 2 && <a class="messages-more" href="#/assistant">See the others</a>}
         </Section>
       )}
 
@@ -156,54 +157,6 @@ function Brief({ brief, today, resolve }: { brief: Item; today: string; resolve:
         {open ? 'Show less' : 'Read brief'}
       </button>
     </section>
-  );
-}
-
-function MessageCard({ m, today }: { m: Item; today: string }) {
-  const [replying, setReplying] = useState(false);
-  const [text, setText] = useState('');
-  const subject = String(m.fm.subject ?? '');
-  return (
-    <li class="message">
-      <div class="message-head">
-        <span class="message-from">{who(m.fm.from)}</span>
-        <span class="muted">{when(String(m.fm.created ?? ''), today)}</span>
-      </div>
-      <p class="message-subject">{subject}</p>
-      {m.body.trim() && <p class="message-excerpt">{excerpt(m.body, 220)}</p>}
-      {replying ? (
-        <form
-          class="reply"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!text.trim()) return;
-            sendMessage(text, { replyTo: m });
-            setText('');
-            setReplying(false);
-          }}
-        >
-          <AutoTextarea label={`Reply to “${subject}”`} value={text} onInput={setText} placeholder="Your reply…" autoFocus />
-          <div class="form-actions">
-            <button class="btn btn-accent btn-sm">Send</button>
-            <button type="button" class="btn btn-quiet btn-sm" onClick={() => setReplying(false)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div class="message-actions">
-          <button type="button" class="btn btn-quiet btn-sm" onClick={() => setReplying(true)}>
-            Reply
-          </button>
-          <button type="button" class="btn btn-quiet btn-sm" onClick={() => markDone([m], subject)}>
-            Got it
-          </button>
-          <a class="btn btn-quiet btn-sm" href="#/messages">
-            Thread
-          </a>
-        </div>
-      )}
-    </li>
   );
 }
 

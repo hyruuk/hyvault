@@ -7,7 +7,6 @@ import { byType, openForOwner } from './lib/data';
 import { refresh, useStore } from './store';
 import { Inbox } from './views/Inbox';
 import { Memory } from './views/Memory';
-import { Messages } from './views/Messages';
 import { Graph } from './views/Graph';
 import { Notes } from './views/Notes';
 import { Projects } from './views/Projects';
@@ -15,15 +14,14 @@ import { Tasks } from './views/Tasks';
 import { Themes } from './views/Themes';
 import { Today } from './views/Today';
 import { Widget } from './views/Widget';
-import { Watches } from './views/Watches';
+import { Assistant } from './views/Assistant';
 
 export const ROUTES = [
   { id: 'today', label: 'Today', key: '1' },
   { id: 'inbox', label: 'Inbox', key: '2' },
   { id: 'tasks', label: 'Tasks', key: '3' },
   { id: 'projects', label: 'Projects', key: '4' },
-  { id: 'messages', label: 'Messages', key: '5' },
-  { id: 'watches', label: 'Watches', key: '6' },
+  { id: 'assistant', label: 'Assistant', key: '5' },
   { id: 'notes', label: 'Notes', key: '7' },
   { id: 'graph', label: 'Graph', key: '8' },
   { id: 'memory', label: 'Memory', key: 'm' },
@@ -38,7 +36,7 @@ const GROUPS: { label: string; views: RouteId[] }[] = [
   { label: 'Tasks', views: ['tasks', 'projects', 'inbox'] },
   { label: 'Library', views: ['notes', 'files', 'graph', 'themes'] },
   { label: 'Memory', views: ['memory'] },
-  { label: 'Assistant', views: ['messages', 'watches'] },
+  { label: 'Assistant', views: ['assistant'] },
 ];
 
 function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<RouteId, boolean>> }) {
@@ -105,10 +103,14 @@ function Sections({ route, marks }: { route: RouteId; marks: Partial<Record<Rout
   );
 }
 
+/** Views that moved: an old link or bookmark still opens the right page. */
+const OLD_ROUTES: Record<string, RouteId> = { messages: 'assistant', watches: 'assistant' };
+
 /** `#/notes/<path>` → {id: 'notes', sub: '<path>'} (sub still URI-encoded). */
 function currentRoute(): { id: RouteId; sub: string } {
   const h = location.hash.replace(/^#\/?/, '');
-  const id = h.split(/[/?]/)[0];
+  const first = h.split(/[/?]/)[0];
+  const id = OLD_ROUTES[first] ?? first;
   const known = ROUTES.find((r) => r.id === id)?.id as RouteId | undefined;
   const sub = known && h[id.length] === '/' ? h.slice(id.length + 1).split('#')[0] : '';
   return { id: known ?? 'today', sub };
@@ -190,7 +192,7 @@ export function App() {
   }, [location.hash, !!s.snap]);
   const marks: Partial<Record<RouteId, boolean>> = {
     inbox: byType(items, 'capture').length > 0,
-    messages: openForOwner(items).length > 0,
+    assistant: openForOwner(items).length > 0,
   };
 
   return (
@@ -239,8 +241,7 @@ export function App() {
               {route === 'inbox' && <Inbox />}
               {route === 'tasks' && <Tasks sub={sub} />}
               {route === 'projects' && <Projects />}
-              {route === 'messages' && <Messages />}
-              {route === 'watches' && <Watches />}
+              {route === 'assistant' && <Assistant />}
               {route === 'memory' && <Memory items={items} sub={sub} />}
               {route === 'files' && <Files sub={sub} items={items} />}
               {route === 'notes' && <Notes sub={sub} />}

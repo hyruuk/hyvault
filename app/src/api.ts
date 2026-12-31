@@ -2,6 +2,8 @@ import { emailEnabled } from './alerts';
 // Thin client for the Pages Functions API.
 
 import { snapshotFromTarball } from '../functions/lib/snapshot';
+import type { ChangesPage } from '../functions/api/changes';
+import type { ChangedFile } from '../shared/changes';
 import type { Change, CreateRequest, Snapshot, WriteRequest, WriteResponse } from '../shared/types';
 
 export class ApiError extends Error {
@@ -89,6 +91,9 @@ export const api = {
   write: (req: WriteRequest) => call<WriteResponse>('POST', '/api/write', { ...req, ref: loaded.ref }),
   create: (req: CreateRequest) => call<WriteResponse>('POST', '/api/create', { ...req, ref: loaded.ref }),
   commit: (changes: Change[], message: string) => call<WriteResponse>('POST', '/api/commit', { changes, message, ref: loaded.ref }),
+  changes: (by: string, page: number) => call<ChangesPage>('GET', `/api/changes?by=${encodeURIComponent(by)}&page=${page}`),
+  changedFiles: (commit: string) => call<{ files: ChangedFile[] }>('GET', `/api/changes?commit=${commit}`),
+  undo: (commit: string, paths: string[], message: string) => call<WriteResponse>('POST', '/api/undo', { commit, paths, message, ref: loaded.ref }),
   refuse: (what: { a: string; b: string } | { paper: string }, message: string) =>
     call<{ commit: string; pairs: Array<[string, string]>; papers?: string[] }>('POST', '/api/refuse', { ...what, message, ref: loaded.ref }),
 };

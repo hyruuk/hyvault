@@ -1,0 +1,32 @@
+.question .tmsg-body { margin-top: 6px; }
+.question-about { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 0.9375rem; }
+.question-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.question-choices .btn { min-height: 40px; max-width: 100%; white-space: normal; text-align: left; }
+
+.change-day + .change-day { margin-top: 18px; }
+.change-date { font-size: 0.8125rem; font-weight: 550; color: var(--muted); margin-bottom: 4px; }
+.change { border-bottom: 1px solid var(--line); }
+.change:last-child { border-bottom: 0; }
+.change-toggle {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 10px 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.change-toggle .icon { flex: none; align-self: center; color: var(--faint); transition: transform 0.15s; }
+.change.is-open .change-toggle .icon { transform: rotate(90deg); }
+.change-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.change-detail { padding: 0 0 14px 24px; font-size: 0.9375rem; }
+.change-files { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.change-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.change-undo-ask { margin: 10px 0 0 -10px; }
+
+.diff { margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--line-strong); font-size: 0.875rem; }
+.diff p { display: flex; gap: 8px; }
+.diff-del { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+
+.watch .disclosure { margin-top: 4px; }
+.watch-result { margin-top: 4px; overflow-wrap: anywhere; }
+.watch-earlier { margin: 8px 0; font-size: 0.875rem; display: flex; flex-direction: column; gap: 6px; }
+.messages-more { display: inline-block; margin-top: 12px; }
+.assistant-more { display: flex; flex-direction: column; gap: 14px; }
+
+@media (prefers-reduced-motion: reduce) { .change-toggle .icon { transition: none; } }

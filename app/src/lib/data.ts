@@ -1,6 +1,7 @@
 import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 // Derived views over the snapshot items.
 
+import { daysBetween, isDate } from '../../shared/dates';
 import { slugOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { buildNoteIndex, noteHref, resolveNote, stemOf, wikilinks, withoutCode, type NoteIndex } from './links';
@@ -192,17 +193,51 @@ export function threads(items: Item[]): Thread[] {
     .sort((a, b) => b.last.localeCompare(a.last));
 }
 
-/** Last line of the "## Log" section of a watch. */
-export function lastLogLine(body: string): string | undefined {
+/** Ready answers of a question, for the owner to tap. */
+export function choicesOf(m: Item): string[] {
+  const list = Array.isArray(m.fm.choices) ? m.fm.choices : [];
+  return [...new Set(list.map((c) => String(c ?? '').trim()).filter(Boolean))].slice(0, 5);
+}
+
+/** The files a message is about: its `about` list, or the task or note it was sent from. */
+export function aboutItems(items: Item[], m: Item): Item[] {
+  const paths = [m.fm.about, m.fm.task_path, m.fm.note_path].flat().filter((p) => typeof p === 'string');
+  return [...new Set(paths)].flatMap((p) => items.find((i) => i.path === p) ?? []);
+}
+
+export interface LogLine {
+  date?: string;
+  text: string;
+}
+
+/** The "## Log" section of a watch, newest first. */
+export function watchLog(body: string): LogLine[] {
   const at = body.search(/^##\s+Log\s*$/m);
-  if (at < 0) return undefined;
-  const lines = body
+  if (at < 0) return [];
+  return body
     .slice(at)
     .split('\n')
     .slice(1)
-    .map((l) => l.trim())
-    .filter((l) => /^[-*]\s+/.test(l));
-  return lines.length ? lines[lines.length - 1].replace(/^[-*]\s+/, '') : undefined;
+    .flatMap((l): LogLine[] => {
+      const text = l.trim().match(/^[-*]\s+(.+)$/)?.[1];
+      if (!text) return [];
+      const dated = text.match(/^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2})?\s*[:—–-]*\s*(.*)$/);
+      return [dated ? { date: dated[1], text: dated[2] } : { text }];
+    })
+    .reverse();
+}
+
+export interface WatchState {
+  last?: LogLine;
+  earlier: LogLine[];
+  /** an active watch whose next run went by, more than a day ago, without a trace */
+  quiet: boolean;
+}
+
+export function watchState(w: Item, today: string): WatchState {
+  const [last, ...earlier] = watchLog(w.body);
+  const next = typeof w.fm.next_run === 'string' ? w.fm.next_run.slice(0, 10) : '';
+  return { last, earlier, quiet: (w.fm.status ?? 'active') === 'active' && isDate(next) && daysBetween(next, today) > 1 };
 }
 
 /** A watch's description: the body before "## Log". */

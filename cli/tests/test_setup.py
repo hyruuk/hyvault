@@ -110,6 +110,19 @@ def test_init(tmp_path):
     assert not (tmp_path / "bad").exists()
 
 
+def test_init_prints_commands_that_work_as_they_are(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(put(tmp_path, "gitconfig", "[user]\nname = t\nemail = t@example.org\n")))
+    root = tmp_path / "my data"  # a space must survive the copy
+    out = CliRunner().invoke(app, ["init", str(root)]).output
+    assert "PRIVATE" in out and "gh repo create my-data --private" in out and "GitLab" in out
+    steps = out.split("On GitHub")[0]
+    for line in re.findall(r"^  (git .+)$", steps, re.M):
+        subprocess.run(["sh", "-c", line], check=True, capture_output=True)
+    log = subprocess.run(["git", "-C", root, "log", "--format=%s", "main"], check=True, capture_output=True, text=True)
+    assert log.stdout == "Start my vault\n"
+    assert " init -b main" not in setup.next_steps(root)
+
+
 def test_github_check(vault):
     cli("--root", vault, "setup", "github", "--no-commit")
     text = (vault / ".github/workflows/hyvault.yml").read_text()

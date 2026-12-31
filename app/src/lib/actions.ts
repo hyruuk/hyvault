@@ -100,7 +100,7 @@ function subjectFrom(text: string): string {
 }
 
 /** New message from Owner; `replyTo` = the answered message (marked done in the same commit). */
-export function sendMessage(text: string, opts: { to?: string; subject?: string; replyTo?: Item; task?: Item; note?: Item } = {}) {
+export function sendMessage(text: string, opts: { to?: string; subject?: string; replyTo?: Item; task?: Item; note?: Item; answer?: string } = {}) {
   const c = clock();
   const { replyTo, task, note } = opts;
   // A follow-up before an agent replies goes to the original recipient.
@@ -119,6 +119,7 @@ export function sendMessage(text: string, opts: { to?: string; subject?: string;
     status: 'open',
     note_path: note?.path ?? replyTo?.fm.note_path,
     task_path: task?.path ?? replyTo?.fm.task_path,
+    answer: opts.answer,
     reply_to: replyTo ? replyTo.path.replace(/^.*\//, '').replace(/\.md$/, '') : undefined,
     created: c.now,
     source: 'app',
@@ -131,6 +132,13 @@ export function sendMessage(text: string, opts: { to?: string; subject?: string;
     ...items.map((i) => (closeOriginal && i.path === replyTo.path ? { ...i, fm: { ...i.fm, ...done } } : i)),
     localItem(path, content),
   ]);
+}
+
+/** One of the `choices` of a question, as a reply the assistant can act on. */
+export async function answer(question: Item, choice: string): Promise<boolean> {
+  const ok = await sendMessage(choice, { replyTo: question, answer: choice });
+  if (ok) toast(`Answered “${choice}”.`);
+  return ok;
 }
 
 /** Mark messages to Owner as done (one commit). */

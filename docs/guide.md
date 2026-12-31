@@ -28,8 +28,7 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | Library | 8 | Graph | Explore explicit links and optional similarity edges. Search or filter by theme. |
 | Library | 9 | Themes | Explore generated groups, keywords and suggested papers. |
 | Memory | M | Memory | Browse dates, filter by file type and follow references to the original files. |
-| Assistant | 5 | Messages | Compose, reply, resolve threads and opt into email alerts. |
-| Assistant | 6 | Watches | Inspect schedules and recent runs. Pause or resume monitoring. |
+| Assistant | 5 | Assistant | Answer its questions, see and undo what it changed, read what its watches found. |
 
 **C** opens Capture. **Ctrl/⌘ + Enter** submits a capture. **R** refreshes the dashboard. The capture hints *task*, *idea* and *journal* help you file the item later. *To Assistant* sends a message directly.
 
@@ -91,4 +90,10 @@ Memory indexes current files using dated fields, dates mentioned in prose, links
 
 ## Work with an assistant
 
-The app works on its own. Connect an assistant to the private repository to exchange threaded messages, prepare briefs, suggest tasks and maintain watches. The dashboard reads watch logs and saves pause/resume changes. The assistant or scheduler runs the checks. [Set up handoffs](agents.md#change-delivery) or [enable optional email signals](../app/MOBILE.md#optional-email-alerts).
+The app works on its own. Connect an assistant to the private repository to exchange messages, prepare briefs, suggest tasks and maintain watches. The Assistant tab has three parts:
+
+- **To decide** — its open questions and messages. Tap one of the ready answers, choose **Something else…** to write your own, or **Skip**. The first two also show on Today.
+- **What changed** — each change it made, newest first, marked *new* since your last visit in this browser. Open one to see the files and the lines that changed. **Undo this change** puts the files back in a new commit. It is not offered once one of them changed again, so later work is never lost. Messages, briefs and watch logs are records and cannot be undone.
+- **Watches** — the last result of each one. **Details** has earlier results, the schedule and Pause. A watch that left no result when it should have says so.
+
+To write to it, use Capture (**C**) with *To Assistant*, or the box at the bottom of Today. The assistant or its scheduler applies the answers and runs the checks. [Set up handoffs](agents.md#change-delivery) or [enable optional email signals](../app/MOBILE.md#optional-email-alerts).

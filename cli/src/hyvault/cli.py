@@ -248,12 +248,14 @@ def handoff_send(
     text: Annotated[str, typer.Argument(help="The message.")],
     to: Annotated[str, typer.Option(help="Recipient: the owner's or the assistant's id, code, code@<host> or any.")],
     subject: Annotated[str, typer.Option(help="One-line subject.")],
+    choice: Annotated[Optional[list[str]], typer.Option(help="A ready answer the owner can tap in the dashboard (repeat, 5 at most).")] = None,
+    about: Annotated[Optional[list[str]], typer.Option(help="A file the message is about, such as tasks/order-the-seeds.md (repeat).")] = None,
     no_commit: NoCommit = False,
     no_push: NoPush = False,
 ):
     """Send a message."""
     root = _root(ctx)
-    path, warnings = commands.handoff_send(root, to, subject, text, **_opts(no_commit, no_push))
+    path, warnings = commands.handoff_send(root, to, subject, text, choices=choice, about=about, **_opts(no_commit, no_push))
     _done(root, path, warnings, no_commit, no_push)
 
 
@@ -386,7 +388,7 @@ def init(
 ):
     """Create an empty vault: folders, settings, rules and formats. Nothing is committed or sent."""
     root = setups.init(path, timezone=timezone, language=language, owner_id=owner, agent_id=agent)
-    typer.echo(f"{root} is ready. Keep it in a separate, private repository.")
+    typer.echo(setups.next_steps(root))
 
 
 @app.command()

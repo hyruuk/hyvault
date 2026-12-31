@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,35 @@ def init(path: Path, **chosen: str) -> Path:
     (root / "AGENTS.md").write_text(formats.fill("AGENTS.md", found), encoding="utf-8")
     formats.sync(root)
     return root
+
+
+def next_steps(root: Path) -> str:
+    """What is left to do by hand after `init`, ready to copy: nothing is committed or sent without the owner."""
+    folder = shlex.quote(str(root))
+    name = shlex.quote(re.sub(r"[^A-Za-z0-9._-]+", "-", root.name).strip("-.") or "my-private-data")
+    git = f"  git -C {folder}"
+    first = [] if (root / ".git").exists() else [f"{git} init -b main"]
+    return "\n".join([
+        f"{root} is ready. Nothing was committed or sent.",
+        "",
+        "Next, save it in its own PRIVATE repository. Anyone who can open the repository can read everything in it.",
+        "",
+        *first,
+        f"{git} add .",
+        f'{git} commit -m "Start my vault"',
+        "",
+        "On GitHub, needed for the web app and the Android widget:",
+        f"  gh repo create {name} --private --source {folder} --push",
+        "",
+        "On another host, such as GitLab: create an empty private repository there, then",
+        f"{git} remote add origin ADDRESS",
+        f"{git} push -u origin main",
+        "",
+        "Then:",
+        f"  hyvault use {folder}        # commands work from any folder",
+        "  hyvault setup github       # check each push (GitHub only)",
+        "  hyvault setup nightly      # related notes and map every night (Linux)",
+    ])
 
 
 def workflow(root: Path) -> Path:

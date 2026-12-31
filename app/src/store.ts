@@ -5,6 +5,7 @@
 // conflict (409) the snapshot is reloaded and a calm notice is shown.
 
 import { useEffect, useReducer } from 'preact/hooks';
+import { UNDO_BATCH } from '../shared/changes';
 import { nowIn } from '../shared/dates';
 import { applyPatch, parseFile, serializeFile, type Frontmatter, type FrontmatterPatch } from '../shared/frontmatter';
 import { guessType } from '../shared/paths';
@@ -245,6 +246,22 @@ export function localItem(path: string, text: string): Item {
 }
 
 export const pathTaken = (path: string) => !!find(path);
+
+/** Put files back as they were before a commit of the assistant, in batches the server accepts. */
+export function undoChange(commit: string, paths: string[], text: string): Promise<boolean> {
+  return enqueue(async () => {
+    try {
+      for (let i = 0; i < paths.length; i += UNDO_BATCH)
+        applyResult(await api.undo(commit, paths.slice(i, i + UNDO_BATCH), `undo "${text.length > 80 ? text.slice(0, 77) + '…' : text}"`));
+      wrote();
+      toast('Undone.');
+      return true;
+    } catch (e) {
+      await onWriteError(e);
+      return false;
+    }
+  });
+}
 
 /** Record a refused link suggestion in knowledge/refused.json (merged on the server). */
 export function refusePair(a: string, b: string, message: string): Promise<boolean> {

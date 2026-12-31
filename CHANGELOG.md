@@ -2,6 +2,20 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.12.0 — 2026-12-31
+
+### Added
+
+- The Assistant tab shows what needs your answer, what your assistant changed and what its watches found.
+- A message can carry `choices`, ready answers to tap, and `about`, the files it concerns. `hyvault handoff send` takes `--choice` and `--about`.
+- Each change made by the assistant can be opened and undone, as long as its files did not change since.
+- `hyvault init` prints the commands that remain: first commit, private repository on GitHub or elsewhere, checks.
+
+### Changed
+
+- The Messages and Watches views are now one page. Old links still work. The form to start a message is gone from it: use Capture or Today.
+- Watches show their last result first, and say when none was written.
+
 ## 0.11.0 — 2026-12-31
 
 ### Added

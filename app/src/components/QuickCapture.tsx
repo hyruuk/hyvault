@@ -44,7 +44,7 @@ export function QuickCapture({ onClose }: { onClose: () => void }) {
     onClose();
     if (hint === 'agent') {
       const ok = await sendMessage(t, { to: AGENT_ID });
-      if (ok) toast(`Sent to ${AGENT_NAME}.`, 4500, { href: '#/messages', label: 'view' });
+      if (ok) toast(`Sent to ${AGENT_NAME}.`, 4500, { href: '#/assistant', label: 'view' });
     } else {
       const path = await addCapture(t, hint ?? undefined);
       if (path) toast('Saved to inbox.', 4500, { href: '#/inbox', label: 'view' });

@@ -52,6 +52,32 @@
     "reply_to": {
       "type": "string",
       "description": "file name (without .md) of the message answered"
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "description": "ready answers to a question, that the owner can tap in the dashboard"
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the choice tapped, repeated word for word in the reply"
+    },
+    "about": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^/].*\\.md$"
+      },
+      "uniqueItems": true,
+      "description": "files the message is about, as paths from the root of the vault"
     }
   },
   "required": [

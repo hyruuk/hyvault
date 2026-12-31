@@ -3,6 +3,8 @@
 import { signalForDay, type AgentSignal } from './signal';
 import { fromBase64, fromUtf8, gitBlobSha, toBase64, utf8 } from './bytes';
 import { parseFile, patchFile } from '../../shared/frontmatter';
+import type { ChangedFile } from '../../shared/changes';
+import { isContentPath } from '../../shared/paths';
 import type { Change, FileResult } from '../../shared/types';
 
 export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -74,6 +76,28 @@ export class GitHub {
     const res = await this.request('GET', `/repos/${this.repo}/commits/${encodeURIComponent(ref)}`, undefined, 'application/vnd.github.sha');
     if (!res.ok) throw await this.error(res, `resolve ${ref}`);
     return (await res.text()).trim();
+  }
+
+  /** One page of a branch's history, newest first. */
+  async listCommits(ref: string, page: number): Promise<{ commits: Array<{ sha: string; message: string; date: string }>; more: boolean }> {
+    const per = 100;
+    const list = await this.json<Array<{ sha: string; commit: { message: string; committer: { date: string } } }>>(
+      'GET', `/repos/${this.repo}/commits?sha=${encodeURIComponent(ref)}&per_page=${per}&page=${page}`);
+    return { commits: list.map((c) => ({ sha: c.sha, message: c.commit.message, date: c.commit.committer.date })), more: list.length === per };
+  }
+
+  /** The content files a commit touched. `parent` is null for a merge or the first commit. A rename is a removal and an addition. */
+  async commitFiles(sha: string): Promise<{ parent: string | null; files: ChangedFile[] }> {
+    type Raw = { filename: string; previous_filename?: string; status: string; sha: string | null; patch?: string };
+    const c = await this.json<{ parents: Array<{ sha: string }>; files?: Raw[] }>('GET', `/repos/${this.repo}/commits/${sha}`);
+    const files = (c.files ?? []).flatMap((f): ChangedFile[] => {
+      const diff = f.patch?.slice(0, 6000);
+      if (f.status === 'removed') return [{ path: f.filename, kind: 'removed', sha: null, diff }];
+      if (f.status === 'renamed' && f.previous_filename)
+        return [{ path: f.previous_filename, kind: 'removed', sha: null }, { path: f.filename, kind: 'added', sha: f.sha, diff }];
+      return [{ path: f.filename, kind: f.status === 'added' || f.status === 'copied' ? 'added' : 'edited', sha: f.sha, diff }];
+    });
+    return { parent: c.parents.length === 1 ? c.parents[0].sha : null, files: files.filter((f) => isContentPath(f.path)) };
   }
 
   /** Follow GitHub's signed archive redirect once, without the API credentials. */
