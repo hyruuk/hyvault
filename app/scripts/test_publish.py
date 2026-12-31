@@ -23,6 +23,7 @@ class PublishTests(unittest.TestCase):
     def test_anonymous(self, build):
         request = build.return_value.open
         self.assertFalse(publish.protected(HOST, '/', 'team'))
+        self.assertNotIn('Python', build.return_value.addheaders[0][1])
         for code, destination, widget, expected in [
             (302, 'https://team.cloudflareaccess.com/login', False, True),
             (302, 'https://team.cloudflareaccess.com.example.org', False, False),

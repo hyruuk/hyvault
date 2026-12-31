@@ -41,6 +41,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def protected(host, path, team, widget=False):
     opener = urllib.request.build_opener(NoRedirect)
+    opener.addheaders = [('User-Agent', 'hyvault-setup')]  # Cloudflare blocks Python's default one
     try:
         with opener.open('https://' + host + path, timeout=15):
             return False

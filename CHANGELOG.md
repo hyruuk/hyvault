@@ -2,6 +2,12 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.10.1 — 2026-12-30
+
+### Fixed
+
+- The setup and update scripts no longer report a protected site as exposed. Cloudflare was blocking Python's default user agent.
+
 ## 0.10.0 — 2026-12-30
 
 First numbered version. Earlier work was not versioned.
