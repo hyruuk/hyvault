@@ -33,6 +33,8 @@ class Version(unittest.TestCase):
         version = json.loads((root / 'app/package.json').read_text())['version']
         lock = json.loads((root / 'app/package-lock.json').read_text())
         self.assertEqual((lock['version'], lock['packages']['']['version']), (version, version))
+        desktop, lock = (json.loads((root / f'desktop/{name}.json').read_text()) for name in ('package', 'package-lock'))
+        self.assertEqual((desktop['version'], lock['version'], lock['packages']['']['version']), (version,) * 3)
         self.assertIn(f'\nversion = "{version}"\n', (root / 'cli/pyproject.toml').read_text())
         self.assertEqual(re.search(r'^## (\d\S*)', (root / 'CHANGELOG.md').read_text(), re.M)[1], version)
 

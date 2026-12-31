@@ -63,15 +63,22 @@ You need Android 13 or later.
 
 ## 4. The app on your computer
 
-You need [Node.js 24](https://nodejs.org). From the folder where you ran step 1:
+Download it from [the latest version](https://github.com/hyruuk/hyvault/releases/latest), and open the file:
 
-```sh
-cd hyvault/app
-npm ci
-VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
-```
+| Your computer | The file |
+| --- | --- |
+| Windows | `hyvault-X.Y.Z-windows.exe` |
+| Mac with an Apple chip | `hyvault-X.Y.Z-mac-arm64.dmg` |
+| Mac with an Intel chip | `hyvault-X.Y.Z-mac-x64.dmg` |
+| Ubuntu, Debian | `hyvault-X.Y.Z-linux.deb` |
+| Another Linux | `hyvault-X.Y.Z-linux.AppImage` |
 
-Open [localhost:8788](http://localhost:8788). The next time, only the last command is needed.
+The first time, Windows and macOS warn that they do not know who made it:
+
+- **Windows**: **More info**, then **Run anyway**.
+- **macOS**: drag hyvault to Applications and open it. Then, in **System Settings → Privacy & Security**, choose **Open Anyway**.
+
+Then connect it as [on the phone](#3-the-app-on-android), steps 2 and 3. It works without a connection too, and tells you when there is a newer version.
 
 ## 5. The web app, on Cloudflare
 

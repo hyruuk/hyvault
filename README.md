@@ -8,7 +8,7 @@
 | --- | --- |
 | ![Daily tasks beneath the hills](docs/images/today.png) | ![Opening a branch of conference notes](docs/images/tree.png) |
 
-**[On your phone](docs/phone.md)**, the same vault and a widget for today, straight from your repository:
+**[On your phone](docs/phone.md)**, the same vault and a widget for today. **[On your computer](docs/start.md#4-the-app-on-your-computer)**, an app for Windows, macOS and Linux.
 
 ![The app: today, a note, the graph and the widget](docs/images/phone.png)
 

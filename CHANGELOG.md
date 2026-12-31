@@ -2,6 +2,12 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
+## Next
+
+### Added
+
+- **[The app for Linux, Windows and macOS](docs/start.md#4-the-app-on-your-computer)**: the whole vault in a window of its own, with or without a connection. An installer, no terminal.
+
 ## 1.2.0 — 2026-12-31
 
 ### Added

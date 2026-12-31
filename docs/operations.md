@@ -2,7 +2,7 @@
 
 ## Update your installation
 
-The Android app offers its updates itself. For the rest, from the folder where you cloned hyvault:
+The Android app offers its updates itself. The app on your computer says when there is one: download it and open it, as the first time. For the rest, from the folder where you cloned hyvault:
 
 ```sh
 cd hyvault

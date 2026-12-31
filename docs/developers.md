@@ -52,6 +52,20 @@ bash android/build-local.sh
 
 The first time, it downloads several hundred megabytes of Android tools into your cache and asks you to accept their licences. On another system, open the `android` folder in Android Studio, after `npm ci && npm run app` in `app`. Send the `.apk` to your phone. An app you built looks for no update: build a newer one on the same computer, since each one signs with its own key, and keep `~/.android/debug.keystore` backed up.
 
+### The app for computers
+
+`desktop/` puts the same pages in a window, with [Electron](https://www.electronjs.org). `desktop/src/vault.js` keeps the key and passes requests on to GitHub, under the same rules as the phone app. With Node.js 24:
+
+```sh
+(cd app && npm ci)
+cd desktop && npm ci
+npm test
+npm start          # opens it
+npm run build      # the installers of this system, in dist/
+```
+
+The `desktop` workflow installs and uses the app on Linux, Windows and macOS after each push. When a release is published on GitHub, it builds the installers again and adds them to it. They are not signed by a company that Windows or Apple knows, which is why both ask before the first opening.
+
 ## Publish a version
 
 Versions follow `MAJOR.MINOR.PATCH` and are listed in the [changelog](../CHANGELOG.md).
@@ -61,7 +75,7 @@ Versions follow `MAJOR.MINOR.PATCH` and are listed in the [changelog](../CHANGEL
 - **Patch**: fixes and small adjustments.
 - **Phone app**: it carries the version in which it last changed, set as `appVersion` in `android/build.gradle`. A release that changes only the site leaves it alone, and phones are told only when there is something to install. Every release carries the app all the same. Android's own number is computed from it.
 
-To release, set the same version in `app/package.json`, `app/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`. Then [attach the phone app](#publish-the-phone-app).
+To release, set the same version in `app/package.json`, `app/package-lock.json`, `desktop/package.json`, `desktop/package-lock.json`, `cli/pyproject.toml` and `cli/uv.lock`, set `appVersion` in `android/build.gradle` if the phone app changed, add a changelog entry, commit, then tag `vX.Y.Z`. Then [attach the phone app](#publish-the-phone-app).
 
 Before publishing, look at the tracked files, the Git history and the screenshots: no private data, no key.
 

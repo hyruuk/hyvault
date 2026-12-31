@@ -1,7 +1,7 @@
 {
   "name": "hyvault",
   "productName": "hyvault",
-  "version": "1.3.0",
+  "version": "1.2.0",
   "description": "A calm place for your tasks and notes, kept in order by your assistant.",
   "homepage": "https://hyruuk.github.io/hyvault/",
   "author": "hyvault contributors <contributors@hyvault.invalid>",
@@ -10,7 +10,7 @@
   "type": "module",
   "main": "src/main.js",
   "scripts": {
-    "pages": "cd ../app && vite build --mode app --outDir ../desktop/pages",
+    "pages": "npm --prefix ../app run app -- --outDir ../desktop/pages",
     "start": "npm run pages && electron .",
     "test": "node --test test/*.test.js",
     "build": "electron-builder --publish never"
