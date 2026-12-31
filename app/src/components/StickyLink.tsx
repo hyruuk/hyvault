@@ -5,6 +5,7 @@ import { findRef, pageRef } from '../../shared/refs';
 import type { Item } from '../../shared/types';
 import { fileHref } from '../lib/data';
 import { readKnowledge } from '../lib/knowledge';
+import { replace } from '../nav';
 import { clock, getState } from '../store';
 
 /** `#/today/open?id=t…`: a line tapped in app version 0.14 or later (see shared/refs.ts). */
@@ -39,8 +40,8 @@ export function StickyLink({ items }: { items: Item[] }) {
     void (path ? Promise.resolve(items.find((i) => i.path === path)) : findRef(items, ref)).then(async (item) => {
       const page = item ? undefined : await pageOf(ref, (readKnowledge(getState().snap?.knowledge).themes ?? []).map((t) => t.id), clock().date);
       if (!live) return;
-      if (item) location.replace(fileHref(item));
-      else if (page) location.replace(`#/${page}`);
+      if (item) replace(fileHref(item));
+      else if (page) replace(`#/${page}`);
       else say('This is no longer in your vault. Refresh the widget.');
     });
     return () => { live = false; };
