@@ -147,6 +147,8 @@ public class Today extends AppWidgetProvider {
         if (update) {
             card.setTextColor(R.id.update,look.onAccent);
             card.setInt(R.id.update,"setBackgroundResource",look.light ? R.drawable.pill_light : R.drawable.pill);
+            int side = Math.round(12*c.getResources().getDisplayMetrics().density);
+            card.setViewPadding(R.id.update,side,0,side,0); // a new background takes the padding away
             card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(c),PendingIntent.FLAG_IMMUTABLE));
         }
         boolean heading = settings.optBoolean("showHeader",true);
