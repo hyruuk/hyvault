@@ -30,6 +30,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started live task widget that checks its owner's private repository on GitHub for changes until stopped."/>
         </service>
+        <provider android:name=".Photo" android:authorities="${applicationId}.photo" android:exported="false" android:grantUriPermissions="true"/>
         <receiver android:name=".Today" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/today"/>

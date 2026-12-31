@@ -33,8 +33,9 @@ export class MemoryGitHub {
 
   get head(): Commit { return this.commits[0]; }
 
+  /** As in an archive of the vault: without its photos. */
   files(): Array<{ path: string; data: Uint8Array }> {
-    return [...this.head.files].flatMap(([path, text]) => (text === null ? [] : [{ path, data: utf8(text) }]));
+    return [...this.head.files].flatMap(([path, text]) => (text === null || path.startsWith('attachments/') ? [] : [{ path, data: utf8(text) }]));
   }
 
   private id() { return (++this.made).toString(16).padStart(40, '0'); }

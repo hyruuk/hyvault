@@ -35,9 +35,9 @@ const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }
 const OFFLINE = new Set(['commit', 'create', 'picture', 'write']);
 type File = { path: string; data: Uint8Array };
 
-/** The vault as it is on this phone, changes that wait included. What is written here waits too. */
+/** The vault as it is on this phone, changes that wait included. What is written here waits too, unless it is `sent` already. */
 class Kept extends GitHub {
-  constructor(private alone: Alone, private files: File[], private tried: boolean) { super('', alone.repo); }
+  constructor(private alone: Alone, private files: File[], private how: { tried?: boolean; sent?: string }) { super('', alone.repo); }
 
   private text(path: string) {
     const file = this.files.find((f) => f.path === path);
@@ -64,8 +64,10 @@ class Kept extends GitHub {
   override async commitChanges(changes: Change[], message: string) {
     const { texts, files, merged } = await prepare(changes, (path) => this.getFile(path), (sha) => this.blob(sha));
     const photos = changes.flatMap(({ path, picture }) => (picture === undefined ? [] : [{ path, bytes: fromBase64(picture) }]));
-    for (const { path, bytes } of photos) await this.alone.pictures.put(path, bytes, true);
-    this.alone.waiting.add(message, [...photos.map(({ path }) => ({ path, picture: true as const })), ...texts], this.tried);
+    for (const { path, bytes } of photos) await this.alone.pictures.put(path, bytes, this.how.sent === undefined);
+    const all = [...photos.map(({ path }) => ({ path, picture: true as const })), ...texts];
+    if (this.how.sent !== undefined) this.alone.waiting.saved(message, all, this.how.sent);
+    else this.alone.waiting.add(message, all, this.how.tried);
     return { commit: '', files, ...(merged.length ? { merged } : {}) };
   }
 }
@@ -144,6 +146,7 @@ export class Alone {
     const saved = !fresh && kept !== '';
     if (!saved && await this.sendWaiting()) this.shell.changed();
     const sha = saved ? kept : await this.gh.resolveRef(ref);
+    if (!saved) this.waiting.reached(sha);
     const files = new Map((await this.files(sha)).map((f) => [f.path, f]));
     for (const path of this.waiting.paths()) {
       const file = files.get(path), text = this.waiting.over(path, file && fromUtf8(file.data));
@@ -151,14 +154,14 @@ export class Alone {
       else files.set(path, { path, data: utf8(text) });
     }
     const snap = await snapshotFromFiles([...files.values()], { repo, ref, sha });
-    const waiting = this.waiting.list().length, both = saved ? [] : this.waiting.both();
+    const waiting = this.waiting.left, both = saved ? [] : this.waiting.both();
     const stuck = waiting && this.waiting.stuck ? this.explain(this.waiting.stuck, this.lost) ?? this.waiting.stuck.message : undefined;
     return json({ ...snap, ...(saved ? { saved } : {}), ...(waiting ? { waiting } : {}), ...(stuck ? { stuck } : {}), ...(both.length ? { both } : {}) });
   }
 
   /** What was written offline. A failure never hides the vault: it is tried again at the next refresh. */
   async sendWaiting(): Promise<boolean> {
-    if (!this.waiting.list().length) return false;
+    if (!this.waiting.left) return false;
     const send = async () => {
       try { return await this.waiting.send(await this.writer(), this.ref); } catch { return false; }
     };
@@ -195,17 +198,20 @@ export class Alone {
     if (!post) return run(writer);
 
     // What waits goes first, so that a change follows the ones before it.
-    const before = this.lost;
+    const before = this.lost, kept = about(this.shell).sha;
     this.unsure = false;
     if (await this.sendWaiting()) this.shell.changed();
     if (this.lost === before) {
       const res = await run(writer);
-      if (res.ok) this.shell.changed();
+      if (res.ok) {
+        this.shell.changed();
+        // A copy too old for this change does not matter: the next one has it.
+        if (OFFLINE.has(name) && kept) await run(new Kept(this, await this.files(kept), { sent: kept })).catch(() => undefined);
+      }
       if (res.status < 500 || this.lost === before) return res;
     }
-    const { sha } = about(this.shell);
-    if (!OFFLINE.has(name) || !sha) throw new TypeError('offline');
-    const res = await run(new Kept(this, await this.files(sha), this.unsure));
+    if (!OFFLINE.has(name) || !kept) throw new TypeError('offline');
+    const res = await run(new Kept(this, await this.files(kept), { tried: this.unsure }));
     if (!res.ok) return res;
     this.shell.changed(); // asks for the widget's next refresh, which waits for a connection
     return json({ ...await res.json() as WriteResponse, waiting: true }, res.status);

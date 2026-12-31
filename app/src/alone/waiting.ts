@@ -25,6 +25,8 @@ interface Entry {
   changes: Waited[];
   /** perhaps sent already: the answer may have been lost */
   tried?: true;
+  /** On GitHub already, but not in the copy kept here, which is this commit. */
+  sent?: string;
 }
 
 const name = (path: string) => path.slice(path.lastIndexOf('/') + 1);
@@ -54,12 +56,26 @@ export class Waiting {
 
   private save(list: Entry[]) { this.write(this.key, list); }
 
+  /** How many changes are nowhere else. */
+  get left() { return this.list().filter((e) => e.sent === undefined).length; }
+
+  /** Shown until a newer copy has it: the app may be closed before. */
+  saved(message: string, changes: Waited[], copy: string) {
+    this.save([...this.list(), { id: crypto.randomUUID(), message, changes, sent: copy }]);
+  }
+
+  /** GitHub gave this commit. */
+  reached(sha: string) {
+    const list = this.list(), rest = list.filter((e) => e.sent === undefined || e.sent === sha);
+    if (rest.length < list.length) this.save(rest);
+  }
+
   add(message: string, changes: Waited[], tried = false) {
     const list = this.list(), [change] = changes;
     // Ten steps ticked in a note are one change. Not once it may have left: GitHub could already hold a part of it.
     const same = changes.length === 1 && typeof change.text === 'string' && !tried
       ? list.findLast((e) => e.changes.some((c) => c.path === change.path)) : undefined;
-    if (same && !same.tried && same.changes.length === 1 && typeof same.changes[0].text === 'string') {
+    if (same && !same.tried && same.sent === undefined && same.changes.length === 1 && typeof same.changes[0].text === 'string') {
       same.changes[0].text = change.text;
       if (!same.message.includes(message.replace(/^app: /, '')) && same.message.length < 200) same.message += `, ${message.replace(/^app: /, '')}`;
     } else list.push({ id: crypto.randomUUID(), message, changes, ...(tried ? { tried } : {}) });
@@ -103,7 +119,8 @@ export class Waiting {
     let sent = false;
     const held = new Set<string>();
     this.stuck = undefined;
-    for (const { id } of this.list()) {
+    for (const { id, sent: gone } of this.list()) {
+      if (gone !== undefined) continue;
       const entry = this.list().find((e) => e.id === id);
       if (!entry) continue;
       const paths = entry.changes.map((c) => c.path);

@@ -236,6 +236,24 @@ describe('changes made without a connection', () => {
     expect(p.github.head.parent!.sha).toBe(before);
   });
 
+  it('shows what was saved online before the connection went, and does not send it again', async () => {
+    const p = phone(), note = await p.leave();
+    p.state.offline = false;
+    expect((await p.edit(note.sha, note.body + '\nNight.\n')).data.waiting).toBeUndefined();
+    const { sha } = p.github.head;
+    p.state.offline = true;
+    const shown = (await p.call('/api/snapshot')).data;
+    expect(shown.waiting).toBeUndefined();
+    const item = shown.items.find((i: any) => i.path === PATH);
+    expect(item.body).toContain('Night.');
+    p.state.offline = false;
+    await p.edit(item.sha, item.body + '\nDawn.\n');
+    await p.back();
+    expect(p.github.head.parent!.sha).toBe(sha);
+    expect(p.text()).toContain('Night.\n\nDawn.');
+    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
+  });
+
   it('puts it together with a change made elsewhere', async () => {
     const p = phone(), note = await p.leave();
     await p.edit(note.sha, note.body.replace('Morning', 'Early morning'));
@@ -342,6 +360,7 @@ describe('photos', () => {
     const { data } = await add(p, note);
     expect(data.files.map((f: any) => f.path)).toEqual([PATH]);
     expect(p.github.head.parent!.files.has(PHOTO)).toBe(false);
+    expect(p.drawer.kept.get(PHOTO)!.waiting).toBe(false);
     expect(p.text(PHOTO)).toMatch(/^picture:/);
     expect(p.text('attachments/.gitattributes')).toBe('* export-ignore\n');
     expect(await bytes(PHOTO)).toBe(JPEG);

@@ -20,6 +20,8 @@ public class Vault extends Activity {
     private String opened = "";
     private long crashed;
     private boolean shown, ready;
+    /** The page that waits for a photo. */
+    private ValueCallback<Uri[]> photo;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -61,6 +63,7 @@ public class Vault extends Activity {
             return;
         }
         if (web!=null) { frame.removeAllViews(); web.destroy(); web = null; }
+        photo = null;
         try {
             Pages pages = new Pages(this,host,sealed) {
                 @JavascriptInterface @Override public void colour(String value) {
@@ -98,6 +101,17 @@ public class Vault extends Activity {
             web.setBackgroundColor(Color.TRANSPARENT);
             web.setWebChromeClient(new WebChromeClient() {
                 @Override public boolean onJsConfirm(WebView view, String url, String question, JsResult answer) { ask(question,answer); return true; }
+
+                @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> to, FileChooserParams asked) {
+                    photo(null);
+                    photo = to;
+                    try { startActivityForResult(Photo.camera(Vault.this),1); }
+                    catch (ActivityNotFoundException | SecurityException none) {
+                        photo(null);
+                        Toast.makeText(Vault.this,"No camera app opens on this phone.",Toast.LENGTH_LONG).show();
+                    }
+                    return true;
+                }
             });
             frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
             opened = host+sealed;
@@ -108,6 +122,23 @@ public class Vault extends Activity {
             startActivity(new Intent(this,Setup.class));
             finish();
         }
+    }
+
+    private void photo(Uri[] taken) {
+        ValueCallback<Uri[]> to = photo;
+        photo = null;
+        if (to!=null) to.onReceiveValue(taken);
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code,result,data);
+        if (code!=1) return;
+        boolean taken = result==RESULT_OK && Photo.taken(this);
+        // Android may close the pages while the camera uses the memory of the phone.
+        if (taken && photo==null) Toast.makeText(this,"The phone ran out of memory for this photo. Take it again.",Toast.LENGTH_LONG).show();
+        photo(taken && photo!=null ? new Uri[]{Photo.uri(this)} : null);
+        if (taken) new android.os.Handler(getMainLooper()).postDelayed(() -> Photo.clear(getApplicationContext()),120_000); // read by then
+        else Photo.clear(this);
     }
 
     /** A question of the page, such as “Discard changes?”, without the address that a web view would put above it. */

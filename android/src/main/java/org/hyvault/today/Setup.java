@@ -536,7 +536,7 @@ public class Setup extends Activity {
             card.addView(line);
             button(line,"Change",false,() -> { connecting = true; draw(); });
             button(line,"Disconnect",false,() -> show(dialog().setTitle("Disconnect this phone?")
-                .setMessage("The keys, the copy of your vault and the settings of the widget are erased from the phone. Your vault on GitHub does not change. A text you have not saved, or captured without a connection, is lost. To cancel the key itself, delete it on GitHub.")
+                .setMessage("The keys, the copy of your vault and the settings of the widget are erased from the phone. Your vault on GitHub does not change. What you wrote without a connection, and is not on GitHub yet, is lost. To cancel the key itself, delete it on GitHub.")
                 .setNegativeButton("Cancel",null).setPositiveButton("Disconnect",(d,w) -> disconnect())));
             return;
         }
@@ -657,6 +657,7 @@ public class Setup extends Activity {
         Gallery.clear(this);
         p.edit().clear().apply();
         Copy.clear(this);
+        Photo.clear(this);
         android.webkit.WebStorage.getInstance().deleteAllData();
         try { Refresh.store().deleteEntry("widget"); } catch (Exception ignored) {}
         connecting = false;

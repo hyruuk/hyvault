@@ -56,7 +56,7 @@ final class GitHub {
         if (!rest.matches("[!-~]*") || rest.contains("#") || rest.contains("\\")) return false;
         switch (method) {
             case "GET": return rest.isEmpty() || rest.matches("/(commits|contents|git)([/?].*)?");
-            case "POST": return rest.matches("/git/(trees|commits)");
+            case "POST": return rest.matches("/git/(trees|commits|blobs)");
             case "PATCH": return rest.matches("/git/refs/heads/[^?]+");
             case "PUT": return rest.matches("/contents/[^?]+");
             default: return false;
@@ -68,6 +68,10 @@ final class GitHub {
 
     /** What the pages may change: tasks, notes and messages (app/shared/paths.ts). Never the rules, the skills or the settings of an assistant. */
     static boolean writable(String path) { return FILE.matcher(path).matches(); }
+
+    /** A new photo, and the file that keeps photos out of the archive (app/shared/paths.ts). */
+    static boolean photo(String path) { return path.matches("attachments/\\d{4}/\\d{8}-\\d{6}-[a-z0-9]{4}[.]jpg"); }
+    static boolean photoRule(String path, String content) { return path.equals("attachments/.gitattributes") && content.equals("* export-ignore\n"); }
 
     Answer send(String method, String path, String accept, String body) throws IOException {
         if (!allowed(method,path)) throw new SecurityException("Not a request for this vault");

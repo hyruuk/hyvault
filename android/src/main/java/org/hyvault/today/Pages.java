@@ -112,11 +112,19 @@ class Pages extends WebViewClient {
             if (method.equals("PUT"))
                 fine = branch.equals(asked.optString("branch")) && GitHub.writable(Uri.decode(path.substring((home+"/contents/").length())));
             else if (method.equals("PATCH")) fine = path.equals(home+"/git/refs/heads/"+Uri.encode(branch)) && !asked.optBoolean("force",true);
+            // A JPEG, in base64. It is nowhere until a commit names it.
+            else if (path.equals(home+"/git/blobs")) fine = "base64".equals(asked.optString("encoding")) && asked.optString("content").startsWith("/9j/");
             else if (path.equals(home+"/git/trees")) {
                 JSONArray tree = asked.getJSONArray("tree");
                 fine = asked.optString("base_tree").matches("[0-9a-f]{40}");
-                for (int i=0;i<tree.length();i++)
-                    fine &= "100644".equals(tree.getJSONObject(i).optString("mode")) && GitHub.writable(tree.getJSONObject(i).getString("path"));
+                for (int i=0;i<tree.length();i++) {
+                    JSONObject file = tree.getJSONObject(i);
+                    String name = file.getString("path");
+                    // A photo by its id, a text by its words. Without either, the file is removed.
+                    boolean known = !file.isNull("sha");
+                    fine &= "100644".equals(file.optString("mode")) && (known ? GitHub.photo(name) && !file.has("content")
+                        : GitHub.writable(name) || GitHub.photoRule(name,file.optString("content")));
+                }
             }
         } catch (JSONException | IndexOutOfBoundsException odd) { fine = false; }
         if (!fine) throw new SecurityException();

@@ -46,7 +46,7 @@ async function commits() {
   const list = await ask('GET', '/commits');
   return Promise.all(list.slice(0, 30).map(async ({ sha, commit: { message } }) => {
     const { files: changed } = await ask('GET', `/commits/${sha}`);
-    const text = async ({ filename, status }) => [filename, status === 'removed' ? null
+    const text = async ({ filename, status }) => [filename, status === 'removed' ? null : filename.endsWith('.jpg') ? 'a photo'
       : Buffer.from((await ask('GET', `/contents/${encodeURIComponent(filename)}?ref=${sha}`)).content, 'base64').toString()];
     // The first commit holds the whole vault.
     return { sha, message, files: changed.length > 20 ? {} : Object.fromEntries(await Promise.all(changed.map(text))) };
