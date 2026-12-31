@@ -35,7 +35,7 @@ To update an installation that `publish.py` has already set up, describe it once
 
 ```json
 {
-  "version": "0.20.0",
+  "version": "0.21.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -50,7 +50,7 @@ To update an installation that `publish.py` has already set up, describe it once
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.20.0
+git fetch --tags && git checkout v0.21.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -60,7 +60,7 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules and skills kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.20.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.21.0#subdirectory=cli"
 hyvault sync
 ```
 
@@ -105,14 +105,15 @@ For a deleted file, inspect the history in a separate private clone. Restore jus
 
 ## Android checks
 
-From the repository root with JDK 17, test the timer and both notification layouts without an emulator.
+From the repository root with JDK 17, test the timer, both notification layouts and the search without an emulator.
 
 ```sh
 cd android
 out=$(mktemp -d)
-javac -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines}.java checks/*.java
+javac -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines,Finder}.java checks/*.java
 java -ea -cp "$out" org.hyvault.today.CycleCheck
 java -ea -cp "$out" org.hyvault.today.TaskLinesCheck
+java -ea -cp "$out" org.hyvault.today.FinderCheck
 ```
 
 On a phone, keep two pictures and set them to change every 20 minutes. Confirm only one is visible, the arrows wrap around, and a swipe inside the sun gallery changes the home widget. Refresh halfway through a cycle to check that sync keeps the active picture. Turn off rotation and confirm manual navigation still works. If the launcher retains an old layout, remove and re-add the widget without uninstalling the app.

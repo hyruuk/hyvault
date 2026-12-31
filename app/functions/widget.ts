@@ -1,7 +1,8 @@
 import { selectionRevision, widgetPoints } from '../shared/points';
 import { aggregateHeader } from './lib/widget-header';
 // Access service credentials authorize this route only, never /api: read the
-// feed, and tick a task it shows (lib/check.ts).
+// feed, tick a task it shows (lib/check.ts), and copy the vault when its
+// config.yaml allows it (lib/copy.ts).
 import { nowIn, addDays } from '../shared/dates';
 import { slugOf } from '../shared/tasks';
 import { refusedSet } from '../shared/refused';
@@ -16,6 +17,7 @@ import { guessType, isContentPath } from '../shared/paths';
 import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
 import { itemRef } from '../shared/refs';
 import { checkTask } from './lib/check';
+import { vaultCopy } from './lib/copy';
 import { firstSettings, phoneSettings, type PhoneSettings } from '../shared/phone';
 import type { Item } from '../shared/types';
 import { type GitHub, HttpError } from './lib/github';
@@ -193,6 +195,7 @@ export async function onRequest({ request, env }: Ctx) {
     }
   }
   try {
+    if (new URL(request.url).searchParams.has('copy')) return await vaultCopy(request, github(env), refOf(env));
     const version = Number(env.WIDGET_VERSION);
     return await feed(request, github(env), refOf(env), Number.isSafeInteger(version) && version > 0 ? version : 1, undefined, env.HYVAULT_TIMEZONE);
   } catch {

@@ -2,6 +2,14 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.21.0 — 2026-12-31
+
+Update the phone app with its button.
+
+### Added
+
+- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](app/MOBILE.md#search-on-the-phone).
+
 ## 0.20.0 — 2026-12-31
 
 Update the phone app with its button, then run `hyvault sync`.

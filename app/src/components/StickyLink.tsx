@@ -13,6 +13,9 @@ export function openRef(hash: string): string | undefined {
   return route === '#/today/open' ? new URLSearchParams(query).get('id') ?? '' : undefined;
 }
 
+/** `#/today/open?path=…`: a result of the search in app version 0.21 or later. */
+const openPath = (hash: string) => (openRef(hash) === undefined ? null : new URLSearchParams(hash.split('?')[1]).get('path'));
+
 /** A mark of a picture that stands for several files opens the page that lists them. */
 export async function pageOf(ref: string, themes: string[], today: string): Promise<string | undefined> {
   const pages = [
@@ -32,7 +35,8 @@ export function StickyLink({ items }: { items: Item[] }) {
     say(location.hash.startsWith('#/today/sticky') ? 'Update the phone app to open its lines from here.' : '');
     if (ref === undefined) return;
     let live = true;
-    void findRef(items, ref).then(async (item) => {
+    const path = openPath(location.hash);
+    void (path ? Promise.resolve(items.find((i) => i.path === path)) : findRef(items, ref)).then(async (item) => {
       const page = item ? undefined : await pageOf(ref, (readKnowledge(getState().snap?.knowledge).themes ?? []).map((t) => t.id), clock().date);
       if (!live) return;
       if (item) location.replace(fileHref(item));

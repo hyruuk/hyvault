@@ -3,7 +3,7 @@ def widgetHost = providers.gradleProperty('widgetHost').getOrElse('')
 if (widgetHost && !(widgetHost ==~ /[a-z0-9.-]+/)) throw new GradleException('Expected an HTTPS hostname')
 // The hyvault version in which this app last changed. Android also wants a
 // number that only grows: 1.2.3 gives 10203.
-def appVersion = '0.20.0'
+def appVersion = '0.21.0'
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 android {
     buildFeatures { buildConfig true }

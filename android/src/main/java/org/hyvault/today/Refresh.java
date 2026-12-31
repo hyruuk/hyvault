@@ -101,6 +101,34 @@ public class Refresh extends JobService {
         } finally { conn.disconnect(); }
     }
 
+    /** Save the vault to a file. Its commit, null when it has not changed, empty when the vault does not allow it. */
+    static String copy(String host, String sealed, String since, java.io.File to, long most) throws Exception {
+        HttpsURLConnection conn = open(host,sealed,"?copy=1"+(since.isEmpty() ? "" : "&since="+since));
+        try {
+            int code = conn.getResponseCode();
+            if (code==204) return null;
+            String type = conn.getContentType();
+            if (code==403 && type!=null && type.startsWith("application/json")) {
+                try (InputStream error = conn.getErrorStream()) {
+                    if (new String(error.readNBytes(200),StandardCharsets.UTF_8).contains("phone_search_off")) return "";
+                }
+            }
+            String commit = conn.getHeaderField("X-Vault-Commit");
+            // A dashboard before 0.21 answers with the feed.
+            if (code==200 && commit==null && type!=null && type.startsWith("application/json")) return "";
+            if (code!=200 || commit==null || !commit.matches("[0-9a-f]{40}")) throw new SecurityException();
+            try (InputStream in = conn.getInputStream(); OutputStream out = new java.io.FileOutputStream(to)) {
+                byte[] part = new byte[1<<16];
+                long total = 0;
+                for (int n; (n = in.read(part))>=0; ) {
+                    if ((total += n)>most) throw new SecurityException();
+                    out.write(part,0,n);
+                }
+            }
+            return commit;
+        } finally { conn.disconnect(); }
+    }
+
     static class LiveDisabled extends Exception {}
 
     static final class Result {

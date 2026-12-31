@@ -546,6 +546,7 @@ public class Setup extends Activity {
         boolean first = !p.contains("sealed");
         stopService(new Intent(this,Live.class));
         SharedPreferences.Editor edit = p.edit();
+        if (!h.equals(p.getString("host",""))) Copy.clear(this);
         if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest");
         edit.putString("host",h).putString("sealed",sealed).apply();
         id.setText("");
@@ -565,6 +566,7 @@ public class Setup extends Activity {
         getSystemService(JobScheduler.class).cancelAll();
         Gallery.clear(this);
         p.edit().clear().apply();
+        Copy.clear(this);
         try { Refresh.store().deleteEntry("widget"); } catch (Exception ignored) {}
         connecting = false;
         draw();
