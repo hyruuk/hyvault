@@ -658,6 +658,7 @@ public class Setup extends Activity {
         p.edit().clear().apply();
         Copy.clear(this);
         Photo.clear(this);
+        Pages.clear(this);
         android.webkit.WebStorage.getInstance().deleteAllData();
         try { Refresh.store().deleteEntry("widget"); } catch (Exception ignored) {}
         connecting = false;

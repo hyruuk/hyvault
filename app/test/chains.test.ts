@@ -148,7 +148,8 @@ async function app(files: Record<string, string>) {
   const archive = await gzip(buildTar(Object.entries(files).map(([slug, fm]) => ({ path: `test/tasks/${slug}.md`, content: `---\ntype: task\ntitle: ${slug}\n${fm}\n---\n` }))));
   const { fn, calls } = mockFetch([
     ({ url }) => url.startsWith('/api/snapshot') ? new Response(archive as BodyInit, { headers: { 'Content-Type': 'application/gzip', 'X-Vault-Repo': 'o/r', 'X-Vault-Ref': 'main', 'X-Vault-Sha': 'a'.repeat(40) } }) : undefined,
-    ({ url }) => url === '/api/commit' || url === '/api/write' ? jsonRes({ commit: 'b'.repeat(40), files: [] }) : undefined,
+    ({ url, body }) => url === '/api/commit' || url === '/api/write' ? jsonRes({ commit: 'b'.repeat(40),
+      files: (body.changes ?? [body]).map((c: { path: string; content?: null }) => ({ path: c.path, sha: c.content === null ? null : 'c'.repeat(40) })) }) : undefined,
   ]);
   vi.stubGlobal('fetch', fn);
   vi.stubGlobal('localStorage', { getItem: () => null });

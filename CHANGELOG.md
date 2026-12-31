@@ -8,8 +8,8 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.
 
 - **[Edit without a connection](docs/phone.md#what-it-can-do-offline).** Everything you write in the app is kept on the phone, and sent by itself when the connection returns.
 - **Changes made in two places are put together**, in the app and on the dashboard online. When the same passage was rewritten twice, both versions stay and you are told.
+- A text you are writing follows its note when the note moves elsewhere, and can be brought back when the note was deleted.
 - **[Photos](docs/phone.md#photos)**: a camera button on notes, projects and journal days. The photo is made lighter, loses its location, and shows in the note.
-
 - **[The Android app](docs/phone.md#install-it) is on the page of each version**, ready to install. There is nothing to build.
 - **It updates from there.** The widget shows **Update** when a new version is out. The app asks without a key, and accepts only an update signed like itself.
 

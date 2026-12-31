@@ -184,8 +184,18 @@ export function rebase(from: Content, change: { fm?: FrontmatterPatch; body?: st
 
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
+/** Whether two texts found under one name are about different things, not two states of one file. */
+export function another(from: Content, to: Content): boolean {
+  if (from.fm.id !== undefined && to.fm.id !== undefined) return !same(from.fm.id, to.fm.id);
+  if (from.fm.created === undefined || to.fm.created === undefined || same(from.fm.created, to.fm.created)) return false;
+  const words = new Set(from.body.split('\n').map((l) => l.trim()).filter(Boolean));
+  return words.size > 0 && !to.body.split('\n').some((l) => words.has(l.trim()));
+}
+
 /** Whether a file is another one, moved to a new folder. Two files may have the same name: `others` had it before. */
 export function movedTo(from: { path: string; fm: Frontmatter }, to: { path: string; fm: Frontmatter }, others: string[] = []): boolean {
-  return to.path !== from.path && nameOf(to.path) === nameOf(from.path) && !others.includes(to.path) && same(from.fm.type, to.fm.type)
+  if (to.path === from.path || others.includes(to.path)) return false;
+  if (from.fm.id !== undefined && to.fm.id !== undefined) return same(from.fm.id, to.fm.id);
+  return nameOf(to.path) === nameOf(from.path) && same(from.fm.type, to.fm.type)
     && ['id', 'created'].every((key) => from.fm[key] === undefined || same(from.fm[key], to.fm[key]));
 }

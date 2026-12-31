@@ -33,13 +33,15 @@ class Drawer implements Pictures {
 function phone() {
   const github = new MemoryGitHub(new Map(FILES), []);
   const held = new Map<string, { method: string; path: string; body: string }>();
-  const state = { sha: '', offline: false, archives: 0, changed: 0, asked: [] as string[], status: 0, lose: '' };
+  const state = { sha: '', offline: false, archives: 0, changed: 0, asked: [] as string[], status: 0, lose: '', full: false };
   const kept = new Map<string, Uint8Array>();
+  const notes = new Map<string, string>();
   const shell: Shell = {
     about: () => JSON.stringify({ repo: 'sam/vault', ref: 'main', sha: state.sha }),
     hold: (method, path, body) => { held.set(String(held.size), { method, path, body }); return String(held.size - 1); },
     changed: () => { state.changed++; },
     forget: () => { state.sha = ''; kept.clear(); },
+    keep: (name, text) => { notes.set(name, text); return !state.full; }, kept: (name) => notes.get(name) ?? '',
     colour: () => {}, settings: () => {}, ready: () => {}, answer: () => {},
   };
   const real = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -63,11 +65,11 @@ function phone() {
     }
     return github.fetch('https://api.github.com' + path, { method, headers: init?.headers, body: method === 'GET' ? undefined : body });
   });
+  const stored = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
   const drawer = new Drawer();
   const alone = new Alone(shell, real as typeof fetch, drawer);
   vi.stubGlobal('fetch', alone.fetch);
-  const stored = new Map<string, string>();
-  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
   const call = async (path: string, body?: unknown) => {
     const res = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {});
     return { status: res.status, data: await res.json() as any };
@@ -92,7 +94,7 @@ function phone() {
   /** The connection goes as soon as GitHub has taken a change. */
   const dropAfter = () => { const was = real.getMockImplementation()!, from = state.asked.length;
     real.mockImplementation(async (i, init) => { const res = await was(i, init); if (state.asked.slice(from).some((a) => a.startsWith('PATCH'))) { state.offline = true; real.mockImplementation(was); } return res; }); };
-  return { widget, item, write, dropAfter, alone, call, github, state, drawer, elsewhere, leave, edit, text, back, damage: (sha: string) => kept.set(sha, utf8('not an archive')) };
+  return { shell, stored, widget, item, write, dropAfter, alone, call, github, state, drawer, elsewhere, leave, edit, text, back, damage: (sha: string) => kept.set(sha, utf8('not an archive')) };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -156,13 +158,18 @@ describe('the pages inside the app', () => {
     expect(github.head.sha).toBe(sha);
 
     // The first answer was lost: the same capture is not saved twice. Another file of that name is left alone.
-    localStorage.setItem('hyvault.waiting:sam/vault', JSON.stringify([
-      { path: capture.path, text: github.head.files.get(capture.path), message: 'app: again' },
+    // Version 1.0.0 kept them in the storage of the pages.
+    const p = phone(), FOG = '---\ntype: capture\n---\nFog.\n';
+    await p.elsewhere(capture.path, () => FOG);
+    p.stored.set('hyvault.waiting:sam/vault', JSON.stringify([
+      { path: capture.path, text: FOG, message: 'app: again' },
       { path: capture.path, text: 'Something else\n', message: 'app: other' },
     ]));
-    await call('/api/snapshot?fresh=1');
-    expect(github.head.files.get('inbox/20260504-0800-fog-2.md')).toBe('Something else\n');
-    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
+    await p.widget(0).sendWaiting();
+    expect(p.text(capture.path)).toBe(FOG);
+    expect(p.text('inbox/20260504-0800-fog-2.md')).toBe('Something else\n');
+    expect(p.alone.waiting.left).toBe(0);
+    expect(p.stored.size).toBe(0);
   });
 
   it('keeps a message made offline, and files a waiting capture', async () => {
@@ -258,7 +265,7 @@ describe('changes made without a connection', () => {
     await p.back();
     expect(p.github.head.parent!.sha).toBe(sha);
     expect(p.text()).toContain('Night.\n\nDawn.');
-    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
+    expect(p.shell.kept('waiting')).toBe('[]');
   });
 
   it('puts it together with a change made elsewhere', async () => {
@@ -451,7 +458,7 @@ describe('nothing that someone wrote is lost', () => {
     await p.back();
     expect(p.text()).toMatch(/Early morning[\s\S]*Late evening[\s\S]*Theirs/);
     await p.back();
-    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
+    expect(p.shell.kept('waiting')).toBe('[]');
   });
 
   it('puts a change behind the one that GitHub refused', async () => {
@@ -497,6 +504,93 @@ describe('nothing that someone wrote is lost', () => {
   });
 });
 
+describe('files that move or change name while something waits', () => {
+  const FILED = 'notes/permanent/Tides.md', MOON = 'notes/fleeting/Moon.md';
+  const file = async (p: ReturnType<typeof phone>, change = (t: string) => t) => { const t = p.text()!; await p.elsewhere(FILED, () => change(t)); await p.elsewhere(PATH, () => null); };
+
+  it('tells the page where the file is now', async () => {
+    const p = phone(), note = await p.leave();
+    const one = await p.edit(note.sha, note.body + '\nFirst.\n');
+    await file(p, (t) => t.replace('Evening.', 'Theirs.\n\nEvening.'));
+    p.state.offline = false;
+    const two = await p.edit(one.data.files[0].sha, one.data.files[0].body + '\nSecond.\n');
+    expect(two.data.files).toEqual([expect.objectContaining({ path: FILED }), { path: PATH, sha: null }]);
+    await p.write(FILED, two.data.files[0].sha, { body: two.data.files[0].body + '\nThird.\n' });
+    expect(p.text(FILED)).toMatch(/Theirs[.]\n\nEvening[.]\n\nFirst[.]\n\nSecond[.]\n\nThird[.]\n$/);
+  });
+
+  it('keeps one note when the first try failed', async () => {
+    for (const lose of [false, true]) {
+      const p = phone(), note = await p.leave();
+      const one = await p.edit(note.sha, note.body + '\nFirst.\n');
+      await file(p);
+      const real = p.github.fetch.bind(p.github);
+      let once = 0;
+      if (lose) p.state.lose = 'PATCH';
+      else p.github.fetch = async (url, init) => (init?.method === 'PATCH' && !once++ ? new Response('{}', { status: 502 }) : real(url, init));
+      await p.back().catch(() => undefined);
+      p.state.offline = true;
+      expect((await p.call('/api/snapshot')).data.items.filter((i: any) => i.path.endsWith('/Tides.md')).map((i: any) => i.path)).toEqual([FILED]);
+      const two = await p.edit(one.data.files[0].sha, one.data.files[0].body + '\nSecond.\n');
+      expect(two.status).toBe(200);
+      p.state.offline = false;
+      const mine = two.data.files.find((f: any) => f.sha);
+      await p.write(mine.path, mine.sha, { body: mine.body + '\nThird.\n' });
+      await p.back();
+      expect(p.text() ?? null).toBeNull();
+      expect(p.text(FILED)).toMatch(/Evening[.]\n\nFirst[.]\n\nSecond[.]\n\nThird[.]\n$/);
+    }
+  });
+
+  it('leaves the note of someone else alone when a name was taken', async () => {
+    const p = phone(), THEIRS = '---\ntype: note\n---\nTheir moon.\n';
+    await p.leave();
+    const one = await p.call('/api/create', { path: MOON, fm: { type: 'note' }, body: 'My moon.\n', message: 'c', ref: 'main' });
+    const two = await p.call('/api/commit', { message: 'photo', ref: 'main', changes: [{ path: PHOTO, picture: JPEG }, { path: MOON, body: 'My moon.\n\nPhoto.\n', sha: one.data.files[0].sha }] });
+    await p.elsewhere(MOON, () => THEIRS);
+    p.state.offline = false;
+    await p.write(MOON, two.data.files.find((f: any) => f.path === MOON).sha, { body: 'My moon.\n\nPhoto.\n\nFull.\n' });
+    await p.back();
+    expect(p.text(MOON)).toBe(THEIRS);
+    expect(p.text('notes/fleeting/Moon-2.md')).toContain('My moon.\n\nPhoto.\n\nFull.');
+  });
+
+  it('sends the others when one cannot be put together', async () => {
+    const p = phone(), path = 'journal/2026/2026-05-04.md', BROKEN = '---\ntitle: a: b\n---\nTheirs.\n';
+    const note = await p.leave();
+    await p.call('/api/create', { path, fm: { type: 'journal', date: '2026-05-04' }, body: 'Mine.\n', message: 'c', ref: 'main' });
+    await p.edit(note.sha, 'Behind.\n');
+    await p.elsewhere(path, () => BROKEN);
+    await p.back();
+    expect(p.text(path)).toBe(BROKEN + '\nMine.\n');
+    expect(p.text()).toContain('Behind.');
+
+    const q = phone(), other = await q.leave();
+    await q.call('/api/commit', { message: 'photo', ref: 'main', changes: [{ path: PHOTO, picture: JPEG }] });
+    await q.edit(other.sha, 'Behind.\n');
+    q.drawer.get = async () => { throw new Error('The photos cannot be read.'); };
+    expect(await q.back()).toMatchObject({ waiting: 1, stuck: 'The photos cannot be read.' });
+    expect(q.text()).toContain('Behind.');
+  });
+
+  it('shows the newer copy that the widget downloaded', async () => {
+    const p = phone(), note = await p.leave();
+    p.state.offline = false;
+    await p.edit(note.sha, 'Mine.\n');
+    await p.elsewhere(PATH, (t) => t + '\nTheirs.\n');
+    const widget = p.widget(0);
+    await widget.newer(async () => widget.files(await widget.gh.resolveRef('main')));
+    p.state.offline = true;
+    expect((await p.item(PATH)).body).toContain('Theirs.');
+  });
+
+  it('says so when the phone is full', async () => {
+    const p = phone(), note = await p.leave();
+    p.state.full = true;
+    expect(await p.edit(note.sha, 'Mine.\n')).toMatchObject({ status: 413, data: { message: 'There is no room left on this phone.' } });
+  });
+});
+
 describe('the pages, when the file changed elsewhere', () => {
   const LIST = '---\ntype: note\nkind: fleeting\n---\nMorning.\n\n- [ ] one\n- [ ] two\n';
   async function open() {
@@ -534,11 +628,11 @@ describe('the pages, when the file changed elsewhere', () => {
   it('puts both together when a refused text is saved again', async () => {
     const { p, actions, note } = await open(), original = note().body, text = original.replace('Morning.', 'Early morning.');
     p.state.status = 502;
-    expect(await actions.saveFileBody(note(), text, original)).toBe(false);
+    expect(await actions.saveFileBody(note(), text, { fm: note().fm, body: original })).toBe(false);
     p.state.status = 0;
     await p.elsewhere(PATH, theirs);
     await p.call('/api/snapshot?fresh=1');
-    expect(await actions.saveFileBody(note(), text, original)).toBe(true);
+    expect(await actions.saveFileBody(note(), text, { fm: note().fm, body: original })).toBe(true);
     expect(p.text()).toMatch(/Early morning[\s\S]*Theirs/);
   });
 
@@ -546,7 +640,7 @@ describe('the pages, when the file changed elsewhere', () => {
     const { p, store, actions, note } = await open(), was = note();
     await p.elsewhere(PATH, () => null);
     const reading = store.refresh(true);
-    expect(await actions.saveFileBody(was, 'Kept.\n', was.body)).toBe(true);
+    expect(await actions.saveFileBody(was, 'Kept.\n', was)).toBe(true);
     await reading;
     expect(p.text()).toContain('Kept.');
 
@@ -564,10 +658,24 @@ describe('the pages, when the file changed elsewhere', () => {
     await p.elsewhere(to, () => LIST);
     await p.elsewhere(PATH, () => null);
     const reading = store.refresh(true);
-    expect(await actions.saveFileBody(was, was.body + '\nNight.\n', was.body)).toBe(true);
+    expect(await actions.saveFileBody(was, was.body + '\nNight.\n', was)).toBe(true);
     await reading;
     expect(p.text(to)).toContain('Night.');
     expect(p.text() ?? null).toBeNull();
+  });
+
+  it('does not write in another note that took the name', async () => {
+    const { p, store, actions } = await open(), path = 'notes/fleeting/Moon.md', THEIRS = '---\ntype: note\nid: "2"\n---\nTheir moon.\n';
+    p.state.offline = true;
+    await store.createItem(path, { type: 'note', kind: 'fleeting', id: '1' }, 'My moon.', 'c');
+    const mine = store.getState().snap!.items.find((i) => i.path === path)!;
+    await p.elsewhere(path, () => THEIRS);
+    p.state.offline = false;
+    await store.refresh(true);
+    expect(await actions.saveFileBody(mine, mine.body + '\nFull.\n', mine)).toBe(true);
+    expect(p.text(path)).toBe(THEIRS);
+    expect(p.text('notes/fleeting/Moon-2.md')).toContain('My moon.\n\nFull.');
+    expect(store.getState().snap!.items.find((i) => i.path === path)!.body).toContain('Their moon.');
   });
 
   it('says which value gave way', async () => {

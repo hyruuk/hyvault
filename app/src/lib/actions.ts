@@ -309,9 +309,9 @@ export async function createNote(kind: string, title: string, text: string, tags
   return ok ? path : null;
 }
 
-/** Save an edited body; `original` = the text the editor started from. */
-export function saveFileBody(item: Item, body: string, original: string) {
-  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, { fm: item.fm, body: original });
+/** Save an edited body; `from` = what the editor started from. */
+export function saveFileBody(item: Item, body: string, from: Pick<Item, 'fm' | 'body'>) {
+  return patchItem(item.path, { updated: clock().now }, `edit ${item.type} ${q(fileTitle(item))}`, body, from);
 }
 
 const newPicture = () => {

@@ -15,6 +15,10 @@ export interface Shell {
   hold(method: string, path: string, body: string): string;
   /** The copy kept here cannot be read. */
   forget(): void;
+  /** Keep a text on the disk, before anything else happens. False when there is no room. `name`: a word. */
+  keep(name: string, text: string): boolean;
+  /** That text, or '' when there never was one. */
+  kept(name: string): string;
   /** The vault was changed from these pages: the widget is out of date. */
   changed(): void;
   /** Colour of the page, for the bars of the system around it. */

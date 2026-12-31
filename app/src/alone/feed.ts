@@ -12,7 +12,7 @@ async function answer(query: string, body: string | null, version: number): Prom
   const { timezone } = await alone.names();
   const url = 'https://app.invalid/widget' + query;
   await alone.sendWaiting();
-  if (body === null) return feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone);
+  if (body === null) return alone.newer(() => feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone));
   return checkTask(new Request(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }), await alone.writer(), alone.ref, timezone);
 }
 

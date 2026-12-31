@@ -2,8 +2,10 @@ package org.hyvault.today;
 
 import android.content.Context;
 import android.net.Uri;
+import android.util.AtomicFile;
 import android.webkit.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
@@ -59,6 +61,36 @@ class Pages extends WebViewClient {
         String id = UUID.randomUUID().toString();
         held.put(id,new String[]{method,path,body});
         return id;
+    }
+
+    /** What was written without a connection. On the disk when this returns: a web view writes its own storage later, and the phone may close the app before. */
+    @JavascriptInterface public boolean keep(String name, String text) {
+        AtomicFile file = new AtomicFile(kept(app,Home.repo(host),name));
+        FileOutputStream out = null;
+        try {
+            out = file.startWrite();
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(out);
+            return true;
+        } catch (IOException full) {
+            file.failWrite(out);
+            return false;
+        }
+    }
+
+    @JavascriptInterface public String kept(String name) {
+        try { return new String(new AtomicFile(kept(app,Home.repo(host),name)).readFully(),StandardCharsets.UTF_8); }
+        catch (IOException none) { return ""; }
+    }
+
+    private static File kept(Context c, String repo, String name) {
+        if (!name.matches("[a-z]{1,9}")) throw new SecurityException();
+        return new File(new File(c.getFilesDir(),"kept"),repo.replace('/','~')+"~"+name);
+    }
+
+    static void clear(Context c) {
+        File[] files = new File(c.getFilesDir(),"kept").listFiles();
+        if (files!=null) for (File file : files) file.delete();
     }
 
     @JavascriptInterface public void changed() { app.getMainExecutor().execute(() -> Refresh.schedule(app,false)); }

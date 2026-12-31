@@ -4,7 +4,7 @@ import { signalForDay, type AgentSignal } from './signal';
 import { fromBase64, fromUtf8, gitBlobSha, toBase64, utf8 } from './bytes';
 import { parseFile, patchFile } from '../../shared/frontmatter';
 import type { ChangedFile } from '../../shared/changes';
-import { mergeFile } from '../../shared/merge';
+import { another, mergeFile } from '../../shared/merge';
 import { isContentPath, PICTURES_RULE } from '../../shared/paths';
 import type { Change, FileResult, Merge, WriteResponse } from '../../shared/types';
 
@@ -63,6 +63,7 @@ export async function prepare(changes: Change[], read: (path: string) => Promise
     }
     const start = moved && cur && blob ? await blob(ch.sha!) : null;
     if (moved && start === null) throw conflict(`${ch.path} changed elsewhere`);
+    if (start !== null && another(parseFile(start), parseFile(cur!.text))) throw conflict(`${ch.path} is another file now`);
     if (ch.content !== undefined && ch.sha === undefined && cur) throw conflict(`${ch.path} already exists`);
     if (ch.content === undefined && !cur) throw conflict(`${ch.path} is gone`);
     let text = ch.content ?? patchFile(start ?? cur!.text, ch.fm ?? {}, ch.body);

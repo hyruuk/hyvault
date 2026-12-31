@@ -10,8 +10,8 @@ import { useEffect, useReducer } from 'preact/hooks';
 import { UNDO_BATCH } from '../shared/changes';
 import { nowIn } from '../shared/dates';
 import { applyPatch, parseFile, serializeFile, type Frontmatter, type FrontmatterPatch } from '../shared/frontmatter';
-import { movedTo, rebase, sameContent } from '../shared/merge';
-import { guessType } from '../shared/paths';
+import { another, movedTo, rebase, sameContent } from '../shared/merge';
+import { guessType, uniquePath } from '../shared/paths';
 import { addPair, addPaper } from '../shared/refused';
 import type { Change, Item, Merge, Snapshot, WriteResponse } from '../shared/types';
 import { api, ApiError, loaded } from './api';
@@ -227,10 +227,11 @@ function resolve({ from, content, ...ch }: FromChange, others: string[], merged:
     if (!now?.sha || !sameContent(from, now)) throw elsewhere(ch.path);
     return { path: ch.path, content, sha: now.sha };
   }
-  const there = now?.sha ? now : state.snap?.items.find((i) => i.sha && movedTo({ path: ch.path, fm: from.fm }, i, others));
+  const there = now?.sha && !another(from, now) ? now : state.snap?.items.find((i) => i.sha && movedTo({ path: ch.path, fm: from.fm }, i, others));
   if (!there) {
     if (ch.body === undefined) throw elsewhere(ch.path);
-    return { path: ch.path, content: serializeFile(applyPatch(from.fm, ch.fm ?? {}), ch.body) }; // deleted meanwhile: the words come back
+    // Deleted meanwhile, or its name went to another file: the words come back.
+    return { path: now ? uniquePath(ch.path, pathTaken) : ch.path, content: serializeFile(applyPatch(from.fm, ch.fm ?? {}), ch.body) };
   }
   const { both, lost, ...change } = rebase(from, ch, there);
   if (both || lost) merged.push({ path: there.path, both, lost });
@@ -245,8 +246,10 @@ function send(paths: string[], job: (merged: Merge[]) => Promise<WriteResponse>)
     for (let again = false; ; again = true) {
       const merged: Merge[] = [];
       try {
-        applyResult(await job(merged), merged);
-        for (const path of paths) before.delete(path);
+        const res = await job(merged);
+        applyResult(res, merged);
+        // Saved under another path: what is at this one was not changed.
+        putBack(paths.filter((path) => !res.files.some((f) => f.path === path)));
         wrote();
         return true;
       } catch (e) {

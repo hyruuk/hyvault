@@ -114,7 +114,7 @@ export class Alone {
   constructor(private shell: Shell, private real: typeof fetch, pictures?: Pictures) {
     this.gh = new GitHub('kept by the app', this.repo, this.send);
     this.pictures = pictures ?? new PhonePictures(this.repo);
-    this.waiting = new Waiting(this.repo, this.pictures);
+    this.waiting = new Waiting(shell, this.repo, this.pictures);
   }
 
   get repo() { return about(this.shell).repo; }
@@ -171,6 +171,7 @@ export class Alone {
     const sha = saved ? kept : await this.gh.resolveRef(ref);
     const files = new Map((await this.files(sha)).map((f) => [f.path, f]));
     if (!saved) this.waiting.reached(sha, saves);
+    await this.waiting.settle([...files.keys()], (path) => { const file = files.get(path); return file && fromUtf8(file.data); });
     for (const path of this.waiting.paths()) {
       const file = files.get(path), text = this.waiting.over(path, file && fromUtf8(file.data));
       if (text === undefined) files.delete(path);
@@ -180,6 +181,13 @@ export class Alone {
     const waiting = this.waiting.left, merged = saved ? [] : this.waiting.told();
     const stuck = waiting && this.waiting.stuck ? this.explain(this.waiting.stuck, this.lost) ?? this.waiting.stuck.message : undefined;
     return json({ ...snap, ...(saved ? { saved } : {}), ...(waiting ? { waiting } : {}), ...(stuck ? { stuck } : {}), ...(merged.length ? { merged } : {}) });
+  }
+
+  /** Something that may download a newer copy: what it has is no longer shown from here. */
+  async newer<T>(job: () => Promise<T>): Promise<T> {
+    const saves = this.waiting.saves(), out = await job();
+    this.waiting.reached(about(this.shell).sha, saves);
+    return out;
   }
 
   private lastMade(): Made | undefined { return this.made; }
@@ -229,10 +237,18 @@ export class Alone {
     this.made = undefined;
     // What waited may have found its file under another name. The page learns it from the answer.
     const asked = await Promise.resolve().then(() => JSON.parse(String(init.body)) as Asked).catch((): Asked => ({}));
+    const old: string[] = [];
     for (const c of inside(asked)) if (c.sha) {
       const to = this.waiting.went(c.path!, c.sha);
-      if (to !== c.path) { c.path = to; init = { ...init, body: JSON.stringify(asked) }; }
+      if (to === c.path) continue;
+      old.push(c.path!);
+      c.path = to;
+      init = { ...init, body: JSON.stringify(asked) };
     }
+    const answer = async (res: Response, more: Partial<WriteResponse> = {}) => {
+      const out = await res.json() as WriteResponse;
+      return json({ ...out, files: [...out.files, ...old.map((path) => ({ path, sha: null }))], ...more }, res.status);
+    };
     const offline = OFFLINE.has(name) && kept !== '';
     // GitHub refused an earlier change to the same file: this one waits behind it.
     if (this.lost === before && !(offline && this.waiting.holds(inside(asked).map((c) => c.path!)))) {
@@ -243,14 +259,14 @@ export class Alone {
         const made = this.lastMade();
         if (made && kept) try { this.waiting.saved(made.texts, kept); } catch { /* as above */ }
       }
-      if (res.status < 500 || this.lost === before) return res;
+      if (res.status < 500 || this.lost === before) return res.ok && old.length ? answer(res) : res;
     }
     if (!offline) throw new TypeError('offline');
     const made = this.unsure ? this.lastMade() : undefined;
     const res = await run(new Kept(this, await this.files(kept), made && { sha: made.sha, date: made.date, now: made.texts, told: made.merged, to: [] }));
     if (!res.ok) return res;
     this.shell.changed(); // asks for the widget's next refresh, which waits for a connection
-    return json({ ...await res.json() as WriteResponse, waiting: true }, res.status);
+    return answer(res, { waiting: true });
   }
 
   /** What to tell the owner when GitHub does not give the vault, when there is something to tell. */

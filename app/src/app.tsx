@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Workspace, OpenFiles } from './components/Workspace';
+import { LostDrafts, Workspace, OpenFiles } from './components/Workspace';
 import { File } from './views/File';
 import { QuickCapture } from './components/QuickCapture';
 import { Settings } from './components/Settings';
@@ -270,6 +270,7 @@ export function App() {
               {s.offline && globalThis.hyvault ? <p class="notice notice-soft">Offline. What you change is kept here and sent with the next connection.</p>
                 : s.error && <p class="notice notice-soft">Could not refresh. {s.error} {login}</p>}
               {!s.error && s.snap.stuck && <p class="notice notice-soft">A change made on this phone could not be sent yet. {s.snap.stuck}</p>}
+              <LostDrafts />
               {route === 'today' && <Today />}
               {route === 'inbox' && <Inbox />}
               {route === 'tasks' && <Tasks sub={sub} />}

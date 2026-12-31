@@ -4,7 +4,9 @@ import { about } from '../alone/shell';
 import type { Item } from '../../shared/types';
 import { fileHref, fileTitle } from '../lib/data';
 import { keepPhoto, saveFileBody } from '../lib/actions';
-import { getState, toast } from '../store';
+import { another, movedTo } from '../../shared/merge';
+import { guessType, uniquePath } from '../../shared/paths';
+import { createItem, getState, pathTaken, toast } from '../store';
 import { PhotoButton } from './PhotoButton';
 import { Icon } from './ui';
 import { Writer } from './Writer';
@@ -12,6 +14,8 @@ import { Writer } from './Writer';
 interface Draft {
   text: string;
   original: string;
+  /** the header of the file then: which note this is */
+  fm?: Item['fm'];
   busy?: boolean;
   conflict?: boolean;
 }
@@ -32,7 +36,7 @@ function keptDrafts(): Map<string, Draft> {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Draft>;
     return new Map(Object.entries(kept).filter(([, d]) => typeof d?.text === 'string' && typeof d.original === 'string')
-      .map(([path, d]) => [path, { text: d.text, original: d.original, conflict: d.conflict === true }]));
+      .map(([path, d]) => [path, { text: d.text, original: d.original, fm: d.fm, conflict: d.conflict === true }]));
   } catch {
     return new Map();
   }
@@ -44,6 +48,9 @@ function keepDrafts(drafts: Map<string, Draft>) {
     else localStorage.removeItem(KEY);
   } catch { /* Kept until the page closes. */ }
 }
+/** The file at this path is the one that the draft is about. */
+const isOf = (d: Draft, item: Item) => !d.fm || !another({ fm: d.fm, body: d.original }, item);
+const hrefOf = (path: string, d: Draft) => fileHref({ path, type: typeof d.fm?.type === 'string' ? d.fm.type : guessType(path), fm: d.fm ?? {}, body: d.original, sha: '' });
 const dirty = (draft?: Draft) => draft && (draft.text !== draft.original || draft.conflict);
 
 export function Workspace({ items, href, children }: { items: Item[]; href: string; children: ComponentChildren }) {
@@ -64,6 +71,30 @@ export function Workspace({ items, href, children }: { items: Item[]; href: stri
     addEventListener('beforeunload', warn);
     return () => removeEventListener('beforeunload', warn);
   }, [drafts]);
+  // Files move while someone writes: the text follows its file.
+  const opened = useRef(false);
+  useEffect(() => {
+    const next = new Map(drafts), went = new Map<string, Item>();
+    for (const [path, d] of drafts) {
+      if (d.busy) continue;
+      const item = items.find((i) => i.path === path);
+      if (item && isOf(d, item)) {
+        // Saved just before the app was closed, which it had no time to note.
+        if (!opened.current && d.text.trim() === item.body.trim()) next.delete(path);
+        continue;
+      }
+      const to = d.fm && (d.fm.id ?? d.fm.created) !== undefined ? items.filter((i) => movedTo({ path, fm: d.fm! }, i)) : [];
+      if (to.length !== 1 || next.has(to[0].path)) continue;
+      next.delete(path);
+      next.set(to[0].path, d);
+      went.set(path, to[0]);
+    }
+    opened.current = true;
+    if (next.size === drafts.size && !went.size) return;
+    setDrafts(next);
+    setPaths((prev) => [...new Set(prev.map((p) => went.get(p)?.path ?? p))]);
+    for (const [path, item] of went) if (hrefOf(path, drafts.get(path)!) === href) location.hash = fileHref(item);
+  }, [items]);
   const tabs = useMemo(() => {
     const byPath = new Map(items.map((item) => [item.path, item]));
     return paths.flatMap((path) => byPath.get(path) ?? []);
@@ -140,20 +171,41 @@ export function OpenFiles() {
 export function useEditor(item?: Item) {
   const { drafts, update } = useContext(WorkspaceContext)!;
   const draft = item && drafts.get(item.path);
-  const edit = () => item && update(item.path, { text: item.body, original: item.body });
+  const edit = () => item && update(item.path, { text: item.body, original: item.body, fm: item.fm });
   return { editing: !!draft, edit };
+}
+
+/** Texts that were being written when their file was deleted elsewhere. */
+export function LostDrafts() {
+  const { drafts, update } = useContext(WorkspaceContext)!;
+  const { snap } = getState();
+  const lost = [...drafts].filter(([path, d]) => !d.busy && dirty(d) && !snap?.items.some((i) => i.path === path && isOf(d, i)));
+  const back = async (path: string, d: Draft) => {
+    update(path, { ...d, busy: true });
+    const to = uniquePath(path, pathTaken), name = path.slice(path.lastIndexOf('/') + 1).replace(/[.]md$/, '');
+    if (!await createItem(to, d.fm ?? { type: guessType(path) }, d.text, `bring back "${name}"`)) return update(path, d);
+    update(path);
+    location.hash = hrefOf(to, d);
+  };
+  return <>{lost.map(([path, d]) => (
+    <p key={path} class="notice notice-soft">
+      “{path.slice(path.lastIndexOf('/') + 1).replace(/[.]md$/, '')}” was deleted elsewhere while you were writing in it.{' '}
+      <button type="button" class="link-btn" onClick={() => void back(path, d)}>Bring it back with your text</button>{' · '}
+      <button type="button" class="link-btn" onClick={() => { if (confirm('Discard your text?')) update(path); }}>Discard</button>
+    </p>
+  ))}</>;
 }
 
 /** Editor state belongs to the workspace, so navigation never submits a draft. */
 export function Editor({ item }: { item: Item }) {
   const { drafts, update } = useContext(WorkspaceContext)!;
   const draft = drafts.get(item.path)!;
-  const { text, busy, conflict, original } = draft;
+  const { text, busy, conflict, original, fm = item.fm } = draft;
   const save = async () => {
     if (busy) return;
     if (!dirty(draft)) return update(item.path);
     update(item.path, { ...draft, busy: true });
-    if (await saveFileBody(item, text, original)) {
+    if (await saveFileBody(item, text, { fm, body: original })) {
       update(item.path);
       toast(getState().snap?.waiting ? 'Saved on this phone. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
       return;

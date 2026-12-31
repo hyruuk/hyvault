@@ -6,10 +6,11 @@
 import { gitBlobSha, toBase64 } from '../../functions/lib/bytes';
 import { type GitHub, HttpError, type RepoFile } from '../../functions/lib/github';
 import { parseFile, patchFile } from '../../shared/frontmatter';
-import { mergeFile, mergeText, movedTo } from '../../shared/merge';
+import { another, mergeFile, mergeText, movedTo } from '../../shared/merge';
 import { isContentPath } from '../../shared/paths';
 import type { Change, Merge } from '../../shared/types';
 import type { Pictures } from './pictures';
+import type { Shell } from './shell';
 
 export interface Waited {
   path: string;
@@ -41,31 +42,40 @@ interface Went { path: string; sha: string; to: string }
 class Joined extends Error {}
 
 const name = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+const numbered = (path: string, n: number) => path.replace(/[.]md$/, `-${n}.md`);
+
+/** The page of a day that was started on both sides is one page. Any other new file whose name is taken gets its own. */
+const isDay = (path: string) => path.startsWith('journal/');
+function oneDay(mine: string, theirs: string): string {
+  const [m, t] = [parseFile(mine), parseFile(theirs)];
+  if (mine === theirs) return mine;
+  return t.error ? mergeText('', m.body, theirs).text : patchFile(theirs, {}, mergeText('', m.body, t.body).text);
+}
 
 export class Waiting {
   /** Why GitHub refused a change, the last time. */
   stuck?: HttpError;
 
-  constructor(private repo: string, private pictures: Pictures) {}
-
-  private get key() { return `hyvault.waiting:${this.repo}`; }
-
-  private read<T>(key: string): T[] {
-    try { return JSON.parse(localStorage.getItem(key) ?? '[]') as T[]; } catch { return []; }
+  constructor(private shell: Shell, repo: string, private pictures: Pictures) {
+    // hyvault 1.0.0 kept new files in the storage of the pages, one by one
+    const key = `hyvault.waiting:${repo}`, old = localStorage.getItem(key);
+    if (old === null) return;
+    if (!shell.kept('waiting')) this.save((JSON.parse(old) as Array<{ path: string; text: string; message: string }>)
+      .map(({ path, text, message }) => ({ id: crypto.randomUUID(), message, changes: [{ path, text }] })));
+    localStorage.removeItem(key);
   }
 
-  private write(key: string, list: unknown[]) {
-    if (list.length) localStorage.setItem(key, JSON.stringify(list));
-    else localStorage.removeItem(key);
+  private read<T>(name: string): T[] {
+    try { return JSON.parse(this.shell.kept(name) || '[]') as T[]; } catch { return []; }
   }
 
-  list(): Entry[] {
-    // hyvault 1.0.0 only kept new files, one by one
-    return this.read<Entry | { path: string; text: string; message: string }>(this.key)
-      .map((e) => ('changes' in e ? e : { id: `${e.path}\n${e.text}`, message: e.message, changes: [{ path: e.path, text: e.text }] }));
+  private write(name: string, list: unknown[]) {
+    if (!this.shell.keep(name, JSON.stringify(list))) throw new HttpError(413, 'no_room', 'There is no room left on this phone.');
   }
 
-  private save(list: Entry[]) { this.write(this.key, list); }
+  list(): Entry[] { return this.read<Entry>('waiting'); }
+
+  private save(list: Entry[]) { this.write('waiting', list); }
 
   /** How many changes are nowhere else. */
   get left() { return this.list().filter((e) => e.sent === undefined).length; }
@@ -93,12 +103,12 @@ export class Waiting {
 
   /** A page may still show this text, and start a change from it. */
   private remember(...texts: string[]) {
-    if (texts.length) this.write(`${this.key}:left`, [...this.read<string>(`${this.key}:left`), ...texts].slice(-20));
+    if (texts.length) this.write('left', [...this.read<string>('left'), ...texts].slice(-20));
   }
 
   /** Where a file is now, for a page that still shows it, with this text, under its old name. */
   went(path: string, sha: string | undefined): string {
-    return this.read<Went>(`${this.key}:went`).findLast((w) => w.path === path && w.sha === sha)?.to ?? path;
+    return this.read<Went>('went').findLast((w) => w.path === path && w.sha === sha)?.to ?? path;
   }
 
   add(message: string, changes: Waited[], made?: Tried) {
@@ -122,6 +132,7 @@ export class Waiting {
       if (sent !== undefined) text = c.text ?? undefined;
       else if (c.text === null) text = text === c.from ? undefined : text;
       else if (text === undefined) text = c.text;
+      else if (c.from === undefined && isDay(path)) text = oneDay(c.text!, text);
       else if (c.from !== undefined) text = mergeFile(c.from, c.text!, text).text;
     }
     return text;
@@ -131,15 +142,15 @@ export class Waiting {
 
   /** A text that only this phone had: a page can still start a change from it. */
   async known(sha: string): Promise<string | undefined> {
-    const texts = [...this.list().flatMap((e) => e.changes.flatMap((c) => [c.text, c.from])), ...this.read<string>(`${this.key}:left`)];
+    const texts = [...this.list().flatMap((e) => e.changes.flatMap((c) => [c.text, c.from])), ...this.read<string>('left')];
     for (const text of texts) if (typeof text === 'string' && await gitBlobSha(text) === sha) return text;
     return undefined;
   }
 
   /** Changes that met another one, told once. */
   told(): Merge[] {
-    const list = this.read<Merge>(`${this.key}:told`);
-    this.write(`${this.key}:told`, []);
+    const list = this.read<Merge>('told');
+    if (list.length) this.write('told', []);
     return [...new Map(list.map((m) => [m.path, m])).values()];
   }
 
@@ -162,8 +173,9 @@ export class Waiting {
         await this.leave(id, gh, ref, copy);
         sent = true;
       } catch (err) {
-        if (!(err instanceof HttpError)) throw err;
-        this.stuck ??= err;
+        if (err instanceof TypeError && err.message === 'offline') throw err;
+        // Whatever happens to one change, the others go and the owner is told.
+        this.stuck ??= err instanceof HttpError ? err : new HttpError(500, 'not_sent', err instanceof Error ? err.message : String(err));
         paths.forEach((p) => held.add(p));
       }
     }
@@ -227,20 +239,16 @@ export class Waiting {
         continue;
       }
       let there = cur, text = c.text!, how: Omit<Merge, 'path'> = { both: false };
+      const taken = !!cur && (c.from === undefined ? cur.text !== text && !isDay(c.path) : another(parseFile(c.from), parseFile(cur.text)));
       if (c.from !== undefined) {
-        there ??= await this.moved(c, gh, ref);
+        if (!cur || taken) there = await this.moved(c, gh, ref);
         if (there) ({ text, ...how } = mergeFile(c.from, text, there.text));
-      } else if (cur && c.path.startsWith('journal/')) {
-        // The page of that day was started on both sides: it is one page.
-        if (cur.text !== text) text = patchFile(cur.text, {}, mergeText('', parseFile(text).body, parseFile(cur.text).body).text);
-      } else if (cur && cur.text !== text) {
-        there = await this.free(c, gh, ref);
-        out.now.push({ path: c.path, text: cur.text });
-      }
+      } else if (cur && !taken) text = oneDay(text, cur.text);
+      if (taken && there === cur || taken && !there) there = await this.free(c, gh, ref);
       const path = there?.path ?? c.path;
       if (path !== c.path) {
         out.to.push([c.path, path]);
-        if (c.from !== undefined) out.now.push({ path: c.path, text: null });
+        out.now.push({ path: c.path, text: cur?.text ?? null });
       }
       if (how.both || how.lost) out.told.push({ path, ...how });
       if (text !== there?.text) changes.push({ path, content: text, ...(there?.sha ? { sha: there.sha } : {}) });
@@ -249,25 +257,57 @@ export class Waiting {
     return { changes, ...out };
   }
 
+  /** What waits goes where these files are now, and so do the pages that still show them under the old name. */
+  private async follow(moved: Map<string, string>, also: Entry[] = []): Promise<void> {
+    if (!moved.size) return;
+    const went: Went[] = [], here = (path: string) => moved.get(path) ?? path;
+    for (const { path, text } of [...also, ...this.list().filter((e) => e.sent === undefined)].flatMap((e) => e.changes))
+      if (typeof text === 'string' && moved.has(path)) went.push({ path, sha: await gitBlobSha(text), to: here(path) });
+    this.write('went', [...this.read<Went>('went'), ...went].slice(-40));
+    this.save(this.list().map((e) => (e.sent !== undefined ? e : {
+      ...e,
+      changes: e.changes.map((c) => ({ ...c, path: here(c.path) })),
+      ...(e.made ? { made: e.made.map((m) => ({ ...m, now: m.now.map((n) => (n.text === null ? n : { ...n, path: here(n.path) })) })) } : {}),
+    })));
+  }
+
+  /** The copy may show that a file moved, or that the name of a new one is taken. `read`: the text of a file of the copy. */
+  async settle(paths: string[], read: (path: string) => string | undefined): Promise<void> {
+    const moved = new Map<string, string>(), made = new Set<string>();
+    for (const e of this.list()) for (const c of e.changes) {
+      if (e.sent !== undefined || typeof c.text !== 'string' || moved.has(c.path) || made.has(c.path)) continue;
+      const now = read(c.path);
+      if (c.from === undefined) {
+        made.add(c.path);
+        if (now === undefined || now === c.text || e.made || isDay(c.path)) continue;
+        for (let n = 2; n < 10; n++) if (read(numbered(c.path, n)) === undefined) { moved.set(c.path, numbered(c.path, n)); break; }
+        continue;
+      }
+      const was = parseFile(c.from);
+      if (now !== undefined && !another(was, parseFile(now))) continue;
+      const found = paths.filter((p) => isContentPath(p) && name(p) === name(c.path) && movedTo({ path: c.path, fm: was.fm }, { path: p, fm: parseFile(read(p)!).fm }, c.others));
+      if (found.length === 1) moved.set(c.path, found[0]);
+    }
+    await this.follow(moved);
+  }
+
   /** GitHub has it. Shown from here until a newer copy does. */
   private async done(entry: Entry, { now, to, told }: Outcome, copy: string): Promise<void> {
     for (const c of entry.changes) if (c.picture) await this.pictures.sent(c.path).catch(() => undefined);
-    const moved = new Map(to), went: Went[] = [];
-    for (const c of entry.changes) if (typeof c.text === 'string' && moved.has(c.path)) went.push({ path: c.path, sha: await gitBlobSha(c.text), to: moved.get(c.path)! });
-    if (went.length) this.write(`${this.key}:went`, [...this.read<Went>(`${this.key}:went`), ...went].slice(-20));
+    const moved = new Map(to);
+    await this.follow(moved, [entry]);
     this.save(this.list().flatMap((e): Entry[] => {
       if (e.id === entry.id) return copy && now.length ? [{ id: e.id, message: '', changes: now, sent: copy }] : [];
-      // What follows goes where these files are now.
-      return [e.sent === undefined ? { ...e, changes: e.changes.map((c) => ({ ...c, path: moved.get(c.path) ?? c.path })) } : e];
+      return [e];
     }));
-    if (told.length) this.write(`${this.key}:told`, [...this.read<Merge>(`${this.key}:told`), ...told]);
+    if (told.length) this.write('told', [...this.read<Merge>('told'), ...told]);
     this.remember(...entry.changes.flatMap((c) => (typeof c.text === 'string' && !now.some((n) => n.text === c.text) ? [c.text] : [])));
   }
 
   /** The first free name for a new file, or the one where it is already. */
   private async free({ path, text }: Waited, gh: GitHub, ref: string): Promise<RepoFile> {
     for (let n = 2; n < 10; n++) {
-      const next = path.replace(/[.]md$/, `-${n}.md`), cur = await gh.getFile(next, ref);
+      const next = numbered(path, n), cur = await gh.getFile(next, ref);
       if (!cur) return { path: next, text: '', sha: '' };
       if (cur.text === text) return cur;
     }
