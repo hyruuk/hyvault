@@ -9,7 +9,7 @@
 // The archive of a commit is kept by the app, so that it can be read again offline.
 
 export interface Shell {
-  /** {repo, ref, sha}: `sha` is the commit of the archive kept here, or ''. */
+  /** {repo, ref, sha, computer}: `sha` is the commit of the archive kept here, or ''. `computer`: not a phone, and no widget. */
   about(): string;
   /** Keep a request until it is fetched. Returns its id. */
   hold(method: string, path: string, body: string): string;
@@ -35,5 +35,5 @@ declare global {
   var hyvault: Shell | undefined;
 }
 
-export interface About { repo: string; ref: string; sha: string }
+export interface About { repo: string; ref: string; sha: string; computer?: boolean }
 export const about = (shell: Shell) => JSON.parse(shell.about()) as About;

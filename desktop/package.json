@@ -11,7 +11,7 @@
   "main": "src/main.js",
   "scripts": {
     "pages": "cd ../app && vite build --mode app --outDir ../desktop/pages",
-    "start": "npm run pages --prefix . && electron .",
+    "start": "npm run pages && electron .",
     "test": "node --test test/*.test.js",
     "build": "electron-builder --publish never"
   },

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { about } from '../alone/shell';
 import { setTheme, useTheme, type Theme } from '../theme';
 import { EmailAlerts } from './EmailAlerts';
 import { Icon } from './ui';
 
 /** These pages are inside the app (src/alone/). */
 const APP = import.meta.env.MODE === 'app';
+const COMPUTER = APP && !!globalThis.hyvault && !!about(globalThis.hyvault).computer;
 
 const KEYS: Array<[string, string]> = [
   ['1 2', 'Today, Assistant'],
@@ -39,11 +41,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <section>
           <h3>Colours</h3>
           <div class="seg" role="group" aria-label="Colours">{choice('dark', 'Dark')}{choice('light', 'Light')}</div>
-          <p class="muted small">{APP ? 'For these pages. The widget has its own.' : 'For this browser. The phone app has its own.'}</p>
+          <p class="muted small">{COMPUTER ? 'For this computer.' : APP ? 'For these pages. The widget has its own.' : 'For this browser. The phone app has its own.'}</p>
         </section>
         <section>
-          <h3>{APP ? 'Widget and connection' : 'Phone app'}</h3>
-          <p class="muted small">{APP ? 'The widget, the lock screen, and the key of this app.' : 'It opens the same vault by itself, straight from GitHub, with a widget for today.'}</p>
+          <h3>{COMPUTER ? 'Connection and version' : APP ? 'Widget and connection' : 'Phone app'}</h3>
+          <p class="muted small">{COMPUTER ? 'Your vault on GitHub, and the key of this app.' : APP ? 'The widget, the lock screen, and the key of this app.' : 'It opens the same vault by itself, straight from GitHub, with a widget for today.'}</p>
           {APP && <button type="button" class="btn btn-sm" onClick={() => globalThis.hyvault?.settings()}>Open</button>}
           {import.meta.env.MODE !== 'demo' && !APP && <a class="btn btn-sm" href="https://hyruuk.github.io/hyvault/start.html#3-the-app-on-android" target="_blank" rel="noopener noreferrer">How to install the app</a>}
         </section>

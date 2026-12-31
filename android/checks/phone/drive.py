@@ -540,7 +540,7 @@ def edited_on_both_sides():
     into_the_text('Third.')
     write(' Written on the ferry.')
     press('.editor-save')
-    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
+    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved here')", 'the text kept on the phone')
     shot('edited-offline')
     stop()  # it must survive that
     launch()
@@ -749,7 +749,7 @@ def sent_with_the_app_closed():
     into_the_text()
     write('Left in a tunnel. ')
     press('.editor-save')
-    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
+    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved here')", 'the text kept on the phone')
     put_away()
     github('state', {'offline': False})
     say('  ' + shell(f'cmd jobscheduler run -f {APP} 1').strip())

@@ -39,3 +39,6 @@ app/shots/
 /config.yaml
 .venv/
 .pytest_cache/
+desktop/pages/
+desktop/dist*/
+desktop/shots*/

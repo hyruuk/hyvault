@@ -587,7 +587,7 @@ describe('files that move or change name while something waits', () => {
   it('says so when the phone is full', async () => {
     const p = phone(), note = await p.leave();
     p.state.full = true;
-    expect(await p.edit(note.sha, 'Mine.\n')).toMatchObject({ status: 413, data: { message: 'There is no room left on this phone.' } });
+    expect(await p.edit(note.sha, 'Mine.\n')).toMatchObject({ status: 413, data: { message: 'There is no room left here.' } });
   });
 });
 

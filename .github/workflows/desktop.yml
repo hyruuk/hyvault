@@ -1,0 +1,106 @@
+# The app for Linux, Windows and macOS: installed and used on each of them, then built to be published.
+# When a version is published on GitHub, its installers are added to it.
+name: desktop
+
+on:
+  push:
+    paths: ['desktop/**', 'app/**', '.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['desktop/**', 'app/**', '.github/workflows/desktop.yml']
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+      - run: npm test
+      - run: npm run pages
+      # The same installers, for a small GitHub on this computer.
+      - run: npm run build -- -c.extraMetadata.github=http://127.0.0.1:18080 -c.directories.output=dist-test
+      - name: Install it
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get install -y ./dist-test/hyvault-*-linux.deb
+              echo "PROGRAM=/opt/hyvault/hyvault" >> "$GITHUB_ENV" ;;
+            Windows)
+              cp dist-test/hyvault-*-windows.exe setup.exe
+              MSYS2_ARG_CONV_EXCL='*' ./setup.exe /S
+              echo "PROGRAM=$(cygpath -m "$LOCALAPPDATA")/Programs/hyvault/hyvault.exe" >> "$GITHUB_ENV" ;;
+            macOS)
+              hdiutil attach dist-test/hyvault-*-mac-arm64.dmg -mountpoint "$RUNNER_TEMP"/disk
+              cp -R "$RUNNER_TEMP"/disk/hyvault.app /Applications/
+              codesign --verify --deep --strict /Applications/hyvault.app
+              echo "PROGRAM=/Applications/hyvault.app/Contents/MacOS/hyvault" >> "$GITHUB_ENV" ;;
+          esac
+      - name: Use it
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} node checks/open.mjs "$PROGRAM" shots
+      - name: Use the AppImage
+        if: runner.os == 'Linux' && !cancelled()
+        run: |
+          chmod +x dist-test/*.AppImage
+          xvfb-run -a node checks/open.mjs dist-test/hyvault-*-linux.AppImage shots-appimage
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: desktop/shots*
+          retention-days: 5
+          if-no-files-found: ignore
+      - run: npm run build
+      - run: ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: |
+            desktop/dist/*.deb
+            desktop/dist/*.AppImage
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+          retention-days: 5
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: installers-*
+          merge-multiple: true
+      - run: gh release upload "$TAG" hyvault-* --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}

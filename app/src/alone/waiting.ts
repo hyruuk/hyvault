@@ -70,7 +70,7 @@ export class Waiting {
   }
 
   private write(name: string, list: unknown[]) {
-    if (!this.shell.keep(name, JSON.stringify(list))) throw new HttpError(413, 'no_room', 'There is no room left on this phone.');
+    if (!this.shell.keep(name, JSON.stringify(list))) throw new HttpError(413, 'no_room', 'There is no room left here.');
   }
 
   list(): Entry[] { return this.read<Entry>('waiting'); }

@@ -266,7 +266,7 @@ export function Text({ item, class: cls, placeholder, onMissing }: { item: Item;
     // Words typed meanwhile start from the text that was sent.
     if (saved) {
       update(item.path, (d) => (d && d.text !== text ? { text: d.text, original: text, fm } : undefined));
-      toast(getState().snap?.waiting ? 'Saved on this phone. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
+      toast(getState().snap?.waiting ? 'Saved here. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
       return;
     }
     const fresh = getState().snap?.items.find((i) => i.path === item.path);
