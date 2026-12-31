@@ -79,7 +79,12 @@ public class Today extends AppWidgetProvider {
         Intent intent = host.isEmpty() ? new Intent(c, Setup.class)
             : new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/#/today"));
         PendingIntent open = PendingIntent.getActivity(c, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        RemoteViews card = new RemoteViews(c.getPackageName(), R.layout.today);
+        // Reminders stay out of the lock screen and the notification below,
+        // which keep to the tasks picked for today.
+        JSONObject note = settings.optJSONObject("sticky");
+        JSONArray groups = note==null ? null : note.optJSONArray("groups");
+        boolean sticky = groups!=null && groups.length()>0;
+        RemoteViews card = new RemoteViews(c.getPackageName(), sticky ? R.layout.sticky : R.layout.today);
 
         String theme = settings.optString("theme");
         boolean paper = theme.equals("paper"), forest = theme.equals("forest");
@@ -95,24 +100,44 @@ public class Today extends AppWidgetProvider {
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
         card.setImageViewBitmap(R.id.refresh,icon(c,R.drawable.refresh,accent));
         boolean heading = settings.optBoolean("showHeader",true);
-        card.setViewVisibility(R.id.header,heading || rows.isEmpty() ? View.VISIBLE : View.INVISIBLE);
-        card.setTextViewText(R.id.header,status.isEmpty() ? "TODAY" : "TODAY   ·   "+status);
+        card.setViewVisibility(R.id.header,heading || rows.isEmpty() && !sticky ? View.VISIBLE : View.INVISIBLE);
+        card.setTextViewText(R.id.header,status.isEmpty() || sticky ? "TODAY" : "TODAY   ·   "+status);
 
         RemoteViews.RemoteCollectionItems.Builder tasks = new RemoteViews.RemoteCollectionItems.Builder()
-                .setViewTypeCount(1);
+                .setViewTypeCount(2);
+        int ink = Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8");
         for (int i=0; i<rows.size(); i++) {
             RemoteViews task = new RemoteViews(c.getPackageName(),R.layout.task);
-            task.setTextColor(R.id.title,Color.parseColor(paper ? "#282128" : forest ? "#E4FFF0" : "#FAF5F8"));
+            task.setTextColor(R.id.title,ink);
             task.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 14 : 16);
             task.setTextViewText(R.id.title,"○  "+rows.get(i));
             task.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","tasks").putExtra("point",i)
                     .putExtra("label","Task "+(i+1)+" · Double tap to open Today"));
             tasks.addItem(i,task);
         }
+        // Lines are numbered across groups, as in shared/sticky.ts.
+        for (int i=0, id=rows.size(), line=0; sticky && i<groups.length(); i++) {
+            JSONObject group = groups.optJSONObject(i);
+            JSONArray lines = group==null ? null : group.optJSONArray("lines");
+            if (lines==null || lines.length()==0) continue;
+            RemoteViews title = new RemoteViews(c.getPackageName(),R.layout.group);
+            title.setTextColor(R.id.group,accent);
+            title.setTextViewText(R.id.group,group.optString("label"));
+            tasks.addItem(id++,title);
+            for (int j=0; j<lines.length() && line<30; j++, line++) {
+                RemoteViews text = new RemoteViews(c.getPackageName(),R.layout.task);
+                text.setTextColor(R.id.title,ink);
+                text.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 13 : 15);
+                text.setTextViewText(R.id.title,"–  "+lines.optString(j));
+                text.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","sticky").putExtra("point",line)
+                        .putExtra("r",note.optString("r")).putExtra("label","Double tap to open"));
+                tasks.addItem(id++,text);
+            }
+        }
         PendingIntent template = PendingIntent.getActivity(c,6,new Intent(c,OpenView.class),PendingIntent.FLAG_MUTABLE);
         card.setPendingIntentTemplate(R.id.tasks,template);
         card.setRemoteAdapter(R.id.tasks,tasks.build());
-        card.setViewVisibility(R.id.tasks,rows.isEmpty() ? View.GONE : View.VISIBLE);
+        card.setViewVisibility(R.id.tasks,rows.isEmpty() && !sticky ? View.GONE : View.VISIBLE);
 
         JSONArray gallery = settings.optJSONArray("gallery");
         if (gallery==null) {

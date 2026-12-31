@@ -5,6 +5,7 @@ import { isBlocked } from '../../shared/chains';
 import { doneToday, proposedTasks, slugOf, todayTasks, upcoming, type AgendaEntry } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { Gallery } from '../components/Gallery';
+import { StickyLink } from '../components/StickyLink';
 import { TaskRow } from '../components/TaskRow';
 import { AutoTextarea, Empty, Markdown, Section } from '../components/ui';
 import { markDone, sendMessage } from '../lib/actions';
@@ -54,6 +55,7 @@ export function Today() {
           <span>Light day</span>
         </label>
       </header>
+      <StickyLink items={items} today={today} />
       <Gallery key={today} items={items} today={today} done={done} />
 
       {light ? (

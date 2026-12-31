@@ -1,6 +1,7 @@
 import { readKnowledge } from '../lib/knowledge';
 import { useEffect, useState } from 'preact/hooks';
-import { slugOf, titleOf } from '../../shared/tasks';
+import { stickyFeed, stickyLines } from '../../shared/sticky';
+import { isHiddenScheduled, isTask, slugOf, statusOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { views, explanations, type View, parseWidgetSettings, selectWidgetTitles, widgetCandidates, type WidgetSettings } from '../../shared/widget';
 import { api, ApiError, type WidgetResponse } from '../api';
@@ -64,13 +65,19 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
   };
   const titles = selectWidgetTitles(items, draft, clock().date);
   const tasks = widgetCandidates(items, clock().date);
+  const lines = stickyLines(items, draft, clock().date);
+  // Tasks of the note, and those hidden earlier, so that hiding can be undone.
+  const inNote = new Set(lines.map(line => line.item));
+  const offered = !draft.sticky ? [] : items.filter(it => isTask(it) && it.path.startsWith('tasks/') && !tasks.includes(it) &&
+    (inNote.has(it) || (draft.hidden.includes(slugOf(it.path)) && !['done','dropped'].includes(statusOf(it)) && !isHiddenScheduled(it, clock().date))));
+  const empty = !titles.length && !lines.length;
   const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
   const selected = draft.rotation?.views.filter(id=>id!=='tasks') ?? [];
   const rotation = draft.rotation ? {minutes:draft.rotation.minutes,views:selected.length>=2 ? selected : available} : undefined;
   const current = draft.view && draft.view!=='tasks' ? draft.view : selected[0] ?? 'zen';
   const drawing = scene(items,{...draft,view:current},clock().date,knowledge.graph?.edges,knowledge.refused,knowledge.themes ?? []);
-  const header = drawing?.label ?? (titles.length ? 'TODAY' : 'TODAY   ·   Nothing picked');
-  const show = draft.showHeader || (drawing ? !drawing.shapes.length : !titles.length);
+  const header = drawing?.label ?? (!empty ? 'TODAY' : 'TODAY   ·   Nothing picked');
+  const show = draft.showHeader || (drawing ? !drawing.shapes.length : empty);
   const toggle = (id: Exclude<View,'tasks'>) => {
     if (!rotation) return;
     const next = rotation.views.includes(id) ? rotation.views.filter(v=>v!==id) : [...rotation.views,id];
@@ -93,6 +100,10 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
           </div>
           {drawing && <Drawing drawing={drawing} theme={draft.theme} view={current}/>}
           {titles.map((title,i)=><p key={i}>{title}</p>)}
+          {stickyFeed(lines).map(group=><div class="widget-note" key={group.label}>
+            <strong>{group.label}</strong>
+            <ul>{group.lines.map((line,i)=><li key={i}>{line}</li>)}</ul>
+          </div>)}
         </div>
       </div>
       <fieldset disabled={saving}>
@@ -144,6 +155,21 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
         <label class="switch"><input type="checkbox" checked={draft.showLabels !== false}
           onChange={e=>update({showLabels:e.currentTarget.checked})}/> Show names in tap hints</label>
         <p class="widget-help">Send eligible note, project and theme names to the home screen. Turn this off to use numbered hints. Private and no-widget notes are excluded.</p>
+        <h2>Sticky note</h2>
+        <label class="switch"><input type="checkbox" checked={!!draft.sticky}
+          onChange={e=>update({sticky:e.currentTarget.checked || undefined})}/> Show reminders under today’s tasks</label>
+        <p class="widget-help">A few things worth remembering, seven lines at most. Your assistant’s note comes first, then what is due within a week, what matters, and tasks you could do, which change every day. Private and no-widget items are excluded, as are tasks of private projects.</p>
+        {draft.sticky && <p class="widget-help">App versions 5 to 9 show these lines in three plain rows, and also on the lock screen if you allowed titles there. Version 10 groups them, opens a line on a double tap and keeps them off the lock screen.</p>}
+        {offered.length>0 && <ul>
+          {offered.map(task => <li key={task.path}>
+            <label>
+              <span>{titleOf(task)}</span>
+              <select value={draft.hidden.includes(slugOf(task.path)) ? 'hide' : 'auto'} onChange={e => choose(slugOf(task.path), e.currentTarget.value)}>
+                <option value="auto">Auto</option><option value="hide">Hidden</option>
+              </select>
+            </label>
+          </li>)}
+        </ul>}
         <h2>Tasks for today</h2>
         {drawing && <p class="widget-help">If enabled on your phone, the lock screen keeps showing Today tasks. The same tasks appear below every illustration.</p>}
         <p class="widget-help">Most recently pinned first, then by priority. Hidden tasks stay hidden when picked again. Private tasks are excluded.</p>

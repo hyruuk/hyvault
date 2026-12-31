@@ -28,6 +28,10 @@
 .widget-preview strong { display: block; margin-bottom: 5px; font-size: 0.8125rem; color: var(--label); font-weight: 500; }
 .widget-preview p { overflow-wrap: anywhere; white-space: normal; line-height: 1.4; margin-top: 6px; }
 .widget-preview p::before { content: '○'; margin-right: 8px; }
+.widget-note { margin-top: 12px; font-size: 0.9375em; }
+.widget-preview .widget-note strong { margin-bottom: 0; font-size: 0.75rem; }
+.widget-note li { position: relative; padding: 3px 0 0 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.widget-note li::before { content: '–'; position: absolute; left: 0; color: var(--label); }
 .widget-settings fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
 .widget-controls {
   display: grid;
@@ -77,3 +81,4 @@
 .rotation-list .switch { min-height:36px; }
 .widget-settings .switch + .widget-help { margin-top:12px; }
 .widget-rotation { margin:12px 0; padding:0 16px 4px; border:1px solid var(--line); border-radius:14px; }
+.widget-settings .switch { margin-right:16px; }

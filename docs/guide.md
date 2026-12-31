@@ -19,7 +19,7 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | Section | Key | View | What you can do |
 | --- | --- | --- | --- |
 | Today | 1 | Today | Pick suggestions, finish tasks, read the morning brief, reply to messages and check the coming week. |
-| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, hints and rotation. |
+| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, the sticky note, hints and rotation. |
 | Work | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
 | Work | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
 | Work | 4 | Projects | Review project status and linked files, pause a project or bring it back. |

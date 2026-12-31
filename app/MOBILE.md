@@ -30,7 +30,17 @@ On Android, resize the widget to about 250 dp tall or more. Version 7 shows one 
 
 Open **Today → Widget → Rotate home screen views**. Pick at least two illustrations, set **Change every (minutes)** to a whole number from 1 through 1440 and save. Tap refresh on the phone to load the settings. With rotation off, choose the first picture and use the arrows to browse all ten. The browser's own timer is independent.
 
-The phone stores the latest titles and drawings in app-private storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update. Deploy the new server first and set WIDGET_VERSION=9 with the matching APK.
+The phone stores the latest titles and drawings in app-private storage. It starts at the first selection and rotates locally. Manual navigation restarts the interval. Syncing the same selection preserves the current view. An interval or selection change starts a new cycle. Android may defer updates when the app is asleep. Missed intervals are counted on the next update. Deploy the new server first and set WIDGET_VERSION=10 with the matching APK.
+
+### Sticky note
+
+Turn on **Today → Widget → Sticky note** and save to see a few reminders under today's tasks: your assistant's own note, then what is due soon, what matters and what you could do. The preview on that page shows the same lines. Hide a task there to keep it off the phone. The note is off by default because it sends the titles of tasks you have not picked. [How the lines are chosen](../docs/agents.md#sticky-note-for-the-phone).
+
+Versions 5 to 9 need no update. They show at most three rows, so the groups share them, and every row opens Today. Version 10 shows a heading per group, gives the text more room than the picture and opens the linked task or note on a double tap. It asks the same address with `sticky=1`, which an older server ignores. If the vault has changed since the last sync, refresh the widget and try again.
+
+In versions 5 to 9 the lines also appear in the lock screen notification when **Show titles to anyone on the lock screen** is on. Version 10 keeps them on the home screen.
+
+A server older than this setting rejects a settings file that contains it. Turn the note off before going back to one.
 
 ### Phone privacy
 

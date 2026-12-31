@@ -10,12 +10,14 @@ import { gunzip, parseTar, stripTop } from './lib/tar';
 import { parseFile } from '../shared/frontmatter';
 import { views, type View, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTitles } from '../shared/widget';
 import { WIDGET_PATH } from './lib/widget-config';
+import { guessType, isContentPath } from '../shared/paths';
+import { isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../shared/sticky';
 import type { Item } from '../shared/types';
 import type { GitHub } from './lib/github';
 
 export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string) {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false) {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
@@ -35,6 +37,8 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const needs = (...ids:View[]) => ids.some(id=>swipe ? stack.some(v=>v===id) : id===view);
   const wantsProjects = needs('zen','garden','orbits');
   const wantsNotes = needs('tree','universe','idea');
+  // Older apps have no room for reminders and reject long rows.
+  const sticky = swipe && config.sticky === true;
   const rawThemes = needs('universe') ? read('knowledge/themes.json')?.themes : [];
   const graph = needs('graph') ? read('knowledge/graph.json') : null;
   const edges: Edge[] = Array.isArray(graph?.edges) ? graph.edges : [];
@@ -43,11 +47,11 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   let hasIdea = false;
   for (const [path,bytes] of files) {
     const task = /^tasks\/[^/]+\.md$/.test(path);
-    if (!task && !(wantsProjects && /^projects\/[^/]+\.md$/.test(path)) &&
+    if (!task && !((wantsProjects || sticky) && /^projects\/[^/]+\.md$/.test(path)) &&
         !(path.startsWith('notes/') && path.endsWith('.md') && (wantsNotes || endpoints.has(path)))) continue;
     if (!swipe && view === 'idea' && !task && hasIdea) continue;
     const source = decoder.decode(bytes);
-    if (task && !needs('zen') && !source.includes('today') && !/^pinned:/m.test(source) && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
+    if (task && !needs('zen') && !(sticky && mayMatter(source)) && !source.includes('today') && !/^pinned:/m.test(source) && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
       if (!wantsProjects && !needs('week','heatmap')) continue;
       const done = source.match(/^done:\s*['"]?(\d{4}-\d{2}-\d{2})/m);
       if (!done || done[1] < start || done[1] > today) continue;
@@ -76,9 +80,25 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   const drawing = interactive ? undefined : gallery ? gallery[0] : render(view);
   const { theme, layout, showHeader } = config;
   const titles = selectWidgetTitles(candidates,config,today);
+  const lines = sticky ? stickyLines([...candidates,...stickySources(files,candidates,today)],config,today) : [];
   // Older APKs reject the entire update if any row exceeds 100 characters.
-  return { titles:swipe ? titles : titles.map(t=>t.slice(0,100)),
-    settings:{theme,layout,showHeader,...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+  return { titles:!swipe ? titles.map(t=>t.slice(0,100)) : grouped ? titles : stickyRows(titles,lines),
+    settings:{theme,layout,showHeader,...(grouped && lines.length ? {sticky:{r,groups:stickyFeed(lines)}} : {}),...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+}
+
+/** The recent briefs and the few files other than tasks that the assistant's note links to. */
+function stickySources(files: Map<string,Uint8Array>, known: Item[], today: string): Item[] {
+  const decoder = new TextDecoder();
+  const seen = new Set(known.map(it=>it.path));
+  const load = (path: string, parse: (source: string) => {fm: Item['fm']; body?: string; error?: string}): Item => {
+    const { fm, body = '', error } = parse(decoder.decode(files.get(path)));
+    return { path, type:typeof fm.type === 'string' ? fm.type : guessType(path), fm, body, sha:'', ...(error ? {error} : {}) };
+  };
+  const briefs = [...files.keys()].filter(path=>isStickySource(path,today)).map(path=>load(path,parseFile));
+  const linked = new Set(noteLines(stickyBrief(briefs,today)).flatMap(line=>line.links));
+  // An unread task file is finished or unreadable: its line is left out.
+  return [...briefs, ...[...linked].filter(path=>!path.startsWith('tasks/') && !seen.has(path) && isContentPath(path) && files.has(path))
+    .slice(0,10).map(path=>load(path,aggregateHeader))];
 }
 
 export async function widgetTitles(archive: Uint8Array) {
@@ -112,6 +132,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
   const interactive = local || query.get('v')==='6';
   const swipe = interactive || query.get('v')==='5';
   const modern = swipe || query.get('v')==='4';
+  // Sent by app version 10 next to v=7, which older servers understand.
+  const grouped = local && query.get('sticky')==='1';
   if (since !== null && !/^[a-f0-9]{32}$/.test(since)) return json({ error: 'invalid_revision' }, 400);
   const unchanged = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   // Watch the authoritative ref across isolates, including changes made outside
@@ -125,10 +147,10 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const today = nowIn(timeZone,new Date(now)).date;
     // v7 cycles locally without another vault download.
     const slot = local ? '/7-garden' : modern ? String(Math.floor(now / 1200000)) : '';
-    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : ''), versionCode);
+    const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,
-        interactive ? await selectionRevision(head,today) : undefined);
+        interactive ? await selectionRevision(head,today) : undefined,grouped);
       return json({ ...data, revision, versionCode });
     }
   }

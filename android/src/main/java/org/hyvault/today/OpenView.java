@@ -12,7 +12,7 @@ import java.util.Set;
 // Never use a fill-in URL. The tap history contains no titles or labels.
 public class OpenView extends Activity {
     private static final Set<String> VIEWS = Set.of("zen","week","graph","garden","orbits",
-            "heatmap","universe","tree","tide","idea");
+            "heatmap","universe","tree","tide","idea","sticky");
     private static long lastAt;
     private static String lastTarget;
     private static Toast hint;

@@ -27,6 +27,7 @@ Run the local server only on loopback. Keep LOCAL_DEV out of production. The aut
 | Save conflict | Copy your draft first. Cancel to see the latest file, merge the changes and save. Saving again after the conflict warning can replace someone else's edit. |
 | No projects or themes | Add a project file or supply the generated knowledge files described in the [data guide](agents.md). |
 | Widget has no tasks | Pick tasks for Today. Check hidden choices, private tags, phone hostname, service token expiration and the separate widget audience. Tap refresh. |
+| Sticky note is missing or incomplete | Check that it is on in Today → Widget and compare the preview. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |
 | Lock screen looks empty | Check Android notification permission, channel settings and the display style. Some phones display an icon until you expand the notification. |
 | No agent reply | Confirm the message recipient, branch and agent schedule. A handoff or email needs a running consumer. |
 | Upgrade rejected | Compare the package name and signing key with the installed build. Uninstalling clears the saved token. |
