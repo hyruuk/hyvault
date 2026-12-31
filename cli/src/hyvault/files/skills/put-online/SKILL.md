@@ -12,7 +12,7 @@ Before you start, read `AGENTS.md`. The page for people is https://github.com/hy
 
 ## Is it needed?
 
-Often not. The Android app opens the whole vault without it: skill `connect-phone`. On one computer, `npm run dev` in the `app` folder is enough. It is for the browser of other devices: an iPhone, a tablet, a computer at work. Say so first.
+Often not. The Android app opens the whole vault by itself, and never goes through the dashboard: skill `connect-phone`. On one computer, `npm run dev` in the `app` folder is enough. It is for the browser of other devices: an iPhone, a tablet, a computer at work. Say so first.
 
 ## Who does what
 
@@ -52,17 +52,14 @@ Run the commands from the `app` folder. `FILE` is the path of `install.json`.
    3. Workers & Pages → the project → Settings: **Enable access policy**. This only covers the address of each version.
    4. Manage that policy, open the application of the project, and in its public hostname delete the `*` of the subdomain, so that it covers the main address. Save, then enable the policy again as in 3: there are now two applications.
    5. In both, a single policy: **Allow**, with their email address alone.
-4. **The Android app through this site**, only if they do not want to give the phone a key of GitHub. Otherwise skip this step: the app works alone, skill `connect-phone`.
-   1. Zero Trust → Access controls → Service credentials: create a **service token** for this phone. Its secret is shown once: they keep it in their password manager. It lasts a year unless they choose otherwise.
-   2. A new self-hosted application for the same host with the path `widget`, with a single policy: **Service Auth**, for that token alone.
-   3. Write the client ID, which ends in `.access` and is not the secret, as `"widget_client"` in the file.
-5. **Check.** `python3 scripts/online.py check FILE`. It names what is still open, and fills in the identifiers. Go on only when it passes, then commit the file.
-6. **The GitHub token.** The owner creates a fine-grained token at https://github.com/settings/personal-access-tokens/new: only their vault's repository, **Contents: Read and write**, nothing else. Then they run this themselves, in a terminal of their own, and paste it there: `python3 scripts/online.py secrets FILE`.
-7. **Publish.** `python3 scripts/update.py FILE --no-phone`. After step 4, add the phone app instead: build it with `bash android/build-local.sh` at the root of the clone (Linux; the first time, the owner runs it in their own terminal: it downloads several hundred MB and asks them to accept licences), then set `HYVAULT_APK` to the absolute path of the `.apk` it names, without `--no-phone`.
-8. **Try it together.** In a private window, the site asks for a code. Once signed in, tick a task and see the commit arrive. After step 4, open the site on the phone, install the app from its Settings, choose **Use a dashboard online instead**, then enter the address, the client ID and the secret.
+4. **Check.** `python3 scripts/online.py check FILE`. It names what is still open, and fills in the identifiers. Go on only when it passes, then commit the file.
+5. **The GitHub token.** The owner creates a fine-grained token at https://github.com/settings/personal-access-tokens/new: only their vault's repository, **Contents: Read and write**, nothing else. Then they run this themselves, in a terminal of their own, and paste it there: `python3 scripts/online.py secrets FILE`.
+6. **Publish.** `python3 scripts/update.py FILE`.
+7. **Try it together.** In a private window, the site asks for a code. Once signed in, tick a task and see the commit arrive.
 
 ## Afterwards
 
-- Write in a note where the token and the service token are kept and when they expire, never their value. Offer a task a week before the first date.
-- An update is step 7 again, with the new version in the file. If a phone is lost, the owner revokes its service token.
+- Write in a note where the token is kept and when it expires, never its value. Offer a task a week before that date.
+- An update is step 6 again, with the new version in the file.
+- If the file has a `widget_client`, the phone once went through this site. Once its app is connected to GitHub, the owner can remove the service token and the `widget` application on Cloudflare: app/MOBILE.md says where. Leave the two other applications, they are the sign-in.
 - On an iPhone there is no widget: open the site and add it to the home screen.

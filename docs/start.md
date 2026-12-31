@@ -38,7 +38,7 @@ VAULT_REPO="$(gh api user --jq .login)/my-vault" npm run dev
 
 Open [localhost:8788](http://localhost:8788). It is empty, and says what to do next.
 
-Nothing has to be hosted. Take only what you need:
+Nothing has to be hosted. Each way in works without the others, and GitHub keeps them in step. Take only what you need:
 
 | You want | You need |
 | --- | --- |
@@ -151,4 +151,4 @@ The Android app opens your whole vault, and its widget keeps today's tasks on yo
 
 > Put hyvault on my phone.
 
-It builds the app and tells you what to tap. You make a key on GitHub, for this repository only, and paste it in the app yourself. It takes about a quarter of an hour, once. [The same by hand, and all that the app does](phone.md).
+It tells you what to tap: you download the app from the public page of hyvault, make a key on GitHub for this repository only, and paste it in the app yourself. It takes about ten minutes, once. [The same by hand, and all that the app does](phone.md).

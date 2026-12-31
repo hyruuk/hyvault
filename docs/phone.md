@@ -1,6 +1,6 @@
 # hyvault on your phone
 
-The Android app opens your whole vault: read, write, search, tick, answer your assistant and undo, as on a computer. Its widget keeps today's tasks on your home screen. It talks straight to your private repository on GitHub, with nothing to host and nothing in between.
+The Android app opens your whole vault: read, write, search, tick, answer your assistant and undo, as on a computer. Its widget keeps today's tasks on your home screen. It talks straight to your private repository on GitHub, with nothing to host and nothing in between. The dashboard in the browser is another way in, [on your computer](../README.md#run-locally) or [online](../app/MOBILE.md): neither needs the other, and GitHub keeps them in step.
 
 ![The phone app, in dark and light, with example data](images/phone.png)
 
@@ -18,21 +18,8 @@ Your vault has to be in a private repository on GitHub, as [`hyvault init --gith
 
 **By hand:**
 
-1. On a computer with Linux (x86_64), at the root of your clone of hyvault, build the app and put it in your vault's repository:
-
-   ```sh
-   bash android/build-local.sh --publish owner/my-vault
-   ```
-
-   The first time, it downloads several hundred megabytes of Android tools into your cache and asks you to accept their licences. On another system, open the `android` folder in Android Studio, after `npm ci && npm run app` in `app`, and build it. Then name the file `hyvault-X.Y.Z.apk`, with its version, and put it in your vault's repository:
-
-   ```sh
-   gh release create hyvault-app hyvault-X.Y.Z.apk -R owner/my-vault            # the first time
-   gh release upload hyvault-app hyvault-X.Y.Z.apk -R owner/my-vault            # then
-   ```
-
-   Its address is `https://github.com/owner/my-vault/releases/tag/hyvault-app`.
-2. On the phone, open that address, signed in to GitHub, and download the `.apk`. Android asks once whether your browser may install apps.
+1. On the phone, open [the latest version of hyvault](https://github.com/hyruuk/hyvault/releases/latest) and download `hyvault-X.Y.Z.apk`.
+2. Open the file. Android asks once whether your browser may install apps: you can turn it off again afterwards.
 3. Open **hyvault**. Enter your repository, as `owner/my-vault`, then **Make the key on GitHub**. The page is already filled in: choose **Only select repositories**, pick your vault, generate the key and copy it.
 4. Paste it in the app, then **Open**. In **Settings → Widget and connection**, place the widget on the home screen.
 
@@ -100,20 +87,22 @@ Turn on **Today's tasks as a notification** for a compact reminder. Titles are h
 
 If your phone accepts widgets on its lock screen, hyvault shows a compact layout there, with tasks only. Check what is visible while locked before using real data. Other hosts may show the full home layout. See [Android host availability](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html). On the [Moto G Stylus 5G 2024 with Android 15](https://help.motorola.com/hc/3518/15/pdf/help-moto-g-stylus-5g-2024-15-na-en-us.pdf#page=227), open Settings → Home & lock screen → Lock screen → Customize lock screen. Tap the notification preview and choose List. Check Privacy if titles are hidden.
 
-The widget never shows private, confidential or `no-widget` entries. The app itself holds [your whole vault](#the-key). A picture can show the names of notes, projects and themes, and the boat writes the title of its note on the water, in plain view on your home screen. Turn off **Names in the pictures** to hide them. [Through a dashboard online](#with-a-dashboard-online), the phone receives only what the widget shows, unless you turn on `phone_search`.
+The widget never shows private, confidential or `no-widget` entries. The app itself holds [your whole vault](#the-key). A picture can show the names of notes, projects and themes, and the boat writes the title of its note on the water, in plain view on your home screen. Turn off **Names in the pictures** to hide them.
 
 ## Updates
 
-On the same computer, run `git pull` in your clone of hyvault, then build and publish the same way. The widget then shows **Update**, and the app's settings **Install the update**. You also get a notification, if you allow them. The app downloads the new version and Android asks you to confirm. Android refuses an app built on another computer, since each one signs with its own key: keep `~/.android/debug.keystore` backed up.
+The app looks at [the public versions of hyvault](https://github.com/hyruuk/hyvault/releases) a few times a day. When there is a new one, the widget shows **Update**, and the app's settings **Install the update**. You also get a notification, if you allow them. The app downloads the new version and Android asks you to confirm. This request carries no key and says nothing about you or your vault. The app accepts an update only when it has the same signature as itself.
 
-## With a dashboard online
+To look at once: **Settings → Widget and connection → Refresh now**.
 
-If you [host the dashboard](../app/MOBILE.md), the app can also be only a widget for it: choose **Use a dashboard online instead** when you connect, and enter its address and the two keys of the phone's service token. Pages then open in the browser, and updates come from the dashboard. The phone's keys can only read what the widget shows and finish a task it may show.
+**From an app you built yourself, or got with version 1.0.0 or earlier.** It has another signature, so Android does not replace it. Disconnect it, uninstall it, then install the public one and place the widget again. Your vault does not change. Send what waits on the phone first: open the app once with a connection.
 
-There, results under the search field need one line in the vault's `config.yaml`, because it lets the phone's keys read the whole vault:
+### Build it yourself
 
-```yaml
-phone_search: true
+You can build the app on a computer with Linux (x86_64), at the root of your clone of hyvault:
+
+```sh
+bash android/build-local.sh
 ```
 
-Without it the search opens on the dashboard. Older versions of the app keep working with a newer dashboard. Before 0.10 they show at most three rows and every row opens Today. Before 0.14 a line opens on a double tap and has no circle. Before 0.18 a mark of a picture opens Today on a double tap. Before 0.19.1 the boat does not name its note.
+The first time, it downloads several hundred megabytes of Android tools into your cache and asks you to accept their licences. On another system, open the `android` folder in Android Studio, after `npm ci && npm run app` in `app`. Send the `.apk` to your phone. An app you built looks for no update: build a newer one on the same computer, since each one signs with its own key, and keep `~/.android/debug.keystore` backed up.

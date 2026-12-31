@@ -2,6 +2,24 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## Unreleased
+
+### Added
+
+- **[The Android app](docs/phone.md#install-it) is on the page of each version**, ready to install. There is nothing to build.
+- **It updates from there.** The widget shows **Update** when a new version is out. The app asks without a key, and accepts only an update signed like itself.
+
+### Changed
+
+- The app only works alone, straight with GitHub, and the dashboard online no longer has anything for the phone. Each stands on its own, and GitHub keeps them in step.
+
+### By hand
+
+- **An app you built yourself, or got before this version**, is not replaced by the public one, since it has another signature. Open it once with a connection, disconnect it, uninstall it, then [install the public one](docs/phone.md#install-it).
+- **An app that you go on building, and that was connected to a dashboard**, asks for your repository and a key. It keeps what you chose for the widget.
+- **A dashboard online**: `HYVAULT_APK` and `--no-phone` are no longer needed to update it. You can [remove what was made for the phone](app/MOBILE.md#if-your-phone-went-through-the-dashboard) on Cloudflare.
+- `phone_search` in `config.yaml` no longer does anything.
+
 ## 1.0.0 — 2026-12-31
 
 The first stable version. The app on your phone is now the whole of hyvault, and works alone.
@@ -63,7 +81,7 @@ Update the phone app with its button.
 
 ### Added
 
-- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](docs/phone.md#with-a-dashboard-online).
+- Results show below the widget's search field as you type, even offline. The phone keeps a copy of the vault for this, so it is off until you add `phone_search: true` to `config.yaml`. [What the phone holds](docs/phone.md#what-it-can-do-offline).
 
 ## 0.20.0 — 2026-12-31
 
