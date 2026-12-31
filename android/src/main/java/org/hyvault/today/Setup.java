@@ -306,7 +306,10 @@ public class Setup extends Activity {
             scroll = new ScrollView(this);
             scroll.setOnApplyWindowInsetsListener((v,insets) -> {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                // A smaller view, not padding: this is how it brings the field being written above the keyboard.
+                FrameLayout.LayoutParams at = (FrameLayout.LayoutParams)v.getLayoutParams();
+                at.setMargins(bars.left,bars.top,bars.right,bars.bottom);
+                v.setLayoutParams(at);
                 return WindowInsets.CONSUMED;
             });
             setContentView(scroll);
