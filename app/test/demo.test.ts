@@ -67,3 +67,17 @@ it('lists what the assistant changed, and takes each change back', async () => {
     expect((await snapshot()).items).not.toEqual(before.items);
   }
 });
+
+it('captures a thought and edits a note', async () => {
+  const { post, snapshot } = open();
+  const capture = { path: 'inbox/20300514-0500-fog.md', fm: { type: 'capture' }, body: 'Fog again.\n', message: 'capture' };
+  expect((await post('/api/create', capture)).status).toBe(201);
+  expect((await post('/api/create', capture)).status).toBe(409);
+  const note = (await snapshot()).items.find((i) => i.path.startsWith('notes/'))!;
+  const edit = { path: note.path, sha: note.sha, body: 'Written again.\n', message: 'edit' };
+  expect((await post('/api/write', edit)).status).toBe(200);
+  expect((await post('/api/write', edit)).status).toBe(409);
+  const { items } = await snapshot();
+  expect(items.find((i) => i.path === note.path)!.body).toBe('Written again.\n');
+  expect(items.some((i) => i.path === capture.path)).toBe(true);
+});

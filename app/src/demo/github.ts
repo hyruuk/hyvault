@@ -1,6 +1,6 @@
 // The few GitHub calls that functions/lib/github.ts makes, answered from memory.
 
-import { gitBlobSha, toBase64, utf8 } from '../../functions/lib/bytes';
+import { fromBase64, fromUtf8, gitBlobSha, toBase64, utf8 } from '../../functions/lib/bytes';
 import type { Files, Past } from './vault';
 
 interface Commit { sha: string; message: string; at: Date; files: Files; parent?: Commit }
@@ -70,6 +70,13 @@ export class MemoryGitHub {
       return answer({});
     }
     if (init.method === 'PATCH') return answer({}, 409);
+    if (init.method === 'PUT' && path.startsWith('/contents/')) {
+      const file = path.slice('/contents/'.length), text = fromUtf8(fromBase64(body.content));
+      const old = this.head.files.get(file) ?? null;
+      if ((old === null ? undefined : await gitBlobSha(old)) !== body.sha) return answer({}, body.sha ? 409 : 422);
+      this.add(body.message, new Map(this.head.files).set(file, text), new Date());
+      return answer({ content: { sha: await gitBlobSha(text) }, commit: { sha: this.head.sha } });
+    }
     if (path === '/commits') {
       return answer(Number(searchParams.get('page')) > 1 ? [] : this.commits.map((c) => ({ sha: c.sha, commit: { message: c.message, committer: { date: c.at.toISOString() } } })));
     }
