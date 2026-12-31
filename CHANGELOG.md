@@ -2,6 +2,36 @@
 
 Versions follow `0.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## 0.15.0 — 2026-12-31
+
+Install the phone app again: it is version 12. Set `widget_version` to 12.
+
+### Added
+
+- [What the assistant may do](docs/contract.md): what it does alone, what it asks first, what it never does. The rules kept in a vault say the same.
+- A light theme for the dashboard and the widget. Dark stays the default.
+- One search for the whole vault, with the key `/`.
+- Today lists the same reminders and ideas as the phone, with a circle to tick on each task.
+- `author` in a note marks an idea of the assistant's own.
+- On a phone, the sections and Capture are at the bottom of the screen.
+
+### Changed
+
+- Three sections: Home, Tasks and Notes. Themes are part of Notes, Search replaces the list of files, and the keys 1 to 8 follow the new order. Old links still work.
+- The widget's settings moved to the phone app, which was redesigned and shows the widget as it is. Each phone has its own, and starts from the last ones saved on the dashboard. The Widget page and `/api/widget-settings` are gone.
+- Everything to tick is a circle.
+- Email alerts moved to Settings. The form at the bottom of Today is gone: use Capture.
+- Pictures count every task, including those hidden on a phone. Their titles are still never sent.
+
+### Fixed
+
+- In the Zen garden, each name was attached to the plant before its own.
+- Names no longer overlap in the graph.
+
+### Removed
+
+- The Forest colours of the widget. Phones that used them switch to dark.
+
 ## 0.14.0 — 2026-12-31
 
 Install the phone app again: it is version 11. Set `widget_version` to 11.

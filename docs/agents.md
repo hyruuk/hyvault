@@ -1,5 +1,7 @@
 # Connecting a persistent assistant
 
+[What it may do](contract.md) is a page of its own.
+
 An assistant needs permission to read the private data repository. Grant write access only for work it should save. A human or an authorized scheduler runs the assistant. The dashboard has no direct control over that schedule.
 
 ## Roles
@@ -23,7 +25,7 @@ Tell your assistant to read `AGENTS.md` first. `hyvault check` refuses a file th
 ### What the dashboard does with them
 
 - Today's tasks are sorted by `pinned`, `priority`, `picked`, then title. The tag `no-widget` keeps a task off the phone. This is a display preference: anyone with repository access can read the file.
-- Completing a pinned task or moving it to the compost removes `pinned`, unless it recurs. The `pinned` list in the widget settings is separate and only orders titles on the phone.
+- Completing a pinned task or moving it to the compost removes `pinned`, unless it recurs.
 - Tasks of a `side` project stay visible after those of active projects. Landscapes limited to active projects leave it out.
 - Locked steps are left out of suggestions, the backlog and the review of older tasks, even when a brief or `proposed` names them. They appear under Coming next in their project. A step picked with `status: today`, or pinned, stays in Today and on the phone. A step with a future `scheduled` date waits for both.
 - "Step 2 of 5" counts from the first task of the chain to the end of the longest line through that step. Tasks unlocked together share a number. Deleting an old finished step shortens the count. Merging a task into another repoints the steps that followed it.
@@ -31,12 +33,12 @@ Tell your assistant to read `AGENTS.md` first. `hyvault check` refuses a file th
 
 ### Sticky note for the phone
 
-When the owner turns on **Today → Widget → Sticky note**, the Android widget shows a few reminders under today's tasks. The assistant writes the first ones in `briefs/YYYYMMDD-sticky.md`, as described in the rules.
+The Android widget shows a few reminders under today's tasks, and Today shows the same ones. **Reminders and ideas**, in the phone app, turns them on or off there. The assistant writes the first ones in `briefs/YYYYMMDD-sticky.md`, as described in the rules.
 
 - Both the filename and `date` must be today or yesterday in the vault's time zone. The newest note counts. A note with no lines shows nothing, even if yesterday's had some.
 - Headings, paragraphs, nested items and ticked boxes are ignored. An indented continuation joins its line. Lines over 100 characters are cut between words. The phone receives plain text without links.
-- A tap opens the first `.md` link, a double tap in app version 10. When it is a task, version 11 also shows a box to finish it. Web links keep their text only.
-- A line disappears when any file it links to is missing, private, confidential or tagged `no-widget`, or is a task that is done, dropped, scheduled for later, hidden in the widget settings, already shown in Today or part of a private project. Lines with wikilinks, links outside the content folders or visible `.md` file names are left out too.
+- A tap opens the first `.md` link, a double tap in app version 10. When it is a task, version 11 also shows a circle to finish it. Web links keep their text only.
+- A line disappears when any file it links to is missing, private, confidential or tagged `no-widget`, or is a task that is done, dropped, scheduled for later, hidden on that phone, already shown in Today or part of a private project. Lines with wikilinks, links outside the content folders or visible `.md` file names are left out too.
 - Text without a link cannot be checked. Do not copy private content into it.
 
 The other lines are computed from the tasks, with or without an assistant. **Soon** has up to three tasks due within seven days, or whose date has passed, and waiting tasks whose `follow_up` has come. **Matters** has up to two pinned or high priority tasks. **Could do** has up to two open tasks of active or permanent projects. It changes every day and starts with tasks whose `proposed` date is within the last week or that today's morning brief proposes. There are seven lines at most in all, counting the assistant's.

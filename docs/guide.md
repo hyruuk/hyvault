@@ -5,41 +5,39 @@
 ## Your first five minutes
 
 1. Press **C** and enter “Return the tide gauge”. Choose the task hint and save. This creates a capture.
-2. Open **Tasks → Inbox** and turn the capture into a task. Alternatively, add a task directly in **Tasks → Tasks**.
+2. Open **Tasks → Inbox** and turn the capture into a task. Or add a task directly in **Tasks**.
 3. Pick **Today** on that task. Open Today and click its title to edit the description. Check it off to move the sun.
-4. Open **Library → Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
-5. Press **M** and select today on the calendar to review what you saved.
+4. Open **Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
+5. Press **8** and select today on the calendar to review what you saved.
 
 Changes go to the configured private GitHub branch. Wait for **Up to date** before closing the page. Other devices can refresh to see them. The browser needs a network connection to save.
 
 ## Find your way
 
-Use these keys outside text fields and dialogs. On mobile, swipe the secondary navigation to switch between views in a section.
+Use these keys outside text fields and dialogs. On a phone the sections are at the bottom of the screen: swipe the names at the top to move within one.
 
 | Section | Key | View | What you can do |
 | --- | --- | --- | --- |
-| Today | 1 | Today | Pick suggestions, finish tasks, read the morning brief, reply to messages and check the coming week. |
-| Today | W | Widget | Preview the phone layout, choose a theme and control tasks, the sticky note, hints and rotation. On the phone, tick a task to finish it or tap it to open it. |
-| Tasks | 2 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
+| Home | 1 | Today | Finish tasks, answer your assistant, pick from its suggestions and the ideas under them, read the morning brief and check the coming week. |
+| Home | 2 | Assistant | Answer its questions, see and undo what it changed, read what its watches found. |
 | Tasks | 3 | Tasks | Add work, open a project backlog, schedule a return date or record who you are waiting for. |
 | Tasks | 4 | Projects | Review project status and linked files, pause a project or bring it back. |
-| Library | 7 | Notes | Search, filter by kind and tag, write notes and open the reading log. |
-| Library | 0 | Files | Find Markdown by path or title, inspect backlinks and browse a project's files. |
-| Library | 8 | Graph | Explore explicit links and optional similarity edges. Search or filter by theme. |
-| Library | 9 | Themes | Explore generated groups, keywords and suggested papers. |
-| Memory | M | Memory | Browse dates, filter by file type and follow references to the original files. |
-| Assistant | 5 | Assistant | Answer its questions, see and undo what it changed, read what its watches found. |
+| Tasks | 5 | Inbox | File captures as tasks, notes or journal entries. Merge duplicates or delete a capture. |
+| Notes | 6 | Notes | Browse by theme, kind or tag, write notes and open the reading log. A theme has its keywords, its notes and suggested papers. |
+| Notes | 7 | Graph | Explore explicit links and optional similarity edges. Zoom in for more names. |
+| Notes | 8 | Memory | Browse dates, filter by file type and follow references to the original files. |
+| | / | Search | Find anything by title, tag or text: notes, tasks, projects, journal, messages. Finished and archived files come last. |
 
-**C** opens Capture. **Ctrl/⌘ + Enter** submits a capture. **R** refreshes the dashboard. The capture hints *task*, *idea* and *journal* help you file the item later. *To Assistant* sends a message directly.
+**C** opens Capture. **Ctrl/⌘ + Enter** submits a capture. **R** refreshes the dashboard. **Settings**, in the top bar, has the dark and light colours of this browser, the phone app and the optional email alerts. The capture hints *task*, *idea* and *journal* help you file the item later. *To Assistant* sends a message directly.
 
 ## Plan a day
 
-**Light day** narrows the plan to one task or suggestion. Turn it off to see the rest. The Today list and the Android selection are independent. Hiding a task from the phone keeps it on the dashboard.
+**Easy day** narrows the plan to one task or suggestion. Turn it off to see the rest. Under your tasks, Today lists the same ideas as the phone: your assistant's reminders, what is due soon, what matters and what you could do. Tick one if it is done, or choose **Do today**. A task hidden on the phone stays on the dashboard.
 
 | Action | Result |
 | --- | --- |
 | Today | Picks the task for the current plan. |
-| Pin / Unpin | Keeps the task in Today, ahead of the others, until it is done, set aside or unpinned. The Pinned choice in Widget is separate and only orders titles on the phone. |
+| Pin / Unpin | Keeps the task in Today, ahead of the others, until it is done, set aside or unpinned. |
 | Wait | Records a person and an optional follow-up date. |
 | Later | Schedules a date to revisit the task. Its deadline is a separate field. |
 | Compost | Sets a task aside. Restore brings it back to the backlog. |
@@ -91,10 +89,10 @@ Memory indexes current files using dated fields, dates mentioned in prose, links
 
 ## Work with an assistant
 
-The app works on its own. Connect an assistant to the private repository to exchange messages, prepare briefs, suggest tasks and maintain watches. The Assistant tab has three parts:
+The app works on its own. Connect an assistant to the private repository to exchange messages, prepare briefs, suggest tasks and maintain watches. [What it may do](contract.md) is written down, and you can change it. A note marked as its idea is one it wrote itself. The Assistant tab has three parts:
 
 - **To decide** — its open questions and messages. Tap one of the ready answers, choose **Something else…** to write your own, or **Skip**. The first two also show on Today.
 - **What changed** — each change it made, newest first, marked *new* since your last visit in this browser. Open one to see the files and the lines that changed. **Undo this change** puts the files back in a new commit. It is not offered once one of them changed again, so later work is never lost. Messages, briefs and watch logs are records and cannot be undone.
 - **Watches** — the last result of each one. **Details** has earlier results, the schedule and Pause. A watch that left no result when it should have says so.
 
-To write to it, use Capture (**C**) with *To Assistant*, or the box at the bottom of Today. The assistant or its scheduler applies the answers and runs the checks. [Set up handoffs](agents.md#change-delivery) or [enable optional email signals](../app/MOBILE.md#optional-email-alerts).
+To write to it, use Capture (**C**) with *To Assistant*, or comment on a task or a note. The assistant or its scheduler applies the answers and runs the checks. [Set up handoffs](agents.md#change-delivery) or [enable optional email signals](../app/MOBILE.md#optional-email-alerts).

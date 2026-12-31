@@ -36,7 +36,7 @@ To update an installation that `publish.py` has already set up, describe it once
 
 ```json
 {
-  "version": "0.14.0",
+  "version": "0.15.0",
   "project": "my-vault",
   "host": "my-vault.pages.dev",
   "team": "my-team",
@@ -45,14 +45,14 @@ To update an installation that `publish.py` has already set up, describe it once
   "owner_id": "owner",
   "agent_id": "agent",
   "agent_name": "Assistant",
-  "widget_version": 11
+  "widget_version": 12
 }
 ```
 
 Then check out the tag and publish it. Never put credentials in this file. Your Cloudflare secrets are kept.
 
 ```sh
-git fetch --tags && git checkout v0.14.0
+git fetch --tags && git checkout v0.15.0
 bash android/build-local.sh
 cd app
 HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk)" \
@@ -62,7 +62,7 @@ HYVAULT_APK="$(realpath ../android/build/outputs/apk/debug/org.hyvault.today.apk
 Then update the command line and the rules kept in your vault. `hyvault sync` commits them.
 
 ```sh
-uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.14.0#subdirectory=cli"
+uv tool install "hyvault[knowledge] @ git+https://github.com/hyruuk/hyvault@v0.15.0#subdirectory=cli"
 hyvault sync
 ```
 
@@ -76,8 +76,8 @@ Add `--dry-run` to `update.py` to check and build only. Leave out `widget_versio
 | No data or sign-in loop | Check GitHub CLI access locally. On Pages, check the exact Access hostname, audience, allowed email, repository and production secrets. |
 | Save conflict | Copy your draft first. Cancel to see the latest file, merge the changes and save. Saving again after the conflict warning can replace someone else's edit. |
 | No projects or themes | Add a project file or build the knowledge files with [the command line](cli.md#related-notes-themes-and-papers). |
-| Widget has no tasks | Pick tasks for Today. Check hidden choices, private tags, phone hostname, service token expiration and the separate widget audience. Tap refresh. |
-| Sticky note is missing or incomplete | Check that it is on in Today → Widget and compare the preview. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |
+| Widget has no tasks | Pick tasks for Today. Check the tasks hidden in the phone app, private tags, phone hostname, service token expiration and the separate widget audience. Tap refresh. |
+| Sticky note is missing or incomplete | Check **Reminders and ideas** in the phone app. For the assistant's lines, check the filename, `date`, `kind: sticky` and the linked files. |
 | Lock screen looks empty | Check Android notification permission, channel settings and the display style. Some phones display an icon until you expand the notification. |
 | No agent reply | Confirm the message recipient, branch and agent schedule. A handoff or email needs a running consumer. |
 | Upgrade rejected | Compare the package name and signing key with the installed build. Uninstalling clears the saved token. |
@@ -108,4 +108,4 @@ java -ea -cp "$out" org.hyvault.today.CycleCheck
 java -ea -cp "$out" org.hyvault.today.TaskLinesCheck
 ```
 
-On a phone, set two pictures and a one-minute interval. Confirm only one is visible, the arrows wrap around, and a swipe inside the sun gallery changes the home widget. Refresh halfway through a cycle to check that sync keeps the active picture. Turn off rotation and confirm manual navigation still works. If the launcher retains an old layout, remove and re-add the widget without uninstalling the app.
+On a phone, keep two pictures and set them to change every 20 minutes. Confirm only one is visible, the arrows wrap around, and a swipe inside the sun gallery changes the home widget. Refresh halfway through a cycle to check that sync keeps the active picture. Turn off rotation and confirm manual navigation still works. If the launcher retains an old layout, remove and re-add the widget without uninstalling the app.

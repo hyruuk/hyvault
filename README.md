@@ -1,12 +1,32 @@
 ![hyvault — a paper boat at dusk](docs/images/banner.svg)
 
-A quiet home for your tasks, notes and reading. Pick a few things for today, watch the sun rise as you finish them, and explore your reading history one branch at a time.
+**A vault your agent keeps, and you own.**
+
+Your tasks, your notes and the links between them, as plain Markdown files in a private Git repository. You throw things in. An assistant files them, connects them and brings back the right one at the right time. You think, decide and write.
 
 | Today | Knowledge growth |
 | --- | --- |
 | ![Daily tasks beneath the hills](docs/images/today.png) | ![Opening a branch of conference notes](docs/images/tree.png) |
 
 *Screenshots use fictional data. Your Markdown lives in a separate private GitHub repository.*
+
+### Why
+
+Every note system asks for the same thing in the end: upkeep. File, tag, link, sort, review. That is the part people stop doing, and the part an agent does well. hyvault is built around that split.
+
+- **Capture first.** A few words are enough, typed, dictated or said to your assistant. Where they go is not your problem.
+- **The agent tends, you think.** It files, tags, links, spots a theme that keeps coming back or two notes that disagree. It does so on its own, tells you, and asks when it is not sure. Permanent notes stay yours alone. [What it may do](docs/contract.md).
+- **Everything can be undone.** Each change is a commit in plain words, with a button to take it back.
+- **Calm.** One to three things for today. No count of what is late, no reproach after a break.
+- **Yours.** Plain files, open formats, no database. Any editor and any agent can open them, and the vault outlives this tool.
+
+### What is inside
+
+1. **A format**: how a vault is laid out, one file per item, with [rules written for agents](cli/src/hyvault/files/rules.md) and a schema for each type. A check on each push names what does not follow it.
+2. **Upkeep**: a [command line](docs/cli.md) and a nightly job that find related notes, themes and papers, on your computer.
+3. **Places to meet**: a web app and an Android widget. You tick, search, read and write there. Your assistant uses them too, to ask you a question with ready answers and to show what it changed.
+
+The assistant is the one you already use, as long as it can read and write a Git repository. hyvault does not run one for you, and works without one.
 
 ### Run locally
 
@@ -29,13 +49,14 @@ Open [localhost:8788](http://localhost:8788) on a trusted device. Changes commit
 
 [Start here](docs/guide.md) for a five-minute walkthrough, keyboard shortcuts and all ten visualizations.
 
-- **Today** — Capture a thought, turn it into a task in Inbox and pick it for today. Use the arrows under the landscape to browse ten views.
-- **Tasks** — Triage captures, manage projects and schedule recurring tasks. Revisit a day in Memory.
-- **Library** — Search Markdown, follow backlinks and explore the notes graph, themes and suggested papers.
+- **Home** — Pick a few things for today, tick them off, and browse ten views of your work. Your assistant's questions and changes are one tab away.
+- **Tasks** — Sort captures, manage projects and schedule what comes back.
+- **Notes** — Read and write Markdown, follow links, explore themes, the graph and the memory of a day.
+- **Search** — Press `/` to look through everything.
 - **[Reading log](docs/images/reading.png)** — Save a paper, book or talk. Select a branch in Knowledge growth to revisit your notes.
-- **[Android and private hosting](app/MOBILE.md)** — Set up Cloudflare Access, build your widget and rotate one illustration at a time above your tasks. Tap for a hint or double-tap to open the dashboard.
+- **[Android and private hosting](app/MOBILE.md)** — Set up private access, build the widget and choose what it shows from its own app.
 - **[Command line](docs/cli.md)** — Add and check files from a terminal or a coding agent. Optionally let your computer group related notes, suggest papers and build a map of linked Markdown pages at night.
-- **[Optional assistant](docs/agents.md)** — Connect a persistent agent to the Markdown handoff files. Email signals are optional.
+- **[Assistant](docs/agents.md)** — Connect yours, and decide [what it may do](docs/contract.md). Email signals are optional.
 
 [Configuration and troubleshooting](docs/operations.md) · [Updating](docs/operations.md#versions-and-updates) · [Changelog](CHANGELOG.md) · [Data formats](cli/src/hyvault/files/rules.md)
 
