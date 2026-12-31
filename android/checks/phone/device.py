@@ -66,7 +66,13 @@ def nodes():
     out = shell('uiautomator dump /data/local/tmp/ui.xml && cat /data/local/tmp/ui.xml')
     if '<?xml' not in out:
         raise Failed(out.strip()[-200:])
-    return [Node(n) for n in ET.fromstring(out[out.index('<?xml'):]).iter('node')]
+    found = [Node(n) for n in ET.fromstring(out[out.index('<?xml'):]).iter('node')]
+    # A new emulator is slow: its own launcher stops responding for a while.
+    slow = next((n for n in found if re.search("isn.t responding", n.text) and 'hyvault' not in n.text), None)
+    if slow:
+        next(n for n in found if n.text == 'Wait').tap()
+        raise Failed(slow.text)
+    return found
 
 
 def on_screen(pattern, kind=''):

@@ -25,7 +25,7 @@ const memory = new MemoryGitHub(files, past);
 // Two more repositories that the key opens: one with a single note, one where nothing was ever saved.
 const [OWNER] = REPO.split('/'), OTHER = `${OWNER}/other-vault`, EMPTY = `${OWNER}/empty-vault`;
 const other = new MemoryGitHub(new Map([['notes/fleeting/Only this one.md', '---\ntype: note\nkind: fleeting\ncreated: 2026-05-04\nsource: owner\n---\nAlone here.\n']]), []);
-const state = { offline: false, status: 0, release: '' };
+const state = { offline: false, status: 0, release: '', version: '' };
 
 const ask = async (method, path, body) => {
   const res = await memory.fetch(`https://api.github.com/repos/${REPO}${path}`, { method, body: body && JSON.stringify(body) });
@@ -77,7 +77,7 @@ async function answer(req, url, body) {
   const sha = /^\/tarball\/([0-9a-f]{40})$/.exec(rest)?.[1];
   const goTo = (path) => new Response(null, { status: 302, headers: { Location: `http://${req.headers.host}${path}` } });
   if (sha) return goTo(`/codeload/${name.split('/')[1]}/${sha}`);
-  if (state.release && rest === '/releases/tags/hyvault-app') return json({ assets: [{ id: 7, name: 'hyvault-1.0.0.apk', state: 'uploaded' }] });
+  if (state.release && rest === '/releases/tags/hyvault-app') return json({ assets: [{ id: 7, name: `hyvault-${state.version}.apk`, state: 'uploaded' }] });
   if (rest === '/releases/assets/7') return goTo('/files/app');
   return (name === OTHER ? other : memory).fetch(`https://api.github.com${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.accept ?? '*/*' }, ...(body ? { body } : {}) });
 }

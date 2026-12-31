@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The app on a phone, used as its owner would, against github.mjs: `python3 drive.py pages|widget OLD.apk APP.apk FOLDER`.
+"""The app on a phone, used as its owner would, against github.mjs: `python3 drive.py pages|widget hyvault-*.apk FOLDER`.
 
-Needs one emulator, two APKs built with HYVAULT_TEST_GITHUB=http://10.0.2.2:18080, the first with a lower version, and
-app/node_modules. A step that fails is noted, with a picture, and the next ones go on. FOLDER gets the pictures and the logs."""
+Needs one emulator, app/node_modules, and three APKs built with HYVAULT_TEST_GITHUB=http://10.0.2.2:18080: this version,
+and two older ones that are updated to it. A step that fails is noted, with a picture, and the next ones go on. FOLDER gets the pictures and the logs."""
 import json
 import re
 import subprocess
@@ -19,9 +19,9 @@ from device import (APP, Failed, adb, focus, in_front, js, key, keyboard, nodes,
 HERE = Path(__file__).resolve().parent
 SERVER, REPO, KEY = 18080, 'sam/my-vault', 'github_pat_ONLY_FOR_THE_TEST_ON_A_PHONE'
 DARK, LIGHT = '#100e12', '#f8f3eb'
-part, old, new, out = sys.argv[1], *map(Path, sys.argv[2:5])
+part, old, newer, new, out = sys.argv[1], *map(Path, sys.argv[2:6])
 steps, results, shots, allowed = [], [], 0, False
-next_screen = False  # where the launcher put the widget
+placed = False
 
 
 def step(*parts):
@@ -111,12 +111,17 @@ def against_the_keyboard():
 
 
 def home():
+    """The home screen, where the widget is once it was placed: the launcher may put it on its second page."""
     key('HOME')
     wait('the home screen', lambda: 'auncher' in focus()[0])
-    if next_screen:
-        time.sleep(1)
+
+    def there():
+        if any(n.about == 'Open swipe gallery' for n in nodes()):
+            return True
         shell(f'input swipe {size()[0] * 9 // 10} {size()[1] // 2} {size()[0] // 10} {size()[1] // 2} 200')
-        time.sleep(1)
+        return False
+    if placed:
+        wait('the widget on the home screen', there, 30, 1.5)
 
 
 def put_away():
@@ -527,20 +532,16 @@ def on_widget(pattern, most=30, kind=''):
 
 @step('widget')
 def place_the_widget():
-    global next_screen
+    global placed
     app_settings()
     scroll_to('^Place it on the home screen$', 'Button').tap()
     button = see('(?i)^add( to home screen| automatically)?$', 'Button')
     shot('place-the-widget')
     button.tap()
     time.sleep(2)
+    placed = True
     home()
-    try:
-        on_widget('Choose a cover', 20)
-    except Failed:
-        next_screen = True
-        home()
-        on_widget('Choose a cover', 20)
+    on_widget('Choose a cover')
     time.sleep(1)
     shot('widget')
 
@@ -663,28 +664,17 @@ def a_light_widget():
 
 @step('widget')
 def live():
-    app_settings()
-    scroll_to('^Live$', 'Switch').tap()
-    time.sleep(1)
-    if 'permission' in focus()[0].lower():
-        see('^Allow$', 'Button').tap()
-        in_front('.Setup')
-    wait('the live sync', syncing)
+    set_live(True)
     shot('live')
     home()
     github('commit', {'message': 'agent: one more task from elsewhere', 'files': {'tasks/oil-the-hinge.md': task('Oil the hinge of the blue door', priority='high')}})
     on_widget('Oil the hinge', 60)
-    launch()
-    app_settings()
-    scroll_to('^Live$', 'Switch').tap()
-    wait('the end of the live sync', lambda: not syncing(), 20)
+    set_live(False)
 
 
 @step('widget')
 def captures_with_live_on():
-    app_settings()
-    scroll_to('^Live$', 'Switch').tap()
-    wait('the live sync', syncing)
+    set_live(True)
     go('#/today')
     before = len(commits())
     github('state', {'offline': True})
@@ -703,27 +693,52 @@ def captures_with_live_on():
         made = [c for c in commits()[:len(commits()) - before] if any(text in str(body) for body in c['files'].values())]
         if len(made) != 1:
             raise Failed(f'{text!r} was sent {len(made)} times')
+    set_live(False)
+
+
+def set_live(on):
     app_settings()
-    scroll_to('^Live$', 'Switch').tap()
-    wait('the end of the live sync', lambda: not syncing(), 20)
+    switch = scroll_to('^Live$', 'Switch')
+    if switch.checked != on:
+        switch.tap()
+    wait('the live sync' if on else 'the end of the live sync', lambda: ('hyvault-sync' in shell(f'ps -T -p {pid().split()[0]}')) == on, 40)
 
 
-def syncing():
-    return 'hyvault-sync' in shell(f'ps -T -p {pid().split()[0]}')
-
-
-@step('widget')
-def update():
-    github('state', {'release': str(new.resolve())})
+def offer(app):
+    """The release of the vault holds this version, and the phone has seen it."""
+    github('state', {'release': str(app.resolve()), 'version': re.search(r'[0-9.]+(?=[.]apk)', app.name)[0]})
     app_settings()
     scroll_to('^Refresh now$', 'Button').tap()
     time.sleep(3)
     for _ in range(9):
         swipe(up=False, part=.7)
-    button = see('^Install the update$', 'Button')
-    shot('update-ready')
+    see('^Install the update$', 'Button')
+
+
+def install():
+    """Say yes to Android, and find the vault still open."""
     before = version()
-    button.tap()
+    agree = see('(?i)^(update|install)$', 'Button', 60)
+    time.sleep(.5)
+    shot('update-asked')
+    agree.tap()
+    wait('the new version', lambda: version() > before, 60)
+    say(f'  updated from {before} to {version()}')
+    time.sleep(3)
+    shot('updated')
+    if 'Background activity launch blocked' in adb('logcat', '-d', binary=True).decode(errors='replace'):
+        say('  "Background activity launch blocked" is in the log')
+    vault()
+    until("document.querySelector('main').textContent.includes('Choose a cover')", 'the vault, still connected')
+    home()
+    on_widget('Choose a cover')
+
+
+@step('widget')
+def update_from_the_settings():
+    offer(newer)
+    shot('update-ready')
+    see('^Install the update$', 'Button').tap()
     see('(?i)install unknown apps|from this source', most=60)
     time.sleep(.5)
     shot('update-first-time')
@@ -732,27 +747,24 @@ def update():
     shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
     see('^Install the update$', 'Button').tap()
     see('(?i)^(update|install)$', 'Button', 60)
-    time.sleep(.5)
-    shot('update-asked')
     see('(?i)^cancel$', 'Button').tap()
     in_front('.Setup')
     time.sleep(2)
     in_front('.Setup', 5)
     shot('update-refused')
+    see('^Install the update$', 'Button').tap()
+    install()
+
+
+@step('widget')
+def update_from_the_widget():
+    offer(new)
     home()
-    on_widget('^Download the hyvault update$').tap()
-    see('(?i)^(update|install)$', 'Button', 60).tap()
-    wait('the new version', lambda: version() > before, 60)
-    time.sleep(3)
-    shot('updated')
-    if 'Background activity launch blocked' in adb('logcat', '-d', binary=True).decode(errors='replace'):
-        say('  "Background activity launch blocked" is in the log')
+    button = on_widget('^Download the hyvault update$')
+    shot('widget-update')
+    button.tap()
+    install()
     github('state', {'release': ''})
-    home()
-    vault()
-    until("document.querySelector('main').innerText.includes('Choose a cover')", 'the vault, still connected')
-    home()
-    on_widget('Choose a cover')
 
 
 def version():
@@ -826,7 +838,7 @@ def say(*words):
 
 def main():
     out.mkdir(parents=True, exist_ok=True)
-    only = sys.argv[5:]
+    only = sys.argv[6:]
     server = subprocess.Popen(['node', str(HERE / 'github.mjs'), str(SERVER), REPO, KEY], stdout=open(out / 'github.txt', 'w'), stderr=subprocess.STDOUT)
     try:
         wait('the server', lambda: github('commits'))

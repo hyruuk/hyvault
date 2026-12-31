@@ -55,14 +55,14 @@ jobs:
           path: ~/.cache/vault-today
           key: android-${{ hashFiles('android/build-local.sh') }}
       # The answers accept the Android SDK licences. The emulator sees this computer at 10.0.2.2.
-      # Twice: an older app is updated to this one on the way.
+      # Two older apps too: they are updated on the way.
       - run: |
-          sed -i "s/^def appVersion = .*/def appVersion = '0.99.0'/" android/build.gradle
-          bash android/build-local.sh < <(yes)
-          mv android/build/outputs/apk/debug/org.hyvault.today.apk old.apk
-          git checkout android/build.gradle
-          bash android/build-local.sh < <(yes)
-          mv android/build/outputs/apk/debug/org.hyvault.today.apk new.apk
+          now=$(sed -n "s/^def appVersion = '\(.*\)'$/\1/p" android/build.gradle)
+          for version in 0.98.0 0.99.0 $now; do
+            sed -i "s/^def appVersion = .*/def appVersion = '$version'/" android/build.gradle
+            bash android/build-local.sh < <(yes)
+            mv android/build/outputs/apk/debug/org.hyvault.today.apk hyvault-$version.apk
+          done
         env:
           HYVAULT_TEST_GITHUB: http://10.0.2.2:18080
       - name: Let the emulator use the processor
@@ -82,7 +82,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             adb shell wm size 720x1560 && adb shell wm density 280
-            PYTHONUNBUFFERED=1 python3 android/checks/phone/drive.py ${{ matrix.part }} old.apk new.apk phone
+            PYTHONUNBUFFERED=1 python3 android/checks/phone/drive.py ${{ matrix.part }} hyvault-*.apk phone
       - uses: actions/upload-artifact@v7
         if: always()
         with:
