@@ -1,6 +1,7 @@
 package org.hyvault.today;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.graphics.Color;
 import android.net.Uri;
@@ -95,7 +96,9 @@ public class Vault extends Activity {
             };
             web = new WebView(this);
             web.setBackgroundColor(Color.TRANSPARENT);
-            web.setWebChromeClient(new WebChromeClient()); // questions such as “Discard?”
+            web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onJsConfirm(WebView view, String url, String question, JsResult answer) { ask(question,answer); return true; }
+            });
             frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
             opened = host+sealed;
             ready = false;
@@ -105,6 +108,15 @@ public class Vault extends Activity {
             startActivity(new Intent(this,Setup.class));
             finish();
         }
+    }
+
+    /** A question of the page, such as “Discard changes?”, without the address that a web view would put above it. */
+    private void ask(String question, JsResult answer) {
+        Look look = Look.of(Color.luminance(getPreferences(0).getInt("colour",0))>.5f);
+        AlertDialog d = new AlertDialog.Builder(this,look.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setMessage(question).setPositiveButton("OK",(x,w) -> answer.confirm()).setNegativeButton("Cancel",(x,w) -> answer.cancel())
+            .setOnCancelListener(x -> answer.cancel()).show();
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE}) d.getButton(which).setTextColor(look.accent);
     }
 
     private void outside(Uri url) {
