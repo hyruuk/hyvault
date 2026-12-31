@@ -31,7 +31,7 @@ export function Today() {
   const projects = projectsBySlug(items);
   const brief = latestBrief(items, 'morning');
   const briefSlugs = brief && brief.fm.date === today && Array.isArray(brief.fm.proposed) ? (brief.fm.proposed as string[]) : [];
-  const mine = todayTasks(items);
+  const mine = todayTasks(items, today);
   const done = doneToday(items, today);
   const proposed = proposedTasks(items, today, briefSlugs);
   const messages = openForOwner(items);

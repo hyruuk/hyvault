@@ -1,7 +1,7 @@
 import { addDays, datePart, isDate } from './dates';
 import { readingGroups } from './reading';
 import { ideaFor, phoneHills, scene, type Edge } from './scene';
-import { slugOf } from './tasks';
+import { isTodayTask, slugOf } from './tasks';
 import type { Item } from './types';
 import { visibleOnWidget, type View, type WidgetSettings } from './widget';
 type Theme = {label:string; notes:string[]};
@@ -62,7 +62,7 @@ export function scenePoints(view: View, items: Item[], today: string, edges: Edg
         .sort((a,b)=>a.path.localeCompare(b.path)).map(project => {
           const slug = slugOf(project.path);
           const recent = done.filter(t => t.fm.project === slug && datePart(String(t.fm.done))>=start && datePart(String(t.fm.done))<=today);
-          const active = tasks.filter(t=>t.fm.project===slug && t.fm.status==='today');
+          const active = tasks.filter(t=>t.fm.project===slug && isTodayTask(t,today));
           return {project, recent, active, score:recent.length+3*active.length};
         });
       if (view === 'zen') {

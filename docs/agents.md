@@ -21,18 +21,22 @@ source: app
 ---
 ```
 
-Task states include `open`, `today`, `waiting`, `scheduled`, `done` and `dropped`. The dashboard uses `priority`, `picked` and the title to sort today's tasks. Use `tags: [no-widget]` to exclude a task from the phone. This tag is a display preference. Anyone with repository access can read the original file.
+Task states include `open`, `today`, `waiting`, `scheduled`, `done` and `dropped`. The dashboard uses `pinned`, `priority`, `picked` and the title to sort today's tasks. Use `tags: [no-widget]` to exclude a task from the phone. This tag is a display preference. Anyone with repository access can read the original file.
 
 | Folder | Type and typical fields |
 |---|---|
 | inbox | capture, created, hint |
-| tasks | task, title, status, project, priority, due, picked |
+| tasks | task, title, status, project, priority, due, picked, optional pinned |
 | projects | project, title, status |
 | notes | note, kind, created, tags |
 | journal | journal, date |
 | handoff | handoff, from, to, subject, status, created, optional reply_to |
 | briefs | brief, kind, date, proposed |
 | watches | watch, title, schedule, status, owner |
+
+Add `pinned: true` to a task that should stay in Today every day until it is resolved. It counts as one of today's tasks while its status is `open`, `today` or `waiting`, with no daily reset, and comes first in the list. A `scheduled` task returns pinned when its date arrives. An open task marked `review: obsidian` stays under review. Completing a task without a recurrence or moving it to the compost removes the field. A recurring task keeps it. To take a pinned task out of Today, remove the field as well as resetting the status. This field is separate from the `pinned` list in the widget settings, which only orders titles on the phone.
+
+Project states are `active`, `permanent`, `side`, `paused`, `done` and `dropped`. Use `side` for a side project, neither active nor paused. Its tasks stay visible in Tasks after those of active projects, and it is offered when filing a task. Landscapes limited to active projects leave it out.
 
 ## Change delivery
 

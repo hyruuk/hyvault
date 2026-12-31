@@ -91,6 +91,15 @@ export function pickPatch(today: string, now: string): FrontmatterPatch {
   return { status: 'today', picked: today, updated: now };
 }
 
+/** Pinned to Today: one of today's tasks every day, whatever its status, until it is resolved. */
+export function pinPatch(now: string): FrontmatterPatch {
+  return { pinned: true, updated: now };
+}
+
+export function unpinPatch(now: string): FrontmatterPatch {
+  return { pinned: null, updated: now };
+}
+
 export function donePatch(fm: Frontmatter, today: string, now: string): FrontmatterPatch {
   const rule = str(fm.recurrence);
   if (rule) {
@@ -103,7 +112,7 @@ export function donePatch(fm: Frontmatter, today: string, now: string): Frontmat
       updated: now,
     };
   }
-  return { status: 'done', done: today, updated: now };
+  return { status: 'done', done: today, pinned: null, updated: now };
 }
 
 /** "plus tard": hidden until `date`. */
@@ -112,7 +121,7 @@ export function laterPatch(date: string, now: string): FrontmatterPatch {
 }
 
 export function dropPatch(today: string, now: string): FrontmatterPatch {
-  return { status: 'dropped', dropped: today, proposed: null, picked: null, updated: now };
+  return { status: 'dropped', dropped: today, proposed: null, picked: null, pinned: null, updated: now };
 }
 
 /** Back from the compost (or from done) to the backlog. */
@@ -131,10 +140,11 @@ export function waitingPatch(who: string, followUp: string | undefined, now: str
 
 /**
  * Back to the backlog without dropping (e.g. "pas aujourd'hui"). A task
- * still waiting on someone (`waiting_on` set) goes back to `waiting`.
+ * still waiting on someone (`waiting_on` set) goes back to `waiting`. The pin
+ * goes too: it would bring the task straight back.
  */
 export function unpickPatch(now: string, fm: Frontmatter = {}): FrontmatterPatch {
-  return { status: str(fm.waiting_on) ? 'waiting' : 'open', picked: null, updated: now };
+  return { status: str(fm.waiting_on) ? 'waiting' : 'open', picked: null, pinned: null, updated: now };
 }
 
 // ---------------------------------------------------------------- filters
@@ -149,19 +159,29 @@ export function isHiddenScheduled(it: Item, today: string): boolean {
   return statusOf(it) === 'scheduled' && !!s && s > today;
 }
 
-/** In the backlog: open, or scheduled for a date that has come. */
+export const isPinned = (it: Item) => it.fm.pinned === true;
+
+/** One of today's tasks: picked, or pinned and open, waiting or scheduled for a date that has come. */
+export function isTodayTask(it: Item, today: string): boolean {
+  const st = statusOf(it);
+  return st === 'today' || (isPinned(it) && !needsReview(it) && ['open', 'waiting', 'scheduled'].includes(st) && !isHiddenScheduled(it, today));
+}
+
+/** In the backlog: open, or scheduled for a date that has come (pinned ones are in today's tasks). */
 export function isBacklog(it: Item, today: string): boolean {
+  if (isTodayTask(it, today)) return false;
   const st = statusOf(it);
   return (st === 'open' && !needsReview(it)) || (st === 'scheduled' && !isHiddenScheduled(it, today));
 }
 
 export const isDropped = (it: Item) => statusOf(it) === 'dropped';
 
-export function todayTasks(items: Item[]): Item[] {
+/** Today's tasks: pinned first, then by priority, date picked and title. */
+export function todayTasks(items: Item[], today: string): Item[] {
   const prio = (it: Item) => (it.fm.priority === 'high' ? 0 : it.fm.priority === 'low' ? 2 : 1);
   return items
-    .filter((it) => isTask(it) && statusOf(it) === 'today')
-    .sort((a, b) => prio(a) - prio(b) || String(a.fm.picked ?? '').localeCompare(String(b.fm.picked ?? '')) || titleOf(a).localeCompare(titleOf(b)));
+    .filter((it) => isTask(it) && isTodayTask(it, today))
+    .sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)) || prio(a) - prio(b) || String(a.fm.picked ?? '').localeCompare(String(b.fm.picked ?? '')) || titleOf(a).localeCompare(titleOf(b)));
 }
 
 /** Tasks finished today (recurring ones are already rescheduled). */
@@ -178,7 +198,7 @@ export function proposedTasks(items: Item[], today: string, briefSlugs: string[]
   return items.filter((it) => {
     if (!isTask(it) || needsReview(it)) return false;
     const st = statusOf(it);
-    if (st === 'today' || st === 'done' || st === 'dropped') return false;
+    if (isTodayTask(it, today) || st === 'done' || st === 'dropped') return false;
     if (isHiddenScheduled(it, today)) return false;
     return str(it.fm.proposed) === today || named.has(slugOf(it.path));
   });
@@ -197,7 +217,7 @@ export function ageDays(it: Item, today: string): number | undefined {
 
 export function isStale(it: Item, today: string, staleAfterDays = 30): boolean {
   const a = ageDays(it, today);
-  return !needsReview(it) && a !== undefined && a >= staleAfterDays && (statusOf(it) === 'open' || statusOf(it) === 'waiting');
+  return !needsReview(it) && !isPinned(it) && a !== undefined && a >= staleAfterDays && (statusOf(it) === 'open' || statusOf(it) === 'waiting');
 }
 
 /** `weekly_review.stale_after_days` of config.yaml (a positive number), else 30. */
@@ -227,7 +247,7 @@ const tagsOf = (fm: Frontmatter): string[] => (Array.isArray(fm.tags) ? fm.tags.
  * « Fusionner »: what changes on the target when `source` is merged into it.
  * The source's body goes at the end under `## Fusionné depuis « <titre> »`;
  * tags are the union (target's first); `due` is the earliest of the two;
- * `updated` is now. Only changed keys are in the patch.
+ * a pin is kept; `updated` is now. Only changed keys are in the patch.
  */
 export function mergeTaskResult(source: Item, target: Item, now: string): { fm: FrontmatterPatch; body: string } {
   const fm: FrontmatterPatch = { updated: now };
@@ -241,6 +261,7 @@ export function mergeTaskResult(source: Item, target: Item, now: string): { fm: 
   const sp = str(source.fm.priority);
   const tp = str(target.fm.priority) || 'normal';
   if (sp && sp in rank && rank[sp] > (rank[tp] ?? 1)) fm.priority = sp;
+  if (isPinned(source) && !isPinned(target)) fm.pinned = true;
   const heading = `## Fusionné depuis « ${titleOf(source)} »`;
   const text = source.body.trim();
   const section = text ? `${heading}\n\n${text}` : heading;

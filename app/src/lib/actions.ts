@@ -3,7 +3,7 @@ import { OWNER_ID, AGENT_ID } from '../roles';
 
 import { applyPatch, serializeFile, type FrontmatterPatch } from '../../shared/frontmatter';
 import { firstLine, handoffPath, journalPath, NOTE_FOLDER, noteTitle, proposeTitle, slugify, stamp, uniquePath } from '../../shared/paths';
-import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, revivePatch, slugOf, titleOf, unpickPatch, waitingPatch } from '../../shared/tasks';
+import { donePatch, dropPatch, keepPatch, laterPatch, mergeTaskResult, needsReview, pickPatch, pinPatch, revivePatch, slugOf, titleOf, unpickPatch, unpinPatch, waitingPatch } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { paperKey } from '../../shared/refused';
 import { clock, commitChanges, createItem, localItem, patchItem, pathTaken, refusePair, refusePaper } from '../store';
@@ -32,6 +32,8 @@ export const dropTask = (t: Item) => {
 };
 export const reviveTask = (t: Item) => decideTask(t, revivePatch(clock().now), `bring back task ${q(titleOf(t))}`);
 export const unpickTask = (t: Item) => decideTask(t, unpickPatch(clock().now, t.fm), `put task ${q(titleOf(t))} back in the backlog`);
+export const pinTask = (t: Item) => decideTask(t, pinPatch(clock().now), `pin task ${q(titleOf(t))} to Today`);
+export const unpinTask = (t: Item) => decideTask(t, unpinPatch(clock().now), `unpin task ${q(titleOf(t))} from Today`);
 export const waitTask = (t: Item, who: string, followUp?: string) => decideTask(t, waitingPatch(who, followUp, clock().now), `task ${q(titleOf(t))} waits on ${who}`);
 /** « Garder »: confirmed as it is, `updated` only. */
 export const keepTask = (t: Item) => decideTask(t, keepPatch(clock().now), `keep task ${q(titleOf(t))}`);

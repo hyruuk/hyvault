@@ -68,17 +68,17 @@ export function visibleOnWidget({fm,error}: Item) {
       !fm.tags.some(tag => typeof tag !== 'string' || /^(private|confidential|privé|confidentiel|no-widget)$/i.test(tag.trim()))));
 }
 
-export function widgetCandidates(items: Item[]) {
+export function widgetCandidates(items: Item[], today: string) {
   return todayTasks(items.filter(item => visibleOnWidget(item) &&
-    /^tasks\/[^/.][^/]*\.md$/.test(item.path) && typeof item.fm.title === 'string' && item.fm.title.trim()));
+    /^tasks\/[^/.][^/]*\.md$/.test(item.path) && typeof item.fm.title === 'string' && item.fm.title.trim()), today);
 
 }
 
-export function selectWidgetTitles(items: Item[], settings: WidgetSettings): string[] {
+export function selectWidgetTitles(items: Item[], settings: WidgetSettings, today: string): string[] {
   const hidden = new Set(settings.hidden);
   const order = new Map(settings.pinned.map((slug, index) => [slug, index]));
   const rank = (item: Item) => order.get(slugOf(item.path)) ?? order.size;
-  return widgetCandidates(items)
+  return widgetCandidates(items, today)
     .filter(item => !hidden.has(slugOf(item.path)))
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, settings.limit)

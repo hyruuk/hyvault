@@ -27,7 +27,7 @@ export function Inbox() {
   const items = s.snap!.items;
   const today = clock().date;
   const captures = byType(items, 'capture').sort((a, b) => String(a.fm.created ?? a.path).localeCompare(String(b.fm.created ?? b.path)));
-  const projects = byType(items, 'project').filter((p) => p.fm.status === 'active' || p.fm.status === 'permanent' || p.fm.status === 'paused');
+  const projects = byType(items, 'project').filter((p) => p.fm.status === 'active' || p.fm.status === 'permanent' || p.fm.status === 'side' || p.fm.status === 'paused');
   const journal = items.find((i) => i.path === journalPath(today));
 
   return (

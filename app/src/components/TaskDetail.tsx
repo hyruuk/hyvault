@@ -2,9 +2,9 @@
 // its age (shown only here), its text, and the actions its status allows.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ageDays, ageLabel, isHiddenScheduled, isStale, needsReview, staleAfterDays, statusOf, titleOf } from '../../shared/tasks';
+import { ageDays, ageLabel, isHiddenScheduled, isPinned, isStale, isTodayTask, needsReview, staleAfterDays, statusOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { doneTask, dropTask, keepTask, laterTask, pickTask, reviveTask } from '../lib/actions';
+import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask } from '../lib/actions';
 import { getState, toast } from '../store';
 import { shortTitle } from '../lib/text';
 import { fileHref, linkResolver, projectsBySlug, projectTitle } from '../lib/data';
@@ -31,6 +31,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
   const days = ageDays(task, today);
   const title = titleOf(task);
   const hidden = isHiddenScheduled(task, today);
+  const inToday = isTodayTask(task, today);
   const stale = needsReview(task) || isStale(task, today, staleAfterDays(getState().snap?.config));
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
   if (hidden && s('scheduled')) lines.push(`Returns ${relDay(s('scheduled')!, today)}`);
   if (s('recurrence')) lines.push(cap(recurrenceLabel(s('recurrence')!)));
   if (fm.priority === 'high') lines.push('High priority');
+  if (isPinned(task) && st !== 'done' && st !== 'dropped') lines.push('Pinned to Today');
   if (st === 'done' && s('done')) lines.push(`Completed ${fullDate(s('done')!, today)}`);
   const tags = Array.isArray(fm.tags) ? (fm.tags as unknown[]).map(String) : [];
 
@@ -70,7 +72,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
       <div class="sheet-inner">
         <div class="sheet-nav"><a href="#/today">Today</a><OpenFiles /></div>
         <div class="sheet-top">
-          <p class="eyebrow">{projectFile ? <a href={fileHref(projectFile)}>{project}</a> : project}{project && ' · '}{needsReview(task) ? 'Obsidian review' : STATUS[st] ?? st}</p>
+          <p class="eyebrow">{projectFile ? <a href={fileHref(projectFile)}>{project}</a> : project}{project && ' · '}{needsReview(task) ? 'Obsidian review' : inToday ? STATUS.today : STATUS[st] ?? st}</p>
           <button type="button" class="btn btn-quiet btn-icon" onClick={onClose} aria-label="Close">
             <Icon name="close" size={18} />
           </button>
@@ -101,7 +103,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
             setLater(false);
             setAsking(!asking);
           }}>Ask</button>
-          {(st === 'open' || st === 'waiting' || (st === 'scheduled' && !hidden)) && (
+          {!inToday && (st === 'open' || st === 'waiting' || (st === 'scheduled' && !hidden)) && (
             <button type="button" class="btn btn-accent btn-sm" onClick={act(() => pickTask(task))}>
               Today
             </button>
@@ -126,6 +128,11 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
           {st !== 'done' && st !== 'dropped' && (
             <button type="button" class="btn btn-quiet btn-sm" aria-expanded={later} onClick={() => { setAsking(false); setLater(!later); }}>
               Later
+            </button>
+          )}
+          {st !== 'done' && st !== 'dropped' && (
+            <button type="button" class="btn btn-quiet btn-sm" title={isPinned(task) ? 'Stop keeping this task in Today' : 'Keep this task in Today until it’s resolved'} onClick={act(() => (isPinned(task) ? unpinTask(task) : pinTask(task)))}>
+              {isPinned(task) ? 'Unpin' : 'Pin to Today'}
             </button>
           )}
           {(hidden || st === 'dropped' || st === 'done') && (

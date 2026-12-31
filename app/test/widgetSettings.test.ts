@@ -19,14 +19,14 @@ it('validates display settings and rejects malformed privacy lists', () => {
 
 it('preserves pin order, then picks by priority within the limit', () => {
   const items = [task('a'), task('b', {priority:'high'}), task('c'), task('d')];
-  expect(selectWidgetTitles(items, { ...defaults, pinned:['d','c'] })).toEqual(['d','c','b']);
-  expect(selectWidgetTitles(items, { ...defaults, hidden:['b'], limit:1 })).toEqual(['a']);
+  expect(selectWidgetTitles(items, { ...defaults, pinned:['d','c'] }, '2026-04-04')).toEqual(['d','c','b']);
+  expect(selectWidgetTitles(items, { ...defaults, hidden:['b'], limit:1 }, '2026-04-04')).toEqual(['a']);
 });
 
 it('pins never override visibility or today eligibility', () => {
   const items = [task('a',{private:true}),task('b',{tags:['CONFIDENTIAL']}),task('c',{tags:['no-widget']}),
     task('d',{tags:'private'}),task('e',{status:'done'}),task('f'),task('g')];
-  expect(selectWidgetTitles(items, { ...defaults, hidden:['f'], pinned:['a','b','c','d','e','f'] })).toEqual(['g']);
+  expect(selectWidgetTitles(items, { ...defaults, hidden:['f'], pinned:['a','b','c','d','e','f'] }, '2026-04-04')).toEqual(['g']);
 });
 
 afterEach(() => vi.unstubAllGlobals());

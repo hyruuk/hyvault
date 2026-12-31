@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isBacklog, isDropped, isHiddenScheduled, needsReview, slugOf, staleAfterDays, staleTasks, statusOf, titleOf, touchedOn } from '../../shared/tasks';
+import { isBacklog, isDropped, isHiddenScheduled, isTodayTask, needsReview, slugOf, staleAfterDays, staleTasks, statusOf, titleOf, touchedOn } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
 import { TaskDetail } from '../components/TaskDetail';
 import { TaskRow } from '../components/TaskRow';
 import { Disclosure, Empty, PageHeader } from '../components/ui';
 import { addTask } from '../lib/actions';
-import { byType, projectOptions, projectsBySlug } from '../lib/data';
+import { byType, projectOptions, projectRank, projectsBySlug } from '../lib/data';
 import { plural } from '../lib/format';
 import { back } from '../nav';
 import { clock, useStore } from '../store';
@@ -16,7 +16,8 @@ const RESERVE_FIRST = 5;
 interface Group {
   slug: string;
   title: string;
-  paused: boolean;
+  /** see projectRank */
+  rank: number;
   today: Item[];
   waiting: Item[];
   backlog: Item[];
@@ -43,7 +44,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
     let g = groups.get(slug);
     if (!g) {
       const p = projects.get(slug);
-      g = { slug, title: p ? titleOf(p) : slug || 'No project', paused: !!p && p.fm.status !== 'active' && p.fm.status !== 'permanent', today: [], waiting: [], backlog: [] };
+      g = { slug, title: p ? titleOf(p) : slug || 'No project', rank: p ? projectRank(p.fm.status) : 0, today: [], waiting: [], backlog: [] };
       groups.set(slug, g);
     }
     return g;
@@ -51,12 +52,12 @@ export function Tasks({ sub = '' }: { sub?: string }) {
   for (const t of tasks) {
     if (inTriage.has(t.path)) continue;
     const st = statusOf(t);
-    if (st === 'today') groupOf(t).today.push(t);
+    if (isTodayTask(t, today)) groupOf(t).today.push(t);
     else if (st === 'waiting') groupOf(t).waiting.push(t);
     else if (isBacklog(t, today)) groupOf(t).backlog.push(t);
   }
   const ordered = [...groups.values()].sort(
-    (a, b) => Number(a.paused) - Number(b.paused) || Number(a.slug === '') - Number(b.slug === '') || a.title.localeCompare(b.title, 'en'),
+    (a, b) => a.rank - b.rank || Number(a.slug === '') - Number(b.slug === '') || a.title.localeCompare(b.title, 'en'),
   );
   const later = tasks.filter((t) => isHiddenScheduled(t, today)).sort((a, b) => String(a.fm.scheduled).localeCompare(String(b.fm.scheduled)));
   const compost = tasks.filter(isDropped).sort((a, b) => String(b.fm.dropped ?? '').localeCompare(String(a.fm.dropped ?? '')));
@@ -69,7 +70,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
   return (
     <>
       <PageHeader title="Tasks" lead="Grouped by project. Open a backlog to see its tasks." />
-      <AddTask projects={[...projects.values()].filter((p) => p.fm.status === 'active' || p.fm.status === 'permanent')} />
+      <AddTask projects={[...projects.values()].filter((p) => projectRank(p.fm.status) < 2)} />
       {detail && <TaskDetail key={detail.path} task={detail} items={items} today={today} onClose={() => back('#/tasks')} />}
       {slug && !detail && s.snap && <p class="notice notice-soft">This task was moved or deleted elsewhere.</p>}
 
@@ -81,7 +82,7 @@ export function Tasks({ sub = '' }: { sub?: string }) {
         <section class="group" key={g.slug} aria-labelledby={`g-${g.slug || 'none'}`}>
           <h2 class="group-title" id={`g-${g.slug || 'none'}`}>
             {g.title}
-            {g.paused && <span class="group-note"> · paused</span>}
+            {g.rank === 2 && <span class="group-note"> · paused</span>}
           </h2>
           {(g.today.length > 0 || g.waiting.length > 0) && (
             <ul class="tasks">

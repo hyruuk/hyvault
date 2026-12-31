@@ -9,6 +9,7 @@ import { clock, useStore } from '../store';
 const STATUSES: Array<[string, string, string]> = [
   ['active', 'Active', 'Active'],
   ['permanent', 'Permanent', 'Permanent'],
+  ['side', 'Side projects', 'Side project'],
   ['paused', 'Paused', 'Paused'],
   ['done', 'Completed', 'Completed'],
   ['dropped', 'Dropped', 'Dropped'],
@@ -54,7 +55,7 @@ export function Projects() {
         );
         return (
           <section class="group" key={status} aria-labelledby={`ps-${status}`}>
-            {status === 'active' || status === 'permanent' || status === 'paused' ? (
+            {status === 'active' || status === 'permanent' || status === 'side' || status === 'paused' ? (
               <>
                 <h2 class="group-title" id={`ps-${status}`}>
                   {label}

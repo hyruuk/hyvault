@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { addDays } from '../../shared/dates';
-import { pointsToPastDay, titleOf } from '../../shared/tasks';
+import { isPinned, pointsToPastDay, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { doneTask, dropTask, keepTask, laterTask, pickTask, reviveTask, waitTask } from '../lib/actions';
+import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask, waitTask } from '../lib/actions';
 import { toast } from '../store';
 import { shortTitle } from '../lib/text';
 import { DeleteConfirm, MergePicker, MoreActions } from './TaskTriage';
@@ -32,6 +32,7 @@ function meta(t: Item, variant: TaskVariant, today: string, projectTitle?: strin
   const out: string[] = [];
   if (projectTitle) out.push(projectTitle);
   if (t.fm.priority === 'high' && variant !== 'done' && variant !== 'compost') out.push('high priority');
+  if (isPinned(t) && variant !== 'done' && variant !== 'compost') out.push('pinned to Today');
   const fm = t.fm as Record<string, string | undefined>;
   if (variant === 'waiting' || fm.status === 'waiting' || (variant === 'today' && fm.waiting_on)) {
     if (fm.waiting_on) out.push(`waiting for ${fm.waiting_on}`);
@@ -156,6 +157,11 @@ export function TaskRow({ task, variant, today, projectTitle, badge, onGone }: P
           {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || triage) && (
             <button type="button" ref={laterBtn} class="btn btn-quiet btn-sm" aria-expanded={panel === 'later'} onClick={() => toggle('later')}>
               Later
+            </button>
+          )}
+          {(variant === 'today' || variant === 'backlog' || variant === 'waiting') && (
+            <button type="button" class="btn btn-quiet btn-sm" title={isPinned(task) ? 'Stop keeping this task in Today' : 'Keep this task in Today until it’s resolved'} onClick={() => (isPinned(task) ? unpinTask(task) : pinTask(task))}>
+              {isPinned(task) ? 'Unpin' : 'Pin'}
             </button>
           )}
           {(variant === 'today' || variant === 'backlog' || variant === 'waiting' || variant === 'later' || triage) && (

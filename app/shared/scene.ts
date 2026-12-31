@@ -2,7 +2,7 @@ import { readingGroups } from './reading';
 import { art } from './art';
 import { addDays, daysBetween, datePart, isDate } from './dates';
 import { pairKey } from './refused';
-import { openByProject, slugOf } from './tasks';
+import { isTodayTask, openByProject, slugOf } from './tasks';
 import type { Item } from './types';
 import { visibleOnWidget, views, type WidgetSettings } from './widget';
 
@@ -64,7 +64,7 @@ export function scene(items: Item[], config: WidgetSettings, today: string, edge
     const loads = (view==='garden' || view==='orbits' ? projects : []).map(p => {
       const slug = slugOf(p.path);
       const recent = done.filter(t=>t.fm.project===slug).length;
-      return recent + (view === 'orbits' ? 3*tasks.filter(t=>t.fm.status==='today' && t.fm.project===slug).length : 0);
+      return recent + (view === 'orbits' ? 3*tasks.filter(t=>isTodayTask(t,today) && t.fm.project===slug).length : 0);
     });
     if (view === 'orbits') loads.sort((a,b)=>b-a);
     const notes = new Set(visible.filter(isNote).map(t=>t.path));
@@ -127,7 +127,7 @@ const isNote = (i: Item) => i.type === 'note' && /^notes\/(?!.*\/\.)[^.].*\.md$/
 // among relevant notes without transmitting the note identity to the phone.
 export function ideaFor(items:Item[],today:string): Item | undefined {
   const visible = items.filter(visibleOnWidget);
-  const tasks = visible.filter(t=>t.type==='task' && t.fm.status==='today');
+  const tasks = visible.filter(t=>t.type==='task' && isTodayTask(t,today));
   const projects = new Set(tasks.map(t=>t.fm.project).filter(Boolean));
   const tags = new Set(tasks.flatMap(t=>Array.isArray(t.fm.tags) ? t.fm.tags : []));
   const older = addDays(today,-14);

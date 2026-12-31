@@ -19,6 +19,9 @@ export function projectTitle(projects: Map<string, Item>, slug: unknown): string
   return p ? titleOf(p) : slug;
 }
 
+/** Order of a project's tasks in Tasks: 0 with the active projects, 1 side projects after them, 2 last (paused, finished). */
+export const projectRank = (status: unknown): number => (status === 'active' || status === 'permanent' ? 0 : status === 'side' ? 1 : 2);
+
 /**
  * Projects for a picker, by title. Titles that look alike (« Sample
  * Project » and « Sample — Project ») get their slug as a hint.

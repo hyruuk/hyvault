@@ -62,8 +62,8 @@ export function Widget({ items, branch }: { items: Item[]; branch: string }) {
       setError(describe(err));
     } finally { setSaving(false); }
   };
-  const titles = selectWidgetTitles(items, draft);
-  const tasks = widgetCandidates(items);
+  const titles = selectWidgetTitles(items, draft, clock().date);
+  const tasks = widgetCandidates(items, clock().date);
   const available = (Object.keys(views) as View[]).filter(v=>v!=='tasks');
   const selected = draft.rotation?.views.filter(id=>id!=='tasks') ?? [];
   const rotation = draft.rotation ? {minutes:draft.rotation.minutes,views:selected.length>=2 ? selected : available} : undefined;

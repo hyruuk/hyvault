@@ -40,6 +40,7 @@ Use these keys outside text fields and dialogs. On mobile, swipe the secondary n
 | Action | Result |
 | --- | --- |
 | Today | Picks the task for the current plan. |
+| Pin / Unpin | Keeps the task in Today, ahead of the others, until it is done, set aside or unpinned. The Pinned choice in Widget is separate and only orders titles on the phone. |
 | Wait | Records a person and an optional follow-up date. |
 | Later | Schedules a date to revisit the task. Its deadline is a separate field. |
 | Compost | Sets a task aside. Restore brings it back to the backlog. |

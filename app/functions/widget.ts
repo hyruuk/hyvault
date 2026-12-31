@@ -13,7 +13,7 @@ import { WIDGET_PATH } from './lib/widget-config';
 import type { Item } from '../shared/types';
 import type { GitHub } from './lib/github';
 
-export const titles = (items: Item[]) => selectWidgetTitles(items, defaultWidgetSettings);
+export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
 export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string) {
   const { entries } = parseTar(await gunzip(archive));
@@ -47,7 +47,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
         !(path.startsWith('notes/') && path.endsWith('.md') && (wantsNotes || endpoints.has(path)))) continue;
     if (!swipe && view === 'idea' && !task && hasIdea) continue;
     const source = decoder.decode(bytes);
-    if (task && !needs('zen') && !source.includes('today') && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
+    if (task && !needs('zen') && !source.includes('today') && !/^pinned:/m.test(source) && !(needs('tide') && /^(due|scheduled|follow_up):/m.test(source))) {
       if (!wantsProjects && !needs('week','heatmap')) continue;
       const done = source.match(/^done:\s*['"]?(\d{4}-\d{2}-\d{2})/m);
       if (!done || done[1] < start || done[1] > today) continue;
@@ -75,7 +75,7 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
   }) : undefined;
   const drawing = interactive ? undefined : gallery ? gallery[0] : render(view);
   const { theme, layout, showHeader } = config;
-  const titles = selectWidgetTitles(candidates,config);
+  const titles = selectWidgetTitles(candidates,config,today);
   // Older APKs reject the entire update if any row exceeds 100 characters.
   return { titles:swipe ? titles : titles.map(t=>t.slice(0,100)),
     settings:{theme,layout,showHeader,...(interactive ? {minutes:config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
