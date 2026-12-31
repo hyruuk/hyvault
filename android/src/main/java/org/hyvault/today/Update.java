@@ -1,0 +1,126 @@
+package org.hyvault.today;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageInstaller;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.widget.Toast;
+import java.io.*;
+import java.util.regex.*;
+import org.json.*;
+
+/**
+ * A newer app, when this one works alone: its owner puts it in a release of the vault's repository, named
+ * hyvault-1.2.3.apk. Android installs it only when it is signed with the same key as this one.
+ */
+public class Update extends Activity {
+    private static final long PAUSE = 6*3600_000L, MOST = 100L << 20;
+    private static final Pattern NAME = Pattern.compile("hyvault-(\\d{1,3})[.](\\d{1,2})[.](\\d{1,2})[.]apk");
+    private static final String DONE = "hyvault.update.DONE";
+
+    /** The version offered, from a background thread. At most a few requests a day. */
+    static int look(Context c, GitHub github) {
+        SharedPreferences p = Today.prefs(c);
+        int known = Math.max(BuildConfig.VERSION_CODE,p.getInt("release",0));
+        long now = System.currentTimeMillis(), looked = p.getLong("looked",0);
+        if (now>=looked && now-looked<PAUSE) return known;
+        try (GitHub.Answer answer = github.release()) {
+            int found = 0;
+            long asset = 0;
+            if (answer.status==200) {
+                JSONArray files = new JSONObject(answer.text(1<<20)).getJSONArray("assets");
+                for (int i=0;i<files.length();i++) {
+                    JSONObject file = files.getJSONObject(i);
+                    int version = version(file.optString("name"));
+                    if (version>found && "uploaded".equals(file.optString("state"))) { found = version; asset = file.getLong("id"); }
+                }
+            } else if (answer.status!=404) return known;
+            p.edit().putLong("looked",now).putInt("release",found).putLong("asset",asset).apply();
+            return Math.max(BuildConfig.VERSION_CODE,found);
+        } catch (IOException | JSONException later) { return known; }
+    }
+
+    /** As in build.gradle: 1.2.3 gives 10203. */
+    static int version(String file) {
+        Matcher m = NAME.matcher(file);
+        return m.matches() ? Integer.parseInt(m.group(1))*10000+Integer.parseInt(m.group(2))*100+Integer.parseInt(m.group(3)) : 0;
+    }
+
+    private AlertDialog shown;
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        if (DONE.equals(getIntent().getAction())) { answered(getIntent()); return; }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        shown = new AlertDialog.Builder(this).setTitle("hyvault").setMessage("Downloading the update…")
+            .setNegativeButton("Cancel",(d,w) -> finish()).setOnCancelListener(d -> finish()).show();
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            String wrong = install(app);
+            runOnUiThread(() -> { if (wrong!=null && !isDestroyed()) end(wrong); });
+        },"hyvault-update").start();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (DONE.equals(intent.getAction())) answered(intent);
+    }
+
+    @Override protected void onDestroy() {
+        if (shown!=null) shown.dismiss();
+        shown = null;
+        super.onDestroy();
+    }
+
+    /** What went wrong, or null when Android goes on. */
+    private String install(Context c) {
+        SharedPreferences p = Today.prefs(c);
+        PackageInstaller installer = c.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(c.getPackageName());
+        int id = -1;
+        try {
+            String host = p.getString("host","");
+            try (GitHub.Answer file = Home.github(host,p.getString("sealed","")).asset(p.getLong("asset",0))) {
+                if (file.status!=200) { p.edit().remove("looked").apply(); return "GitHub did not give the update. Try again later."; }
+                id = installer.createSession(params);
+                try (PackageInstaller.Session session = installer.openSession(id)) {
+                    try (OutputStream out = session.openWrite("app",0,-1)) {
+                        byte[] part = new byte[1<<16];
+                        long total = 0;
+                        for (int n; (n = file.body.read(part))>=0; ) {
+                            if ((total += n)>MOST || isDestroyed()) throw new IOException();
+                            out.write(part,0,n);
+                        }
+                        session.fsync(out);
+                    }
+                    Intent done = new Intent(c,Update.class).setAction(DONE);
+                    session.commit(PendingIntent.getActivity(c,8,done,PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+                }
+            }
+            return null;
+        } catch (Exception failed) {
+            if (id>=0) try { installer.abandonSession(id); } catch (RuntimeException ended) { /* already closed */ }
+            return "The update did not download. Check your connection.";
+        }
+    }
+
+    private void answered(Intent intent) {
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
+        if (status==PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent ask = intent.getParcelableExtra(Intent.EXTRA_INTENT,Intent.class);
+            if (ask!=null) startActivity(ask);
+            finish();
+        } else if (status==PackageInstaller.STATUS_SUCCESS) end("hyvault is up to date.");
+        else if (status==PackageInstaller.STATUS_FAILURE_ABORTED) finish();
+        else if (status==PackageInstaller.STATUS_FAILURE_CONFLICT || status==PackageInstaller.STATUS_FAILURE_INCOMPATIBLE)
+            end("This update was not made on the same computer as your app, so Android refuses it.");
+        else end("Android did not install the update.");
+    }
+
+    private void end(String message) {
+        Toast.makeText(getApplicationContext(),message,Toast.LENGTH_LONG).show();
+        finish();
+    }
+}

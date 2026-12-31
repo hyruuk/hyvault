@@ -30,11 +30,11 @@ final class Engine {
         Answer(int status, String text) { this.status = status; this.text = text; }
     }
 
-    static Answer ask(Context c, String host, String sealed, String query, String body, long most) throws Exception {
+    static Answer ask(Context c, String host, String sealed, String query, String body, int newest, long most) throws Exception {
         int id = last.incrementAndGet();
         CompletableFuture<Answer> answer = new CompletableFuture<>();
         waiting.put(id,answer);
-        String script = "hyvaultAsk("+id+","+JSONObject.quote(query)+","+(body==null ? "null" : JSONObject.quote(body))+","+BuildConfig.VERSION_CODE+")";
+        String script = "hyvaultAsk("+id+","+JSONObject.quote(query)+","+(body==null ? "null" : JSONObject.quote(body))+","+newest+")";
         main.post(() -> run(c.getApplicationContext(),host,sealed,script));
         try { return answer.get(most,TimeUnit.MILLISECONDS); }
         catch (TimeoutException stuck) { main.post(Engine::close); throw stuck; }

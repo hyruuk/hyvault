@@ -67,8 +67,10 @@ public class Today extends AppWidgetProvider {
     /** The last sync found a newer app on the dashboard. */
     static boolean outdated(SharedPreferences p) { return p.getInt("latest",0) > BuildConfig.VERSION_CODE; }
 
-    /** Download it, signed in to the dashboard: the phone's keys only open the widget's data. */
-    static Intent download(SharedPreferences p) {
+    /** Install it. A dashboard gives it in the browser, signed in: the phone's keys only open the widget's data. */
+    static Intent download(Context c) {
+        SharedPreferences p = prefs(c);
+        if (Home.alone(c)) return new Intent(c,Update.class);
         return new Intent(Intent.ACTION_VIEW,Uri.parse("https://"+p.getString("host","")+"/hyvault.apk"));
     }
 
@@ -88,8 +90,8 @@ public class Today extends AppWidgetProvider {
         if (!nm.areNotificationsEnabled() || p.getInt("offered",0)>=data.version) return;
         nm.createNotificationChannel(new NotificationChannel("updates","Widget updates",NotificationManager.IMPORTANCE_DEFAULT));
         nm.notify(3,new Notification.Builder(c,"updates").setSmallIcon(R.drawable.sun)
-            .setContentTitle("hyvault update available").setContentText("Tap to download the new APK from your dashboard.")
-            .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c,3,download(p),PendingIntent.FLAG_IMMUTABLE)).build());
+            .setContentTitle("hyvault update available").setContentText("Tap to install it.")
+            .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c,3,download(c),PendingIntent.FLAG_IMMUTABLE)).build());
         p.edit().putInt("offered",data.version).apply();
     }
 
@@ -145,7 +147,7 @@ public class Today extends AppWidgetProvider {
         if (update) {
             card.setTextColor(R.id.update,look.onAccent);
             card.setInt(R.id.update,"setBackgroundResource",look.light ? R.drawable.pill_light : R.drawable.pill);
-            card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(p),PendingIntent.FLAG_IMMUTABLE));
+            card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(c),PendingIntent.FLAG_IMMUTABLE));
         }
         boolean heading = settings.optBoolean("showHeader",true);
         card.setViewVisibility(R.id.header,heading || rows.isEmpty() && !sticky ? View.VISIBLE : View.INVISIBLE);

@@ -1,0 +1,56 @@
+package org.hyvault.today;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.util.*;
+
+/** What the app may ask GitHub, and where its key goes. */
+public class GitHubCheck {
+    public static void main(String[] args) throws Exception {
+        GitHub vault = new GitHub(GitHub.API,"sam/vault","key");
+        String home = "/repos/sam/vault";
+        for (String path : List.of("","/commits/main","/commits?sha=main&per_page=100&page=1","/contents/notes/a%20b...md?ref=main","/git/ref/heads/main"))
+            assert vault.allowed("GET",home+path) : path;
+        assert vault.allowed("POST",home+"/git/trees") && vault.allowed("POST",home+"/git/commits");
+        assert vault.allowed("PATCH",home+"/git/refs/heads/main") && vault.allowed("PUT",home+"/contents/tasks/a.md");
+        for (String path : List.of("/user","/repos/sam/vault2/commits/main","/repos/sam/other","/repos/sam/vault/../other","/repos/sam/vault/contents/%2e%2E/x",
+                "/repos/sam/vault/actions/runs","/repos/sam/vault/contents/a b","/repos/sam/vault/contents/a#b","/repos/sam/vault/keys","/repos/sam/vault/releases","https://example.org"))
+            assert !vault.allowed("GET",path) : path;
+        for (String path : List.of("","/git/refs","/git/refs/heads/main","/pulls","/contents/a.md","/merges","/dispatches"))
+            assert !vault.allowed("POST",home+path) : path;
+        assert !vault.allowed("DELETE",home+"/contents/a.md") && !vault.allowed("PATCH",home) && !vault.allowed("PUT",home+"/topics");
+        assert GitHub.isRepo("sam/my-vault") && GitHub.isRepo("s/.vault") && !GitHub.isRepo("sam/..") && !GitHub.isRepo("sam") && !GitHub.isRepo("a/b/c");
+
+        List<String> seen = Collections.synchronizedList(new ArrayList<>());
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        String api = "http://127.0.0.1:"+server.getAddress().getPort(), sha = "a".repeat(40);
+        String[] location = {api+"/packed"};
+        server.createContext("/",exchange -> {
+            String path = exchange.getRequestURI().toString();
+            seen.add(path+" "+exchange.getRequestHeaders().getFirst("Authorization"));
+            if (path.contains("/tarball/")) {
+                exchange.getResponseHeaders().add("Location",location[0]);
+                exchange.sendResponseHeaders(302,-1);
+            } else {
+                byte[] body = path.equals("/packed") ? "files".getBytes() : exchange.getRequestBody().readAllBytes();
+                exchange.sendResponseHeaders(path.contains("missing") ? 404 : 200,body.length==0 ? -1 : body.length);
+                exchange.getResponseBody().write(body);
+            }
+            exchange.close();
+        });
+        server.start();
+        GitHub test = new GitHub(api,"sam/vault","key");
+        try (GitHub.Answer answer = test.archive(sha)) { assert answer.status==200 && answer.text(100).equals("files"); }
+        assert seen.equals(List.of("/repos/sam/vault/tarball/"+sha+" Bearer key","/packed null")) : seen;
+        for (String elsewhere : List.of("https://example.org/x","http://codeload.github.com/x","https://codeload.github.com.example.org/x","https://a@codeload.github.com/x")) {
+            location[0] = elsewhere;
+            try { test.archive(sha); throw new AssertionError(elsewhere); } catch (IOException expected) { /* refused */ }
+        }
+        try (GitHub.Answer answer = test.send("POST","/repos/sam/vault/git/trees","*/*","{\"é\":1}")) { assert answer.text(100).equals("{\"é\":1}"); }
+        try (GitHub.Answer answer = test.send("GET","/repos/sam/vault/contents/missing.md","*/*",null)) { assert answer.status==404; }
+        try { test.send("GET","/user","*/*",null); throw new AssertionError(); } catch (SecurityException expected) { /* refused */ }
+        server.stop(0);
+        System.out.println("GitHub access: OK");
+    }
+}

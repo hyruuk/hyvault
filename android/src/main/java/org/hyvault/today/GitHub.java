@@ -53,7 +53,7 @@ final class GitHub {
             if (part.replaceAll("(?i)%2e",".").matches("[.]{1,2}")) return false;
         if (!rest.matches("[!-~]*") || rest.contains("#")) return false;
         switch (method) {
-            case "GET": return rest.isEmpty() || rest.matches("/(commits|contents|git|releases)([/?].*)?");
+            case "GET": return rest.isEmpty() || rest.matches("/(commits|contents|git)([/?].*)?");
             case "POST": return rest.matches("/git/(trees|commits)");
             case "PATCH": return rest.matches("/git/refs/heads/[^?]+");
             case "PUT": return rest.matches("/contents/[^?]+");
@@ -84,7 +84,12 @@ final class GitHub {
         return follow("/repos/"+repo+"/tarball/"+sha,"application/vnd.github+json","codeload.github.com");
     }
 
-    /** A file attached to a release of the vault's repository. */
+    /** The release of the vault's repository that holds this app: `build-local.sh --publish`. */
+    Answer release() throws IOException {
+        return follow("/repos/"+repo+"/releases/tags/hyvault-app","application/vnd.github+json");
+    }
+
+    /** A file attached to it. */
     Answer asset(long id) throws IOException {
         return follow("/repos/"+repo+"/releases/assets/"+id,"application/octet-stream","release-assets.githubusercontent.com","objects.githubusercontent.com");
     }
@@ -103,7 +108,7 @@ final class GitHub {
         boolean known = "https".equals(to.getProtocol()) && Arrays.asList(hosts).contains(to.getHost()) && to.getPort()==-1;
         // A server used for tests keeps everything at one address.
         boolean test = !api.equals(API) && to.getAuthority().equals(new URL(api).getAuthority());
-        if (to.getUserInfo()!=null || !known && !test) throw new IOException("Unexpected address for an archive");
+        if (to.getUserInfo()!=null || !known && !test) throw new IOException("Unexpected address for a file");
         return answer(open(to));
     }
 

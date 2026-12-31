@@ -69,7 +69,7 @@ public class Refresh extends JobService {
     /** Finish a task. True when saved, false when the server no longer offers it, null to try again later. */
     static Boolean check(Context c, String host, String sealed, String ref, String day) throws Exception {
         String asked = new JSONObject().put("id",ref).put("day",day).toString();
-        if (Home.alone(host)) return saved(Engine.ask(c,host,sealed,"",asked,60000).status);
+        if (Home.alone(host)) return saved(Engine.ask(c,host,sealed,"",asked,0,60000).status);
         HttpsURLConnection conn = open(host,sealed,"");
         try {
             conn.setRequestMethod("POST");
@@ -90,7 +90,8 @@ public class Refresh extends JobService {
         // A server that does not know own=1, check=1 or sticky=1 leaves out what they add.
         String query = "?v=7&sticky=1&check=1"+choices+(since.isEmpty() ? "" : "&since="+android.net.Uri.encode(since));
         if (Home.alone(host)) {
-            Engine.Answer answer = Engine.ask(c,host,sealed,query,null,since.isEmpty() ? 60000 : 115000);
+            int newest = Update.look(c,Home.github(host,sealed));
+            Engine.Answer answer = Engine.ask(c,host,sealed,query,null,newest,since.isEmpty() ? 60000 : 115000);
             if (!since.isEmpty() && answer.status==204) return null;
             if (answer.status!=200) throw new SecurityException();
             return read(answer.text,choices);

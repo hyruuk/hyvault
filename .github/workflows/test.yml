@@ -64,7 +64,8 @@ jobs:
         run: |
           java="$HOME/.cache/vault-today/jdk17/bin"
           out=$(mktemp -d)
-          "$java/javac" -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines,Finder}.java checks/*.java
+          "$java/javac" -d "$out" src/main/java/org/hyvault/today/{Cycle,TaskLines,Finder,GitHub}.java checks/*.java
           "$java/java" -ea -cp "$out" org.hyvault.today.CycleCheck
           "$java/java" -ea -cp "$out" org.hyvault.today.TaskLinesCheck
           "$java/java" -ea -cp "$out" org.hyvault.today.FinderCheck
+          "$java/java" -ea -cp "$out" org.hyvault.today.GitHubCheck

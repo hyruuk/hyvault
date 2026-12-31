@@ -324,7 +324,7 @@ public class Setup extends Activity {
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         page.addView(state,row(dp(6)));
         offered = connected && Today.outdated(p);
-        if (offered) button(page,"Download the update",true,() -> startActivity(Today.download(p)));
+        if (offered) button(page,"Install the update",true,() -> startActivity(Today.download(this)));
 
         if (!connected) { preview = null; shown = null; }
         else {
@@ -509,7 +509,7 @@ public class Setup extends Activity {
             if (on) allowed(1,() -> {});
             else getSystemService(NotificationManager.class).cancel(3);
         });
-        button(card,"Refresh now",false,() -> { Refresh.schedule(this,false); Check.send(this); message("Refreshing."); });
+        button(card,"Refresh now",false,() -> { p.edit().remove("looked").apply(); Refresh.schedule(this,false); Check.send(this); message("Refreshing."); });
     }
 
     private void connection(boolean connected) {
@@ -669,7 +669,7 @@ public class Setup extends Activity {
         stopService(new Intent(this,Live.class));
         SharedPreferences.Editor edit = p.edit();
         if (!h.equals(p.getString("host",""))) Copy.clear(this);
-        if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest");
+        if (!h.equals(p.getString("host",""))) edit.remove("checks").remove("synced").remove("latest").remove("looked").remove("release").remove("asset");
         edit.putString("host",h).putString("sealed",sealed).apply();
         connecting = false;
         scroll.scrollTo(0,0);
