@@ -53,7 +53,8 @@ export function mayWrite(repo, branch, method, path, body) {
 }
 
 const refused = () => new Response(null, { status: 403 });
-const offline = () => new Response(null, { status: 503, headers: { 'X-Offline': '1' } });
+/** With the reason, for whoever looks for it. */
+const offline = (err) => new Response(null, { status: 503, headers: { 'X-Offline': String(err?.cause?.code ?? err?.name ?? 'yes').replace(/\W/g, '') } });
 
 export class Vault {
   #held = new Map();
@@ -127,12 +128,12 @@ export class Vault {
     const [sha] = method === 'GET' && path.startsWith(`/repos/${repo}/tarball/`) && /^[0-9a-f]{40}$/.exec(path.slice(`/repos/${repo}/tarball/`.length)) || [];
     if (sha) {
       try { return new Response(await this.archive(sha), { headers: { 'Content-Type': 'application/gzip', 'Cache-Control': 'no-store' } }); }
-      catch (err) { return err instanceof RangeError ? refused() : offline(); }
+      catch (err) { return err instanceof RangeError ? refused() : offline(err); }
     }
     if (!allowed(repo, method, path) || (method !== 'GET' && !mayWrite(repo, ref, method, path, body))) return refused();
     try {
       return await this.#send(method, path, accept, method === 'GET' ? undefined : body);
-    } catch { return offline(); }
+    } catch (err) { return offline(err); }
   }
 
   async #send(method, path, accept, body) {

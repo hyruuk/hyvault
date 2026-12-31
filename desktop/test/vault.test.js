@@ -79,7 +79,7 @@ test('a request is answered once, with the key', async () => {
 test('no connection is said as such', async () => {
   const res = await vault.answer(vault.hold('GET', `${HOME}/commits/main`, ''));
   assert.equal(res.status, 503);
-  assert.equal(res.headers.get('X-Offline'), '1');
+  assert.equal(res.headers.get('X-Offline'), 'TypeError');
 });
 
 test('the archive is fetched without the key, kept, then read without a connection', async () => {

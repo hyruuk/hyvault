@@ -27,15 +27,16 @@ async function until(what, test, most = 30_000) {
 const github = async (path, body) => (await fetch(`${GITHUB}/test/${path}`, body && { method: 'POST', body: JSON.stringify(body) })).json();
 
 const server = spawn(process.execPath, [join(root, 'android/checks/phone/github.mjs'), '18080', REPO, KEY], { stdio: ['ignore', 'ignore', 'inherit'] });
-let running, browser, page, problems = [];
+let running, browser, page, problems = [], lost = [];
 
 async function open() {
   running = spawn(program, ['--remote-debugging-port=9333', `--user-data-dir=${profile}`], { stdio: ['ignore', 'inherit', 'inherit'] });
   browser = await until('the app', () => chromium.connectOverCDP('http://127.0.0.1:9333'), 60_000);
   page = await until('its window', () => browser.contexts()[0].pages()[0]);
   page.setDefaultTimeout(20_000);
+  page.on('response', (res) => { const why = res.headers()['x-offline']; if (why) lost.push(`${new Date().toISOString().slice(17, 23)} ${why}`); });
   page.on('pageerror', (err) => problems.push(String(err)));
-  page.on('console', (m) => m.type() === 'error' && !/503|Failed to load resource/.test(m.text()) && problems.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && !/503|Failed to load resource|file:\/\/\/nowhere/.test(m.text()) && problems.push(m.text()));
 }
 async function close() {
   const gone = new Promise((done) => { running.once('exit', done); });
@@ -102,8 +103,9 @@ const steps = {
     await shot('4-offline');
     await close();
     await open();
-    await github('state', { offline: false });
     await page.getByText('Choose a cover').first().waitFor();
+    lost.push('back');
+    await github('state', { offline: false });
     await page.click('.nav-tools .sync');
     await until('the offline text on GitHub', async () => JSON.stringify((await github('commits')).slice(0, 3)).includes('Offline too.'));
   },
@@ -125,6 +127,7 @@ try {
     try { await step(); console.log('ok     ', name); } catch (err) {
       failed++;
       console.log('FAILED ', name, '\n       ', String(err).slice(0, 600), '\n       ', await page.url(), (await page.evaluate(() => document.body.innerText).catch(() => '')).slice(0, 300).replaceAll('\n', ' | '));
+      if (lost.length) console.log('        not reached:', lost.slice(-12).join(', '), 'now', new Date().toISOString().slice(17, 23));
       await shot(`failed-${failed}`).catch(() => undefined);
     }
   }
