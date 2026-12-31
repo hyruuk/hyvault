@@ -10,7 +10,7 @@ The first stable version. The app on your phone is now the whole of hyvault, and
 
 - **[The app](docs/phone.md)** opens your whole vault: read, write, capture, search, plan, answer your assistant, see and undo what it changed. It talks straight to your private repository on GitHub. There is no site to host, and Cloudflare is optional.
 - To connect: the name of your repository, and a key that GitHub makes on a page already filled in. The key opens that repository only, and stays on the phone, encrypted.
-- Your vault stays readable and searchable without a connection.
+- Without a connection, your vault stays readable and searchable, and what you capture is kept and sent later.
 - The app prepares its widget itself. A tap on a task, a note or a picture opens it in the app.
 - The app updates itself from a release of your private repository: `bash android/build-local.sh --publish owner/my-vault`.
 - A skill, `connect-phone`: say "Put hyvault on my phone" to your assistant.
@@ -23,7 +23,7 @@ The first stable version. The app on your phone is now the whole of hyvault, and
 ### From now on
 
 - A valid file stays valid, or is [converted for you](docs/operations.md#format-of-the-files).
-- Known limits: writing needs a connection, files cannot be renamed or moved from the app, there is no app for iPhone, and you build the Android app yourself.
+- Known limits: editing needs a connection, files cannot be renamed or moved from the app, there is no app for iPhone, and you build the Android app yourself.
 
 ## 0.23.0 — 2026-12-31
 

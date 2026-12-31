@@ -11,6 +11,7 @@ const alone = new Alone(shell, globalThis.fetch.bind(globalThis));
 async function answer(query: string, body: string | null, version: number): Promise<Response> {
   const { timezone } = await alone.names();
   const url = 'https://app.invalid/widget' + query;
+  await alone.sendWaiting();
   if (body === null) return feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone);
   return checkTask(new Request(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }), alone.gh, alone.ref, timezone);
 }

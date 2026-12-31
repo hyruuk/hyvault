@@ -46,6 +46,8 @@ function phone() {
   });
   const alone = new Alone(shell, real as typeof fetch);
   vi.stubGlobal('fetch', alone.fetch);
+  const stored = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) });
   const call = async (path: string, body?: unknown) => {
     const res = await fetch(path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {});
     return { status: res.status, data: await res.json() as any };
@@ -92,6 +94,33 @@ describe('the pages inside the app', () => {
     expect(kept.data.items).toHaveLength(1);
     await expect(call('/api/snapshot?fresh=1')).rejects.toThrow(TypeError);
     await expect(call('/api/write', { path: 'tasks/fern.md', sha: 'x', fm: {}, message: 'x' })).rejects.toThrow(TypeError);
+  });
+
+  it('keeps a capture made offline, and sends it once', async () => {
+    const { call, state, github } = phone();
+    await call('/api/snapshot?fresh=1');
+    state.offline = true;
+    const capture = { path: 'inbox/20260504-0800-fog.md', fm: { type: 'capture' }, body: 'Fog.\n', message: 'capture "Fog"', ref: 'main' };
+    expect((await call('/api/create', capture)).status).toBe(201);
+    expect((await call('/api/snapshot')).data.items.map((i: any) => i.path)).toContain(capture.path);
+    await expect(call('/api/create', { ...capture, path: 'notes/fleeting/fog.md' })).rejects.toThrow(TypeError);
+    state.offline = false;
+    const back = await call('/api/snapshot?fresh=1');
+    expect(back.data.items.filter((i: any) => i.path === capture.path)).toHaveLength(1);
+    expect(github.head.message).toBe('app: capture "Fog"');
+    expect(github.head.files.get(capture.path)).toContain('Fog.');
+    const { sha } = github.head;
+    await call('/api/snapshot?fresh=1');
+    expect(github.head.sha).toBe(sha);
+
+    // The first answer was lost: the same capture is not saved twice. Another file of that name is left alone.
+    localStorage.setItem('hyvault.waiting:sam/vault', JSON.stringify([
+      { path: capture.path, text: github.head.files.get(capture.path), message: 'app: again' },
+      { path: capture.path, text: 'Something else\n', message: 'app: other' },
+    ]));
+    await call('/api/snapshot?fresh=1');
+    expect(github.head.files.get('inbox/20260504-0800-fog-2.md')).toBe('Something else\n');
+    expect(localStorage.getItem('hyvault.waiting:sam/vault')).toBeNull();
   });
 
   it('says when the key is refused', async () => {

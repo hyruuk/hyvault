@@ -9,11 +9,14 @@ import * as refuse from '../../functions/api/refuse';
 import * as undo from '../../functions/api/undo';
 import * as write from '../../functions/api/write';
 import { GitHub, HttpError } from '../../functions/lib/github';
-import { fail, json, type Ctx, type Env } from '../../functions/lib/http';
+import { appMessage, fail, json, type Ctx, type Env } from '../../functions/lib/http';
 import { snapshotFromFiles } from '../../functions/lib/snapshot';
 import { gunzip, parseTar, stripTop } from '../../functions/lib/tar';
+import { serializeFile } from '../../shared/frontmatter';
+import type { CreateRequest, WriteResponse } from '../../shared/types';
 import { namesOf, type Names } from './names';
 import { about, type Shell } from './shell';
+import { Waiting } from './waiting';
 
 type Handler = (ctx: Ctx) => Response | Promise<Response>;
 const routes: Record<string, { onRequestGet?: Handler; onRequestPost?: Handler }> = { alerts, changes, commit, create, refuse, undo, write };
@@ -24,9 +27,11 @@ export class Alone {
   /** How many requests did not reach GitHub. */
   private lost = 0;
   readonly gh: GitHub;
+  private waiting: Waiting;
 
   constructor(private shell: Shell, private real: typeof fetch) {
     this.gh = new GitHub('kept by the app', this.repo, this.send);
+    this.waiting = new Waiting(this.repo);
   }
 
   get repo() { return about(this.shell).repo; }
@@ -66,8 +71,30 @@ export class Alone {
   private async snapshot(fresh: boolean): Promise<Response> {
     const { repo, ref, sha: kept } = about(this.shell);
     const saved = !fresh && kept !== '';
+    if (!saved && await this.sendWaiting()) this.shell.changed();
     const sha = saved ? kept : await this.gh.resolveRef(ref);
-    return json({ ...await snapshotFromFiles(await this.files(sha), { repo, ref, sha }), ...(saved ? { saved } : {}) });
+    const snap = await snapshotFromFiles(await this.files(sha), { repo, ref, sha });
+    const there = new Set(snap.items.map((i) => i.path));
+    snap.items.push(...(await this.waiting.items()).filter((i) => !there.has(i.path)));
+    return json({ ...snap, ...(saved ? { saved } : {}) });
+  }
+
+  /** What was captured offline. A failure never hides the vault: it is tried again at the next refresh. */
+  async sendWaiting(): Promise<boolean> {
+    if (!this.waiting.list().length) return false;
+    try {
+      await this.waiting.send(this.gh, this.ref);
+      return true;
+    } catch { return false; }
+  }
+
+  /** A capture that did not leave stays here, as if it were saved. */
+  private async keep(body: BodyInit | null | undefined): Promise<Response | undefined> {
+    const { path, fm, body: text, message } = JSON.parse(String(body)) as CreateRequest;
+    if (!/^inbox\/[^/]+\.md$/.test(path)) return undefined;
+    this.waiting.add({ path, text: serializeFile(fm, text ?? ''), message: appMessage(message) });
+    const [item] = (await this.waiting.items()).slice(-1);
+    return json({ commit: '', files: [{ path, sha: item.sha, fm: item.fm, body: item.body }] } satisfies WriteResponse, 201);
   }
 
   private async handle(url: URL, init: RequestInit): Promise<Response> {
@@ -89,7 +116,11 @@ export class Alone {
     if (!url.pathname.startsWith('/api/')) return this.real(input, init);
     const before = this.lost;
     const res = await this.handle(url, init).catch(fail);
-    if (res.status >= 500 && this.lost > before) throw new TypeError('offline');
+    if (res.status >= 500 && this.lost > before) {
+      const kept = url.pathname === '/api/create' && await this.keep(init.body);
+      if (kept) return kept;
+      throw new TypeError('offline');
+    }
     return res.status === 502 ? refused(res) : res;
   };
 }
