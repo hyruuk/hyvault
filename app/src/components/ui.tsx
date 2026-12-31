@@ -21,6 +21,8 @@ const PATHS = {
   quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
   camera: 'M4 8h3l1.7-2.500h6.600L17 8h3v11H4zM12 10a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.700l1-1',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+  unlock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 6.800-1.200',
   undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
   tasks: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17M8.5 12.3l2.5 2.5 4.6-5',
@@ -91,18 +93,23 @@ export function Empty({ children }: { children: ComponentChildren }) {
   return <p class="empty">{children}</p>;
 }
 
+/** Fill the pictures of the vault in a rendered text. */
+export function showPictures(el: Element, done?: () => void) {
+  for (const img of el.querySelectorAll<HTMLImageElement>('img[data-picture]:not([src])')) {
+    if (done) img.onload = done;
+    pictureUrl(img.dataset.picture!).then((url) => { img.src = url; }, () => {
+      img.classList.add('is-missing');
+      img.alt = 'This photo opens with a connection.';
+      done?.();
+    });
+  }
+}
+
 /** With `onStep`, the `- [ ]` lines of the text can be ticked. `path`: the file of the text, to find the pictures beside it. */
 export function Markdown({ text, resolve, class: cls = '', onStep, path }: { text: string; resolve?: Resolver; class?: string; path?: string; onStep?: (index: number, done: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const html = renderMarkdown(text, resolve, path);
-  useLayoutEffect(() => {
-    for (const img of ref.current?.querySelectorAll<HTMLImageElement>('img[data-picture]:not([src])') ?? []) {
-      pictureUrl(img.dataset.picture!).then((url) => { img.src = url; }, () => {
-        img.classList.add('is-missing');
-        img.alt = 'This photo opens with a connection.';
-      });
-    }
-  });
+  useLayoutEffect(() => { if (ref.current) showPictures(ref.current); });
   useLayoutEffect(() => {
     const boxes = [...(ref.current?.querySelectorAll<HTMLInputElement>('li input[type=checkbox]') ?? [])];
     // a spelling read differently here and in the file stays read-only

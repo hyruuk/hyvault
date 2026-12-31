@@ -5,22 +5,21 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { isBlocked, restsInChain } from '../../shared/chains';
 import { ageDays, ageLabel, isHiddenScheduled, isPinned, isStale, isTodayTask, needsReview, staleAfterDays, statusOf, titleOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
-import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, tickStep, unpinTask } from '../lib/actions';
+import { doneTask, dropTask, keepTask, laterTask, pickTask, pinTask, reviveTask, unpinTask } from '../lib/actions';
 import { getState, toast } from '../store';
 import { shortTitle } from '../lib/text';
-import { fileHref, linkResolver, projectsBySlug, projectTitle } from '../lib/data';
+import { fileHref, projectsBySlug, projectTitle } from '../lib/data';
 import { fullDate, relDay } from '../lib/format';
-import { Editor, OpenFiles, useEditor } from './Workspace';
+import { LockButton, OpenFiles, Text } from './Workspace';
 import { Backlinks } from './Backlinks';
 import { AskFile } from './AskFile';
 import { AfterPicker, ChainSteps } from './TaskChain';
 import { LaterPanel, recurrenceLabel } from './TaskRow';
-import { Icon, Markdown } from './ui';
+import { Icon } from './ui';
 
 const STATUS: Record<string, string> = { open: 'in backlog', today: 'today', waiting: 'waiting', scheduled: 'later', done: 'done', dropped: 'in compost' };
 
 export function TaskDetail({ task, items, today, onClose }: { task: Item; items: Item[]; today: string; onClose: () => void }) {
-  const { editing, edit } = useEditor(task);
   const ref = useRef<HTMLDialogElement>(null);
   const [asking, setAsking] = useState(false);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -76,6 +75,7 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
         <div class="sheet-nav"><a href="#/today">Today</a><OpenFiles /></div>
         <div class="sheet-top">
           <p class="eyebrow">{projectFile ? <a href={fileHref(projectFile)}>{project}</a> : project}{project && ' · '}{needsReview(task) ? 'Obsidian review' : inToday ? STATUS.today : st === 'open' && isBlocked(items, task) ? 'coming next' : STATUS[st] ?? st}</p>
+          <LockButton item={task} />
           <button type="button" class="btn btn-quiet btn-icon" onClick={onClose} aria-label="Close">
             <Icon name="close" size={18} />
           </button>
@@ -100,9 +100,8 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
           </p>
         )}
         <ChainSteps task={task} items={items} today={today} />
-        {editing ? <Editor item={task} /> : task.body.trim() && <Markdown text={task.body} path={task.path} resolve={linkResolver(items, task)} class="sheet-body" onStep={st === 'done' || st === 'dropped' ? undefined : (i, done) => void tickStep(task, i, done)} />}
+        <Text key={task.path} item={task} class="sheet-body" placeholder="Add details, or steps to tick…" />
         <div class="sheet-actions">
-          {!editing && <button type="button" class="btn btn-sm" onClick={edit}>Edit description</button>}
           <button type="button" ref={askButton} class="btn btn-sm" aria-expanded={asking} onClick={() => {
             setLater(false);
             setAsking(!asking);
@@ -150,8 +149,8 @@ export function TaskDetail({ task, items, today, onClose }: { task: Item; items:
             </button>
           )}
         </div>
-        {!editing && st !== 'done' && st !== 'dropped' && <AfterPicker task={task} items={items} />}
-        {!editing && <Backlinks item={task} items={items} />}
+        {st !== 'done' && st !== 'dropped' && <AfterPicker task={task} items={items} />}
+        <Backlinks item={task} items={items} />
         {asking && <AskFile item={task} onClose={() => { setAsking(false); askButton.current?.focus(); }} />}
         {later && <LaterPanel today={today} onPick={(d) => (laterTask(task, d), onClose())} onCancel={() => setLater(false)} />}
       </div>

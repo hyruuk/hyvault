@@ -21,7 +21,7 @@ export function PhotoButton({ onPhoto, disabled, quiet }: { onPhoto: (base64: st
   };
   return (
     <>
-      <button type="button" class={quiet ? 'btn btn-quiet btn-icon' : 'btn btn-sm btn-icon note-photo-btn'} disabled={disabled || busy} aria-busy={busy}
+      <button type="button" class={`btn btn-quiet btn-icon${quiet ? '' : ' note-photo-btn'}`} disabled={disabled || busy} aria-busy={busy}
         aria-label="Add a photo" title="Add a photo" onClick={() => input.current?.click()}>
         <Icon name="camera" size={17} />
       </button>

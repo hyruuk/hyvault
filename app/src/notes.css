@@ -789,6 +789,138 @@ a.wikilink:hover {
   }
 }
 .editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* Text written where it is read: the look of the page, without a field around it. */
+.live-text.is-page {
+  --pad: 0px;
+  min-height: 0;
+}
+.is-page .cm-content {
+  padding: 0 0 1.5em;
+}
+.is-page .live-gap {
+  line-height: 0.75em;
+}
+.is-page .cm-line:not(.live-gap, .live-item) + .live-item,
+.is-page .live-h + .cm-line:not(.live-gap, .live-h) {
+  padding-top: 0.6em;
+}
+.is-page .live-item + .live-item {
+  padding-top: 0.3em;
+}
+.is-page .live-h {
+  padding-top: 0.95em;
+  line-height: 1.3;
+}
+.is-page .live-h:first-child {
+  padding-top: 0;
+}
+.is-page .live-item {
+  --step: 1.2em;
+}
+.is-page :is(.live-bullet, .live-number) {
+  min-width: 1.2em;
+}
+.is-page .live-bullet {
+  padding-left: 0;
+}
+.is-page [data-href],
+.is-page [data-missing] {
+  cursor: pointer;
+}
+.is-page .live-block {
+  background: var(--surface-2);
+}
+.live-shown.prose {
+  display: inline-block;
+  white-space: normal;
+  max-width: 100%;
+  text-indent: 0;
+  vertical-align: top;
+}
+.live-shown.prose > p {
+  margin: 0;
+}
+.live-shown.prose img {
+  display: block;
+}
+.is-page .live-block {
+  padding-inline: 14px;
+}
+.is-page .live-fence {
+  line-height: 0.9em;
+}
+.is-page > .cm-editor .live-block:not(.live-block + .live-block) {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.live-text.is-page.sheet-body {
+  padding-top: 12px;
+  border-radius: 0;
+  border-color: var(--line);
+}
+.is-page.sheet-body .cm-content {
+  padding-bottom: 0.5em;
+}
+.is-page .live-h + .live-shown {
+  padding-top: 0.6em;
+}
+/* The tools come with the cursor, Save with the first change. Their place is always kept. */
+.note-editor > .live-bar {
+  flex-wrap: nowrap;
+  min-height: 62px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 160ms;
+}
+.note-editor:is(:focus-within, :has(.editor-save)) > .live-bar {
+  opacity: 1;
+  visibility: visible;
+}
+.note-editor:not(:focus-within) .live-tools,
+.note-editor:not(:focus-within) .editor-actions > .btn-icon {
+  opacity: 0.45;
+}
+.note-editor .live-tools {
+  min-width: 0;
+  margin-left: -9px;
+}
+.editor-actions .btn {
+  flex: none;
+}
+/* the camera is beside the text while someone writes */
+.note-main:has(.note-editor:focus-within) .note-head-actions .note-photo-btn {
+  visibility: hidden;
+}
+.note-lock,
+.note-photo-btn {
+  color: var(--faint);
+}
+.editor-cancel .icon {
+  display: none;
+}
+@media (max-width: 600px) {
+  .editor-cancel {
+    padding-inline: 10px;
+  }
+  .editor-cancel .icon {
+    display: block;
+  }
+  .editor-cancel span {
+    display: none;
+  }
+}
+.note-lock[aria-pressed='true'] {
+  color: var(--accent);
+}
+.sheet-top .note-lock {
+  margin-left: auto;
+}
+.text-empty {
   margin: 0;
 }
 .editor-notice {

@@ -1,7 +1,7 @@
 // Where text is written: the live Markdown editor, loaded on first use. Until
 // it is there, or if it cannot be loaded, a plain text field does the job.
 
-import type { FunctionComponent } from 'preact';
+import type { ComponentChildren, FunctionComponent } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { slugOf } from '../../shared/tasks';
 import type { Item } from '../../shared/types';
@@ -32,7 +32,8 @@ export function linkList(items: Item[]): LinkChoice[] {
   ];
 }
 
-export function Writer({ source, ...props }: Omit<LiveTextProps, 'resolve' | 'links'> & { source?: Item }) {
+/** `loading`: shown until the editor is there, and if it cannot be. */
+export function Writer({ source, loading: before, ...props }: Omit<LiveTextProps, 'resolve' | 'links'> & { source?: Item; loading?: ComponentChildren }) {
   const [Live, setLive] = useState<Editor | undefined>(() => loaded);
   const [failed, setFailed] = useState(false);
   const items = getState().snap?.items ?? [];
@@ -43,6 +44,7 @@ export function Writer({ source, ...props }: Omit<LiveTextProps, 'resolve' | 'li
     return () => { here = false; };
   }, []);
   if (Live) return <Live {...props} resolve={resolve} links={() => linkList(getState().snap?.items ?? [])} />;
+  if (before) return <>{before}</>;
   if (!failed) return <div class="input live-text is-loading" aria-busy="true">{props.text}</div>;
   return (
     <div class="note-textarea" onKeyDown={(e) => {
@@ -55,7 +57,7 @@ export function Writer({ source, ...props }: Omit<LiveTextProps, 'resolve' | 'li
         props.onCancel();
       }
     }}>
-      <AutoTextarea label={props.label} value={props.text} onInput={props.onInput} placeholder={props.placeholder} disabled={props.busy} autoFocus={props.autoFocus} rows={8} />
+      <AutoTextarea label={props.label} value={props.text} onInput={props.onInput} placeholder={props.placeholder} disabled={props.busy} rows={8} />
       {props.children && <div class="live-bar">{props.children}</div>}
     </div>
   );

@@ -5,7 +5,7 @@
 import { insertNewlineContinueMarkup, deleteMarkupBackward, markdownLanguage } from '@codemirror/lang-markdown';
 import { Language, LanguageSupport, syntaxTree } from '@codemirror/language';
 import { type ChangeSpec, EditorSelection, type EditorState, type Range, type StateCommand, type TransactionSpec } from '@codemirror/state';
-import { Decoration, type DecorationSet, type KeyBinding, WidgetType } from '@codemirror/view';
+import { Decoration, type DecorationSet, type EditorView, type KeyBinding, WidgetType } from '@codemirror/view';
 import type { MarkdownConfig } from '@lezer/markdown';
 import { parseWikilink } from './links';
 import type { LinkTarget, Resolver } from './markdown';
@@ -73,17 +73,45 @@ export class Tick extends WidgetType {
 }
 
 export class LinkLabel extends WidgetType {
-  constructor(readonly label: string, readonly href: string, readonly look: string) { super(); }
-  eq(other: LinkLabel) { return other.label === this.label && other.href === this.href && other.look === this.look; }
+  /** `target`: the name of a note that does not exist */
+  constructor(readonly label: string, readonly href: string, readonly look: string, readonly target = '') { super(); }
+  eq(other: LinkLabel) { return other.label === this.label && other.href === this.href && other.look === this.look && other.target === this.target; }
   toDOM() {
     const el = document.createElement('span');
     el.className = `wikilink ${this.look}`;
-    el.dataset.href = this.href;
+    if (this.href) el.dataset.href = this.href;
+    if (this.target) {
+      el.dataset.missing = this.target;
+      el.title = `No note called “${this.target}”`;
+    }
     el.textContent = this.label;
-    if (this.href) el.title = 'Ctrl+click to open';
     return el;
   }
   ignoreEvent() { return false; }
+}
+
+/** Makes the element that shows a piece of Markdown: a picture, a table, a file. */
+export type Show = (source: string, resized: () => void) => HTMLElement;
+
+export class Shown extends WidgetType {
+  constructor(readonly source: string, readonly show: Show) { super(); }
+  eq(other: Shown) { return other.source === this.source; }
+  toDOM(view: EditorView) { return this.show(this.source, () => view.requestMeasure()); }
+  ignoreEvent() { return false; }
+}
+
+/** Where a link of the text leads, if a page may follow it. */
+export function follow(url: string, resolve: Resolver): string {
+  if (/^(?:https?|mailto|tel|zotero):/i.test(url) || url.startsWith('#/')) return url;
+  if (!url || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(url)) return '';
+  const [path, heading] = url.split('#');
+  try {
+    const target = resolve(decodeURIComponent(path));
+    if (typeof target !== 'object' || target.missing || !target.href?.startsWith('#/')) return '';
+    return target.href + (heading ? '#' + encodeURIComponent(decodeURIComponent(heading)) : '');
+  } catch {
+    return ''; // Invalid percent encoding in an imported link.
+  }
 }
 
 const INLINE: Record<string, string> = { Emphasis: 'live-em', StrongEmphasis: 'live-strong', Strikethrough: 'live-strike', InlineCode: 'live-code' };
@@ -92,11 +120,30 @@ const hide = Decoration.replace({});
 const css = (name: string) => Decoration.mark({ class: name });
 const quiet = css('live-quiet');
 
+const FILE_KEPT = /^ {0,3}📎\s*(?:Attachment kept in|Pièce jointe conservée dans) [^:\n]+?\s*:\s*\S/;
+const touched = (state: EditorState, focused: boolean, a: number, b: number) => focused && state.selection.ranges.some((r) => r.from <= b && r.to >= a);
+
+/** Tables and pieces of HTML, shown as they read while the cursor is elsewhere. */
+export function decorateBlocks(state: EditorState, focused: boolean, show: Show): DecorationSet {
+  const out: Range<Decoration>[] = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name === 'Document') return;
+      if (node.name === 'Table' || node.name === 'HTMLBlock') {
+        const from = state.doc.lineAt(node.from).from, to = state.doc.lineAt(node.to).to;
+        if (!touched(state, focused, from, to)) out.push(Decoration.replace({ widget: new Shown(state.sliceDoc(from, to), show), block: true }).range(from, to));
+      }
+      return false; // only those that stand alone
+    },
+  });
+  return Decoration.set(out, true);
+}
+
 /** The look of the text between two positions. `focused`: the cursor counts. */
-export function decorate(state: EditorState, from: number, to: number, focused: boolean, resolve: Resolver): DecorationSet {
+export function decorate(state: EditorState, from: number, to: number, focused: boolean, resolve: Resolver, show?: Show): DecorationSet {
   const out: Range<Decoration>[] = [];
   const { doc } = state;
-  const touches = (a: number, b: number) => focused && state.selection.ranges.some((r) => r.from <= b && r.to >= a);
+  const touches = (a: number, b: number) => touched(state, focused, a, b);
   const onLine = (pos: number) => { const l = doc.lineAt(pos); return touches(l.from, l.to); };
   const replace = (a: number, b: number, deco = hide) => { if (b > a) out.push(deco.range(a, b)); };
   const lines = (a: number, b: number, name: string, style?: string) => {
@@ -107,10 +154,23 @@ export function decorate(state: EditorState, from: number, to: number, focused: 
     }
   };
 
+  // An empty line is the space between two paragraphs, and whole where someone writes.
+  for (let pos = from; pos <= to;) {
+    const l = doc.lineAt(pos);
+    pos = l.to + 1;
+    if (!l.text.trim() && !touches(l.from, l.to)) out.push(Decoration.line({ class: 'live-gap' }).range(l.from));
+    else if (show && FILE_KEPT.test(l.text) && !touches(l.from, l.to)) replace(l.from, l.to, Decoration.replace({ widget: new Shown(l.text, show) }));
+  }
+
   syntaxTree(state).iterate({
     from, to,
     enter(node) {
       const { name } = node;
+      if (name === 'Escape') {
+        if (touches(node.from, node.to)) out.push(quiet.range(node.from, node.from + 1));
+        else replace(node.from, node.from + 1);
+        return;
+      }
       const heading = /^(?:ATX|Setext)Heading([1-6])$/.exec(name);
       if (heading) {
         lines(node.from, node.to, `live-h live-h${heading[1]}`);
@@ -132,7 +192,8 @@ export function decorate(state: EditorState, from: number, to: number, focused: 
       }
       if (MARKS.has(name)) {
         const parent = node.node.parent!;
-        if (INLINE[parent.name] && !touches(parent.from, parent.to)) replace(node.from, node.to);
+        if (parent.name === 'FencedCode' && !touches(parent.from, parent.to)) lines(node.from, node.from, 'live-fence');
+        if ((INLINE[parent.name] || parent.name === 'FencedCode') && !touches(parent.from, parent.to)) replace(node.from, node.to);
         else out.push(quiet.range(node.from, node.to));
         return;
       }
@@ -143,17 +204,29 @@ export function decorate(state: EditorState, from: number, to: number, focused: 
         const target: LinkTarget = typeof info === 'string' ? { label: info } : (info ?? {});
         const label = l.alias ?? target.label ?? (l.heading && l.target ? `${l.target} › ${l.heading}` : l.target || l.heading || '');
         const href = target.href && !target.missing ? target.href + (l.heading ? '#' + encodeURIComponent(l.heading) : '') : '';
-        replace(node.from, node.to, Decoration.replace({ widget: new LinkLabel(label, href, target.missing ? 'is-missing' : target.quiet ? 'is-quiet' : 'is-found') }));
+        replace(node.from, node.to, Decoration.replace({ widget: new LinkLabel(label, href, target.missing ? 'is-missing' : target.quiet ? 'is-quiet' : 'is-found', target.missing ? l.target : '') }));
         return false;
       }
-      if (name === 'WikiEmbed' || name === 'Image') { out.push(quiet.range(node.from, node.to)); return false; }
+      if (name === 'WikiEmbed' || name === 'Image') {
+        const source = doc.sliceString(node.from, node.to);
+        if (!show || source.includes('\n')) { out.push(quiet.range(node.from, node.to)); return false; }
+        const widget = new Shown(source, show);
+        if (!touches(node.from, node.to)) replace(node.from, node.to, Decoration.replace({ widget }));
+        else {
+          // its text can be changed, and it stays in sight
+          out.push(quiet.range(node.from, node.to), Decoration.widget({ widget, side: 1 }).range(node.to));
+        }
+        return false;
+      }
       if (name === 'Link') {
         const marks = node.node.getChildren('LinkMark');
         const url = node.node.getChild('URL');
         if (!url || marks.length < 3) return;
         const text = [marks[0].to, marks[1].from] as const;
-        if (text[1] > text[0]) out.push(Decoration.mark({ class: 'live-link', attributes: { 'data-href': doc.sliceString(url.from, url.to) } }).range(text[0], text[1]));
-        if (touches(node.from, node.to) || text[1] <= text[0]) {
+        const near = touches(node.from, node.to);
+        const href = near ? '' : follow(doc.sliceString(url.from, url.to), resolve);
+        if (text[1] > text[0]) out.push(Decoration.mark({ class: 'live-link', attributes: href ? { 'data-href': href } : undefined }).range(text[0], text[1]));
+        if (near || text[1] <= text[0]) {
           out.push(quiet.range(marks[1].from, node.to));
           return;
         }
@@ -163,7 +236,9 @@ export function decorate(state: EditorState, from: number, to: number, focused: 
         return;
       }
       if (name === 'URL' && node.node.parent?.name !== 'Link' && node.node.parent?.name !== 'LinkReference') {
-        out.push(Decoration.mark({ class: 'live-link', attributes: { 'data-href': doc.sliceString(node.from, node.to) } }).range(node.from, node.to));
+        const url = doc.sliceString(node.from, node.to);
+        const href = touches(node.from, node.to) ? '' : follow(/^www\./i.test(url) ? `https://${url}` : url, resolve);
+        out.push(Decoration.mark({ class: 'live-link', attributes: href ? { 'data-href': href } : undefined }).range(node.from, node.to));
         return;
       }
       if (name === 'ListMark') {
@@ -198,6 +273,7 @@ export function decorate(state: EditorState, from: number, to: number, focused: 
         return;
       }
       if (name === 'FencedCode' || name === 'CodeBlock') { lines(node.from, node.to, 'live-block'); return; }
+      if (name === 'CodeInfo' && !touches(node.node.parent!.from, node.node.parent!.to)) { replace(node.from, node.to); return; }
       if (name === 'Table') { lines(node.from, node.to, 'live-table'); return; }
       if (name === 'CodeInfo' || name === 'TableDelimiter' || name === 'Comment' || name === 'CommentBlock' || name === 'HTMLTag') out.push(quiet.range(node.from, node.to));
     },
@@ -301,6 +377,22 @@ export function toggleStep(state: EditorState, pos: number): TransactionSpec | u
   if (!m) return undefined;
   const at = line.from + m[1].length;
   return { changes: { from: at, to: at + 1, insert: m[2] === ' ' ? 'x' : ' ' }, userEvent: 'input' };
+}
+
+/** The link that the cursor touches, to follow it from the keyboard. */
+export function linkAt(state: EditorState, resolve: Resolver): string {
+  const at = state.selection.main.head;
+  for (const side of [-1, 1] as const) {
+    for (let node: ReturnType<typeof syntaxTree>['topNode'] | null = syntaxTree(state).resolveInner(at, side); node; node = node.parent) {
+      if (node.name === 'WikiLink') {
+        const l = parseWikilink(state.sliceDoc(node.from + 2, node.to - 2)), target = resolve(l.target);
+        if (typeof target === 'object' && target.href && !target.missing) return target.href + (l.heading ? '#' + encodeURIComponent(l.heading) : '');
+      }
+      const url = node.name === 'URL' ? node : node.name === 'Link' ? node.getChild('URL') : null;
+      if (url) return follow(state.sliceDoc(url.from, url.to), resolve);
+    }
+  }
+  return '';
 }
 
 export interface LinkChoice {

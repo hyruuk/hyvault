@@ -6,7 +6,7 @@
 
 1. Press **C** and enter “Return the tide gauge”. Choose the task hint and save. This creates a capture.
 2. Open **Tasks → Inbox** and turn the capture into a task. Or add a task directly in **Tasks**.
-3. Pick **Today** on that task. Open Today and click its title to edit the description. Check it off to move the sun.
+3. Pick **Today** on that task. Open Today and click its title to write in it. Check it off to move the sun.
 4. Open **Notes → Reading log**. Save a paper title and a one-sentence summary. On Today, choose **Knowledge growth** and tap the new branch.
 5. Press **8** and select today on the calendar to review what you saved.
 
@@ -73,18 +73,20 @@ For a specific note on a given day, add a field such as `resurface: '2030-04-15'
 
 ## Write
 
-**Edit** opens the text of a note, a task, a project or a journal day where you read it. It shows its formatting while you write: `**bold**` turns bold, `- [ ]` becomes a circle to tick, `[[Field diary]]` a link. The marks come back when the cursor touches them, and the file keeps exactly the Markdown you typed.
+Click in the text of a note, a task, a project or a journal day, and write. There is nothing to open first. It shows its formatting while you write: `**bold**` turns bold, `- [ ]` becomes a circle to tick, `[[Field diary]]` a link. The marks come back when the cursor touches them, and the file keeps exactly the Markdown you typed.
+
+The tools appear under the text with the cursor, **Save** and **Cancel** with the first change. What you have not saved stays on this device, even if you leave the page. To read without changing anything by accident, close the **lock** beside the title. It holds for every page on this device, until you open it again.
 
 | | |
 | --- | --- |
-| **E** | Edit the open page |
-| **Ctrl/⌘ + S**, **Esc** | Save, cancel |
+| **E** | Write in the open page |
+| **Ctrl/⌘ + S**, **Esc** | Save, leave the text |
 | **Ctrl/⌘ + B**, **I** | Bold, italic |
 | **Ctrl/⌘ + K** or `[[` | Link to a note |
-| **Ctrl/⌘ + click** | Open a link |
+| **Click**, **Alt + Enter** | Open a link, or the one at the cursor |
 | **Tab**, **Shift + Tab** | Move a list item in or out |
 
-The buttons under the text do the same. Paste a web address over selected words to link them. On a page you are only reading, a circle can be ticked without opening the editor. If the file changed elsewhere in the meantime, both changes are put together. When the same passage was rewritten twice, both versions stay and you are told.
+The buttons under the text do the same. Paste a web address over selected words to link them. To change a link, a picture or a table, put the cursor against it. A circle is saved as soon as you tick it. If the file changed elsewhere in the meantime, both changes are put together. When the same passage was rewritten twice, both versions stay and you are told.
 
 The camera button adds a photo: [how photos are kept](phone.md#photos).
 

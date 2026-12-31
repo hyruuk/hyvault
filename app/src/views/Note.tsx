@@ -1,18 +1,16 @@
 import { OWNER_ID, AGENT_ID, AGENT_NAME, CODE_NAME } from '../roles';
 // One note: rendered Markdown with clickable [[links]], its frontmatter shown
-// discreetly, backlinks, related notes and theme; edit the body in place.
+// discreetly, backlinks, related notes and theme. Its text is written in place.
 
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Item } from '../../shared/types';
 import { AskFile } from '../components/AskFile';
 import { Backlinks } from '../components/Backlinks';
 import { Related } from '../components/Related';
-import { PhotoButton } from '../components/PhotoButton';
-import { Markdown, ThemeDot, useDark } from '../components/ui';
+import { ThemeDot, useDark } from '../components/ui';
 import { themeColor } from '../lib/color';
-import { Editor, useEditor } from '../components/Workspace';
-import { fileHref, linkResolver, noteIndex, projectsBySlug, projectTitle } from '../lib/data';
-import { addPhoto, tickStep } from '../lib/actions';
+import { AddPhoto, LockButton, Text, useWritten } from '../components/Workspace';
+import { fileHref, noteIndex, projectsBySlug, projectTitle } from '../lib/data';
 import { fullDate } from '../lib/format';
 import { readKnowledge, themesOfNote } from '../lib/knowledge';
 import { KIND_ONE, kindOf, noteTitleOf, subfolderOf, tagsOf } from '../lib/links';
@@ -26,7 +24,7 @@ export function NoteReader({ path }: { path: string }) {
   const items = s.snap!.items;
   const index = noteIndex(items);
   const note = index.byPath.get(path);
-  const { editing, edit } = useEditor(note);
+  const written = useWritten(note);
   const dark = useDark();
   const [asking, setAsking] = useState(false);
   const askButton = useRef<HTMLButtonElement>(null);
@@ -71,26 +69,22 @@ export function NoteReader({ path }: { path: string }) {
         </nav>
         <header class="note-head">
           <h1 class="note-title">{title}</h1>
-          {!editing && (
-            <div class="note-head-actions">
-              {kind === 'fleeting' && (
-                <button type="button" class="btn btn-sm btn-primary-soft" onClick={() => startGrow(note)} title="Write a permanent note from this idea">
-                  Develop
-                </button>
-              )}
-              <PhotoButton onPhoto={(picture) => addPhoto(note, picture)} />
-              <button type="button" class="btn btn-sm note-edit-btn" onClick={edit} title="Edit (e)" aria-keyshortcuts="e">
-                Edit
+          <div class="note-head-actions">
+            {kind === 'fleeting' && (
+              <button type="button" class="btn btn-sm btn-primary-soft" disabled={written} onClick={() => startGrow(note)} title={written ? 'Save the text first' : 'Write a permanent note from this idea'}>
+                Develop
               </button>
-            </div>
-          )}
+            )}
+            <AddPhoto item={note} />
+            <LockButton item={note} />
+          </div>
         </header>
         <NoteMeta note={note} />
         <button type="button" class="link-btn note-comment" ref={askButton} aria-expanded={asking} onClick={() => setAsking(!asking)}>
           Comment to {AGENT_NAME}
         </button>
         {asking && <AskFile item={note} onClose={() => { setAsking(false); askButton.current?.focus(); }} />}
-        {editing ? <Editor item={note} /> : <Body note={note} items={items} onEdit={edit} />}
+        <Text key={note.path} item={note} class="note-body" placeholder="Write…" onMissing={(name) => { if (confirm(`No note called “${name}” yet. Create it?`)) startNewNote(name); }} />
       </div>
       <aside class="note-aside" aria-label="Related">
         <Backlinks item={note} items={items} />
@@ -161,31 +155,6 @@ function NoteMeta({ note }: { note: Item }) {
           {zotero && <a href={zotero}>Open in Zotero</a>}
         </p>
       )}
-    </div>
-  );
-}
-
-function Body({ note, items, onEdit }: { note: Item; items: Item[]; onEdit: () => void }) {
-  const resolve = useMemo(() => linkResolver(items, note), [items, note]);
-  if (!note.body.trim()) {
-    return (
-      <p class="empty note-empty">
-        Empty note.{' '}
-        <button type="button" class="link-btn" onClick={onEdit}>
-          Write
-        </button>
-      </p>
-    );
-  }
-  const onClick = (e: MouseEvent) => {
-    const el = (e.target as HTMLElement).closest('.wikilink.is-missing') as HTMLElement | null;
-    if (!el) return;
-    const t = el.dataset.target ?? '';
-    if (t && confirm(`No note called “${t}” yet. Create it?`)) startNewNote(t);
-  };
-  return (
-    <div onClick={onClick}>
-      <Markdown text={note.body} path={note.path} resolve={resolve} class="note-body" onStep={(index, done) => tickStep(note, index, done)} />
     </div>
   );
 }

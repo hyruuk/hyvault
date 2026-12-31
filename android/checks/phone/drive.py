@@ -100,6 +100,12 @@ def go(page):
     fits()
 
 
+def into_the_text(line=''):
+    """A finger on a line of the open page, which is written where it is read."""
+    press('.is-page .cm-line', line)
+    until("document.activeElement?.closest('.cm-content') && true", 'the cursor in the text')
+
+
 def fits():
     wide = js('document.documentElement.scrollWidth - document.documentElement.clientWidth')
     if wide > 1:
@@ -293,8 +299,7 @@ def tick_a_task():
 def edit_a_note():
     go('#/notes/' + quote('notes/fleeting/The hour nobody owns.md', safe=''))
     before = len(commits())
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    into_the_text()
     wait('the keyboard', keyboard)
     write('Written on a phone. ')
     until("document.querySelector('.cm-content').innerText.includes('Written on a phone.')")
@@ -304,27 +309,41 @@ def edit_a_note():
     if hidden:
         raise Failed('the keyboard hides the text being written')
     against_the_keyboard()
-    press('.note-editor .btn-accent', 'Save')
+    press('.editor-save')
     if 'Written on a phone.' not in str(saved('The hour nobody owns', before)['files']):
         raise Failed('not the text that was written')
-    until("!document.querySelector('.note-editor')")
+    until("!document.querySelector('.editor-save')")
     shot('note-saved')
+
+
+@step('pages')
+def follow_a_link():
+    go('#/notes/' + quote('notes/permanent/Order of return.md', safe=''))
+    press('.is-page [data-href]', 'Reeds and recovery')
+    until("decodeURIComponent(location.hash).includes('Reeds and recovery')", 'the page of the link')
+    time.sleep(1)
+    if keyboard():
+        raise Failed('a link opened the keyboard')
+    press('.note-lock')
+    until("document.querySelector('.prose.note-body') && !document.querySelector('.cm-content')", 'the text locked')
+    shot('locked')
+    press('.note-lock')
+    until("!!document.querySelector('.cm-content')", 'the text unlocked')
 
 
 @step('pages')
 def leave_an_edit():
     go('#/notes/' + quote('notes/fleeting/A map that forgets.md', safe=''))
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    into_the_text()
     wait('the keyboard', keyboard)
     write('Not to keep. ')
     until("document.querySelector('.cm-content').innerText.includes('Not to keep.')")
-    press('.note-editor .btn-quiet', 'Cancel')
+    press('.editor-cancel')
     see('Discard', most=8)
     time.sleep(.5)
     shot('discard')
     see('^(OK|Discard)$', 'Button').tap()
-    until("!document.querySelector('.note-editor') && !document.querySelector('main').innerText.includes('Not to keep.')", 'the edit dropped')
+    until("!document.querySelector('.editor-save') && !document.querySelector('main').innerText.includes('Not to keep.')", 'the edit dropped')
 
 
 @step('pages')
@@ -420,13 +439,12 @@ def light_colours():
         go(f'#/{page}')
         time.sleep(3 if page == 'graph' else .7)
         shot(f'light-{page.split("%2F")[-1].split(".")[0].replace("%20", "-").lower()}')
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    into_the_text()
     wait('the keyboard', keyboard)
     write('Not to keep. ')
     time.sleep(1)
     shot('light-editor')
-    press('.note-editor .btn-quiet', 'Cancel')
+    press('.editor-cancel')
     see('Discard', most=8)
     time.sleep(.5)
     shot('light-discard')
@@ -520,18 +538,17 @@ def edited_on_both_sides():
     go('#/notes/' + quote(two, safe=''))
     before = len(commits())
     github('state', {'offline': True})
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    into_the_text('Third.')
     write(' Written on the ferry.')
-    press('.note-editor .btn-accent', 'Save')
-    until("!document.querySelector('.note-editor') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
+    press('.editor-save')
+    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
     shot('edited-offline')
     stop()  # it must survive that
     launch()
     in_front('.Vault')
     settled()
     go('#/notes/' + quote(two, safe=''))
-    until("!document.querySelector('.note-editor') && document.querySelector('.note-body').innerText.includes('Written on the ferry')", 'the text kept on the phone')
+    until("!document.querySelector('.editor-save') && document.querySelector('.note-body').innerText.includes('Written on the ferry')", 'the text kept on the phone')
     github('commit', {'message': 'agent: from elsewhere', 'files': {two: text_of(two).replace('First.', 'First, from a computer.')}})
     github('state', {'offline': False})
     press('.nav-tools .sync')
@@ -706,11 +723,10 @@ def sent_with_the_app_closed():
     before = len(commits())
     go('#/notes/' + quote(SLOW, safe=''))
     github('state', {'offline': True})
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    into_the_text()
     write('Left in a tunnel. ')
-    press('.note-editor .btn-accent', 'Save')
-    until("!document.querySelector('.note-editor') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
+    press('.editor-save')
+    until("!document.querySelector('.editor-save') && !!find('.toast', 'Saved on this phone')", 'the text kept on the phone')
     put_away()
     github('state', {'offline': False})
     say('  ' + shell(f'cmd jobscheduler run -f {APP} 1').strip())
@@ -907,8 +923,7 @@ def version():
 @step('widget')
 def disconnect():
     go('#/notes/' + quote('notes/fleeting/A map that forgets.md', safe=''))
-    press('.note-edit-btn')
-    until("document.activeElement?.closest('.cm-content') && true", 'the editor')
+    into_the_text()
     write('A draft of the first vault. ')
     until("Object.values(localStorage).join().includes('A draft of the first vault')", 'the draft kept')
     key('BACK')

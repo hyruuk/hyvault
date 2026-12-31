@@ -12,7 +12,7 @@ const KEYS: Array<[string, string]> = [
   ['6 7 8', 'Notes, Graph, Memory'],
   ['/', 'Search'],
   ['C', 'Capture'],
-  ['E', 'Edit the open note'],
+  ['E', 'Write in the open note'],
   ['R', 'Refresh'],
 ];
 

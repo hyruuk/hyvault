@@ -2,6 +2,15 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/operations.md#versions-and-updates).
 
+## Unreleased
+
+### Changed
+
+- **Text is written where it is read.** Notes, tasks, projects and journal days have no Edit button and no field any more: click in the text and write. The tools come with the cursor, **Save** and **Cancel** with the first change.
+- A lock beside the title keeps a device to reading.
+- A link in a text opens with a click, without Ctrl. Pictures, tables and attached files stay in sight while you write.
+- A circle is saved as soon as you tick it, and you can go on writing while a text is being saved.
+
 ## 1.1.0 — 2026-12-31
 
 ### Added

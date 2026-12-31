@@ -2,13 +2,14 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { about } from '../alone/shell';
 import type { Item } from '../../shared/types';
-import { fileHref, fileTitle } from '../lib/data';
-import { keepPhoto, saveFileBody } from '../lib/actions';
+import { fileHref, fileTitle, linkResolver } from '../lib/data';
+import { addPhoto, keepPhoto, saveFileBody, tickStep } from '../lib/actions';
 import { another, movedTo } from '../../shared/merge';
 import { guessType, uniquePath } from '../../shared/paths';
+import { countSteps, setStep } from '../../shared/steps';
 import { createItem, getState, pathTaken, toast } from '../store';
 import { PhotoButton } from './PhotoButton';
-import { Icon } from './ui';
+import { Icon, Markdown } from './ui';
 import { Writer } from './Writer';
 
 interface Draft {
@@ -24,11 +25,17 @@ interface WorkspaceState {
   tabs: Item[];
   active?: Item;
   drafts: Map<string, Draft>;
-  update: (path: string, draft?: Draft) => void;
+  update: (path: string, draft?: Draft | ((now?: Draft) => Draft | undefined)) => void;
+  locked: boolean;
+  setLocked: (locked: boolean) => void;
   close: (item: Item) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
+const LOCK = 'hyvault.locked';
+const keptLock = () => {
+  try { return localStorage.getItem(LOCK) === 'yes'; } catch { return false; }
+};
 /** The app can change vault: each one keeps its own. */
 const KEY = globalThis.hyvault ? `hyvault.drafts:${about(globalThis.hyvault).repo}` : 'hyvault.drafts';
 /** Unsaved text survives a closed tab, on this device only. */
@@ -100,8 +107,16 @@ export function Workspace({ items, href, children }: { items: Item[]; href: stri
     const byPath = new Map(items.map((item) => [item.path, item]));
     return paths.flatMap((path) => byPath.get(path) ?? []);
   }, [paths, items]);
-  const update = (path: string, draft?: Draft) => setDrafts((prev) => {
-    const next = new Map(prev);
+  const [locked, setLock] = useState(keptLock);
+  const setLocked = (on: boolean) => {
+    setLock(on);
+    try {
+      if (on) localStorage.setItem(LOCK, 'yes');
+      else localStorage.removeItem(LOCK);
+    } catch { /* Until the page closes. */ }
+  };
+  const update: WorkspaceState['update'] = (path, change) => setDrafts((prev) => {
+    const next = new Map(prev), draft = typeof change === 'function' ? change(prev.get(path)) : change;
     if (draft) next.set(path, draft);
     else next.delete(path);
     return next;
@@ -116,7 +131,7 @@ export function Workspace({ items, href, children }: { items: Item[]; href: stri
     const neighbor = tabs[at + 1] ?? tabs[at - 1];
     location.hash = neighbor ? fileHref(neighbor) : href.split('/').slice(0, 2).join('/');
   };
-  return <WorkspaceContext.Provider value={{ tabs, active, drafts, update, close }}><div class="shell">{children}</div></WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider value={{ tabs, active, drafts, update, close, locked, setLocked }}><div class="shell">{children}</div></WorkspaceContext.Provider>;
 }
 
 export function OpenFiles() {
@@ -169,12 +184,15 @@ export function OpenFiles() {
   );
 }
 
-export function useEditor(item?: Item) {
-  const { drafts, update } = useContext(WorkspaceContext)!;
-  const draft = item && drafts.get(item.path);
-  const edit = () => item && update(item.path, { text: item.body, original: item.body, fm: item.fm });
-  return { editing: !!draft, edit };
+/** Something was typed in this file and not saved yet. */
+export function useWritten(item?: Item) {
+  const { drafts } = useContext(WorkspaceContext)!;
+  return !!item && drafts.has(item.path);
 }
+
+const WRITE = 'hyvault:write';
+/** Put the cursor in the text of the open page. */
+export const writeHere = () => dispatchEvent(new Event(WRITE));
 
 /** Texts that were being written when their file was deleted elsewhere. */
 export function LostDrafts() {
@@ -197,43 +215,103 @@ export function LostDrafts() {
   ))}</>;
 }
 
-/** Editor state belongs to the workspace, so navigation never submits a draft. */
-export function Editor({ item }: { item: Item }) {
+/** Text is written where it is read. The lock keeps this device to reading. */
+export function LockButton({ item }: { item: Item }) {
+  const { drafts, locked, setLocked } = useContext(WorkspaceContext)!;
+  const written = drafts.has(item.path);
+  const label = written ? 'Save or cancel before you lock the text' : locked ? 'Unlock the text to write in it' : 'Lock the text, to read only';
+  return (
+    <button type="button" class="btn btn-quiet btn-icon note-lock" aria-pressed={locked} aria-label={label} title={label} disabled={written} onClick={() => setLocked(!locked)}>
+      <Icon name={locked ? 'lock' : 'unlock'} size={17} />
+    </button>
+  );
+}
+
+/** A photo at the end of a file: saved at once, or with the text being written. */
+export function AddPhoto({ item }: { item: Item }) {
   const { drafts, update } = useContext(WorkspaceContext)!;
-  const draft = drafts.get(item.path)!;
-  const { text, busy, conflict, original, fm = item.fm } = draft;
+  const add = async (picture: string) => {
+    if (!drafts.has(item.path)) return addPhoto(item, picture);
+    const line = await keepPhoto(item, picture);
+    if (line) update(item.path, (d) => ({ ...(d ?? { original: item.body, fm: item.fm }), text: `${(d?.text ?? item.body).trimEnd()}\n\n${line}\n`.trimStart() }));
+  };
+  return <PhotoButton onPhoto={add} />;
+}
+
+/**
+ * The text of a file, written where it is read. What is typed belongs to the
+ * workspace, so navigation never loses it nor submits it.
+ */
+export function Text({ item, class: cls, placeholder, onMissing }: { item: Item; class: string; placeholder: string; onMissing?: (title: string) => void }) {
+  const { drafts, update, locked, setLocked } = useContext(WorkspaceContext)!;
+  const items = getState().snap?.items ?? [];
+  const resolve = useMemo(() => linkResolver(items, item), [items, item]);
+  const [focus, setFocus] = useState(0);
+  const draft = drafts.get(item.path);
+  const busy = !!draft?.busy, text = draft?.text ?? item.body;
+  useEffect(() => {
+    const write = () => { setLocked(false); setFocus((n) => n + 1); };
+    addEventListener(WRITE, write);
+    return () => removeEventListener(WRITE, write);
+  }, []);
+  const write = (next: string) => update(item.path, (d) => {
+    const from = d ?? { original: item.body, fm: item.fm };
+    return next === from.original && !d?.busy && !d?.conflict ? undefined : { ...from, text: next };
+  });
   const save = async () => {
-    if (busy) return;
-    if (!dirty(draft)) return update(item.path);
+    if (busy || !draft) return;
+    const { original, fm = item.fm } = draft;
     update(item.path, { ...draft, busy: true });
-    if (await saveFileBody(item, text, { fm, body: original })) {
-      update(item.path);
+    const saved = await saveFileBody(item, text, { fm, body: original });
+    // Words typed meanwhile start from the text that was sent.
+    if (saved) {
+      update(item.path, (d) => (d && d.text !== text ? { text: d.text, original: text, fm } : undefined));
       toast(getState().snap?.waiting ? 'Saved on this phone. It goes to GitHub with the next connection.' : 'Saved to GitHub.');
       return;
     }
     const fresh = getState().snap?.items.find((i) => i.path === item.path);
     // The text it started from stays: the next save still knows what each side wrote.
-    update(item.path, { ...draft, conflict: !!fresh && fresh.body !== original });
+    update(item.path, (d) => ({ ...(d ?? draft), busy: false, conflict: !!fresh && fresh.body !== original }));
+  };
+  const cancel = () => {
+    if (!busy && confirm('Discard changes?')) update(item.path);
   };
   const insert = useRef<((text: string) => void) | null>(null);
   const photo = async (picture: string) => {
     const line = await keepPhoto(item, picture);
     if (!line) return;
     if (insert.current) insert.current(line);
-    else update(item.path, { ...draft, text: `${text.trimEnd()}\n\n${line}\n`.trimStart() });
+    else write(`${text.trimEnd()}\n\n${line}\n`.trimStart());
   };
-  const cancel = () => {
-    if (!busy && (!dirty(draft) || confirm('Discard changes?'))) update(item.path);
+  // A step is saved as soon as it is ticked, unless the text around it is being written.
+  const onStep = (at: number, done: boolean) => {
+    if (draft || item.body.includes('\r')) return false;
+    const index = countSteps(item.body.slice(0, at)), next = setStep(item.body, index, done);
+    if (next === undefined || next.slice(0, at) !== item.body.slice(0, at)) return false;
+    void tickStep(item, index, done);
+    return true;
   };
+  const reading = (onStep?: (index: number, done: boolean) => void) => (
+    <div onClick={(e) => {
+      const missing = (e.target as HTMLElement).closest<HTMLElement>('.wikilink.is-missing')?.dataset.target;
+      if (missing) onMissing?.(missing);
+    }}>
+      {item.body.trim() ? <Markdown text={item.body} path={item.path} resolve={resolve} class={cls} onStep={onStep} /> : <p class="muted text-empty">Nothing written yet.</p>}
+    </div>
+  );
+  if (locked && !draft) return reading((index, done) => void tickStep(item, index, done));
   return (
     <form class="note-editor" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      {conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to put both together, or cancel to read it.</p>}
-      <Writer text={text} source={item} busy={busy} autoFocus insert={insert} label={item.type === 'task' ? 'Task description' : 'Text'}
-        onInput={(next) => update(item.path, { ...draft, text: next })} onSave={() => void save()} onCancel={cancel}>
-        <div class="form-actions editor-actions">
-          <button class="btn btn-accent" disabled={busy} title="Save (Ctrl+S)">{busy ? 'Saving…' : 'Save'}</button>
-          <button type="button" class="btn btn-quiet" onClick={cancel} disabled={busy} title="Cancel (Esc)">Cancel</button>
+      {draft?.conflict && <p class="notice notice-soft">This file changed elsewhere. Save again to put both together, or cancel to read it.</p>}
+      <Writer key={item.path} page={cls} path={item.path} text={text} source={item} focus={focus} insert={insert} placeholder={placeholder}
+        label={item.type === 'task' ? 'Task description' : 'Text'} onStep={onStep} onMissing={onMissing} loading={draft ? undefined : reading()}
+        onInput={write} onSave={() => void save()} onCancel={() => (document.activeElement as HTMLElement | null)?.blur()}>
+        <div class="editor-actions">
           <PhotoButton quiet onPhoto={photo} disabled={busy} />
+          {draft && <>
+            <button type="button" class="btn btn-quiet editor-cancel" onClick={cancel} disabled={busy} aria-label="Cancel" title="Cancel"><Icon name="close" size={17} /><span>Cancel</span></button>
+            <button class="btn btn-accent editor-save" disabled={busy} title="Save (Ctrl+S)">{busy ? 'Saving…' : 'Save'}</button>
+          </>}
         </div>
       </Writer>
     </form>

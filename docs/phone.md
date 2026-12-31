@@ -34,7 +34,7 @@ Only undoing a change of your assistant, and refusing one of its links or papers
 
 ## Photos
 
-Open a note and tap the camera. The photo goes at the end of the note, or where you are writing if you are editing it. It is made lighter first, to about half a megabyte, and loses what the camera wrote in it: the place, the time, the device. It is not in your gallery.
+Open a note and tap the camera. The photo goes at the end of the note, or where the cursor is if you are writing. It is made lighter first, to about half a megabyte, and loses what the camera wrote in it: the place, the time, the device. It is not in your gallery.
 
 Photos are files of your repository, in `attachments/`. They are left out of the copy that the app downloads after each change, so they cost data only once, when you open their note. The ones you have opened stay readable offline. A photo that you no longer want has to be deleted on GitHub or on your computer.
 

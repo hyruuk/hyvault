@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LostDrafts, Workspace, OpenFiles } from './components/Workspace';
+import { LostDrafts, Workspace, OpenFiles, writeHere } from './components/Workspace';
 import { File } from './views/File';
 import { QuickCapture } from './components/QuickCapture';
 import { Settings } from './components/Settings';
@@ -179,8 +179,7 @@ export function App() {
       }
       else if (e.key === 'r') refresh(true);
       else if (e.key === 'e') {
-        const button = document.querySelector<HTMLButtonElement>('main .note-edit-btn');
-        if (button) { e.preventDefault(); button.click(); }
+        if (document.querySelector('main .note-lock')) { e.preventDefault(); writeHere(); }
       }
       else if (e.key === 'c') {
         e.preventDefault();
