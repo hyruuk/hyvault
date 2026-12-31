@@ -152,6 +152,7 @@ public class Today extends AppWidgetProvider {
             card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(c),PendingIntent.FLAG_IMMUTABLE));
         }
         boolean heading = settings.optBoolean("showHeader",true);
+        if (update && status.isEmpty()) heading = false; // no room for both on a narrow widget
         card.setViewVisibility(R.id.header,heading || rows.isEmpty() && !sticky ? View.VISIBLE : View.INVISIBLE);
         card.setTextViewText(R.id.header,status.isEmpty() || sticky ? "TODAY" : "TODAY   ·   "+status);
 
