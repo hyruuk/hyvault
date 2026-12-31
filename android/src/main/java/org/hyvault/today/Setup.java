@@ -363,6 +363,9 @@ public class Setup extends Activity {
         page.addView(version,row(dp(20)));
 
         getWindow().getDecorView().setBackgroundColor(look.page);
+        // Before Android 15 the bars are black, whatever is behind them.
+        getWindow().setStatusBarColor(look.page);
+        getWindow().setNavigationBarColor(look.page);
         int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         WindowInsetsController bars = getWindow().getInsetsController();
         if (bars!=null) bars.setSystemBarsAppearance(look.light ? light : 0,light);
