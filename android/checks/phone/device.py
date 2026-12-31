@@ -245,7 +245,7 @@ def js(code, hidden=False):
 
 
 def until(code, what='', most=30):
-    return wait(what or code, lambda: js(code), most)
+    return wait(what or code, lambda: js(f'!!({code})'), most)
 
 
 def web_view():
@@ -274,7 +274,7 @@ def press(css, text='', most=30):
         const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, on = document.elementFromPoint(x, y);
         return {{ x: x * devicePixelRatio, y: y * devicePixelRatio, free: !!on && (e.contains(on) || on.contains(e)), on: on?.outerHTML.slice(0, 120) }};
     }})()'''
-    at = until(ask, f'{css} {text}', most)
+    at = wait(f'{css} {text}', lambda: js(ask), most)
     if not at['free']:
         raise Failed(f'{css} {text} is under {at["on"]}')
     left, top, *_ = web_view()

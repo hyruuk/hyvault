@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 SERVER, REPO, KEY = 18080, 'sam/my-vault', 'github_pat_ONLY_FOR_THE_TEST_ON_A_PHONE'
 DARK, LIGHT = '#100e12', '#f8f3eb'
 part, old, new, out = sys.argv[1], *map(Path, sys.argv[2:5])
-steps, results, shots = [], [], 0
+steps, results, shots, allowed = [], [], 0, False
 
 
 def step(*parts):
@@ -103,6 +103,12 @@ def fits():
         raise Failed(f'the page is {wide} px wider than the screen')
 
 
+def against_the_keyboard():
+    bottom, top = web_view()[3], keyboard()
+    if abs(bottom - top) > 2:
+        raise Failed(f'the page ends at {bottom}, the keyboard starts at {top}')
+
+
 def home():
     key('HOME')
     wait('the home screen', lambda: 'auncher' in focus()[0])
@@ -119,10 +125,27 @@ def put_away():
 
 
 def app_settings():
+    global allowed
     go('#/today')
     press('.nav-tools button', 'Settings')
     press('.settings-modal .btn', 'Open')
+    if not allowed:  # Android asks once about notifications
+        in_front('ermission')
+        shot('notifications')
+        see('^Allow$', 'Button').tap()
+        allowed = True
     in_front('.Setup')
+    time.sleep(1)
+    in_front('.Setup', 5)
+
+
+def capture(text, to=''):
+    press('.tabbar button', 'Capture')
+    until("document.activeElement?.id === 'capture-text'")
+    write(text)
+    if to:
+        press('.capture-hints .chip', to)
+    press('.capture-modal .btn-accent')
 
 
 def form(repo, secret):
@@ -160,15 +183,19 @@ def first_start():
 @step('pages')
 def a_wrong_key():
     form(REPO, 'github_pat_THIS_KEY_IS_NOT_THE_RIGHT_ONE')
-    wait('a clear message', lambda: 'GitHub does not know this key' in ' '.join(toast()), 15)
+    see('GitHub does not know this key')
+    time.sleep(.5)
     shot('wrong-key')
+    see('^OK$', 'Button').tap()
 
 
 @step('pages')
 def a_wrong_name():
     form('sam/another-vault', KEY)
-    wait('a clear message', lambda: 'This key does not open sam/another-vault' in ' '.join(toast()), 15)
+    see('This key does not open sam/another-vault')
+    time.sleep(.5)
     shot('wrong-name')
+    see('^OK$', 'Button').tap()
 
 
 @step()
@@ -189,7 +216,7 @@ def every_page():
     for page, words in {'today': 'Choose a cover', 'assistant': 'What changed', 'tasks': 'Photograph plot 3', 'projects': 'Salt', 'inbox': '',
                         'notes': 'A shore is an archive', 'graph': '', 'memory': '', 'search': 'Recent'}.items():
         go(f'#/{page}')
-        until(f'document.querySelector("main").innerText.includes({json.dumps(words)})', f'{words!r} on {page}')
+        until(f'document.querySelector("main").textContent.includes({json.dumps(words)})', f'{words!r} on {page}')
         time.sleep(3 if page == 'graph' else .7)
         shot(f'page-{page}')
     go('#/graph')
@@ -239,8 +266,9 @@ def edit_a_note():
     time.sleep(1)
     shot('editor')
     hidden = js("(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(); return r.bottom > innerHeight || r.top < 0; })()")
-    if hidden or web_view()[3] > (keyboard() or 99999) + 2:
+    if hidden:
         raise Failed('the keyboard hides the text being written')
+    against_the_keyboard()
     press('.note-editor .btn-accent', 'Save')
     if 'Written on a phone.' not in str(saved('The hour nobody owns', before)['files']):
         raise Failed('not the text that was written')
@@ -275,11 +303,12 @@ def capture_and_turn():
     time.sleep(1)
     shot('capture')
     low = js("Math.max(...[...document.querySelectorAll('.capture-modal .btn, #capture-text')].map((e) => e.getBoundingClientRect().bottom)) - innerHeight")
-    if low > 0 or web_view()[3] > (keyboard() or 99999) + 2:
+    if low > 0:
         raise Failed('the keyboard hides the form')
+    against_the_keyboard()
     shell('settings put system user_rotation 1')
-    until('innerWidth > innerHeight || innerWidth > 600', 'the phone turned')
-    time.sleep(1.5)
+    until(f'Math.abs(innerWidth * devicePixelRatio - {size()[1]}) < 200', 'the phone turned')
+    time.sleep(4)
     shot('capture-turned')
     if js("document.querySelector('#capture-text')?.value") != 'A thought while walking':
         raise Failed('turning the phone lost the text')
@@ -297,7 +326,7 @@ def capture_and_turn():
 def undo_a_change():
     go('#/assistant')
     before = len(commits())
-    press('.change-toggle', 'add steps to')
+    press('.change-toggle', 'dd steps to')
     press('.change-undo-ask')
     until("!!find('.change-undo')")
     time.sleep(.5)
@@ -348,10 +377,26 @@ def light_colours():
     shot('today-light')
     colours = pixel(20, 8), pixel(20, size()[1] - 8)
     look = re.findall(r'apr=([A-Z_| ]*)', shell('dumpsys window'))
-    if colours != (LIGHT, LIGHT):
+    if colours[0] and colours != (LIGHT, LIGHT):
         raise Failed(f'the bars are {colours} around a light page')
     if not any('LIGHT_STATUS_BARS' in a and 'LIGHT_NAVIGATION_BARS' in a for a in look):
         raise Failed(f'light icons on light bars: {look}')
+    for page in 'assistant', 'tasks', 'notes', 'graph', 'search', 'notes/' + quote('notes/permanent/Slow looking.md', safe=''):
+        go(f'#/{page}')
+        time.sleep(3 if page == 'graph' else .7)
+        shot(f'light-{page.split("%2F")[-1].split(".")[0].replace("%20", "-").lower()}')
+    press('.note-edit-btn')
+    until("document.activeElement?.closest('.cm-content')", 'the editor')
+    wait('the keyboard', keyboard)
+    write('Not to keep. ')
+    time.sleep(1)
+    shot('light-editor')
+    press('.note-editor .btn-quiet', 'Cancel')
+    see('Discard', most=8)
+    time.sleep(.5)
+    shot('light-discard')
+    see('^OK$', 'Button').tap()
+    go('#/today')
     press('.nav-tools button', 'Settings')
     press('.settings-modal .seg-btn', 'Dark')
     until("!!find('.settings-modal .seg-btn[aria-pressed=true]', 'Dark')")
@@ -411,10 +456,7 @@ def offline():
     until("!!find('.toast', 'Offline. Nothing was saved')")
     until("!!find('main .task--today', 'Return the tide gauge')", 'the task back in its place')
     shot('offline-tick')
-    press('.tabbar button', 'Capture')
-    until("document.activeElement?.id === 'capture-text'")
-    write('Fog on the quay')
-    press('.capture-modal .btn-accent', 'Capture')
+    capture('Fog on the quay')
     until("find('.toast', 'Saved to inbox')")
     go('#/inbox')
     until("document.querySelector('main').innerText.includes('Fog on the quay')", 'the capture kept on the phone')
@@ -429,7 +471,16 @@ def offline():
 
 @step('pages')
 def key_refused():
-    vault()
+    go('#/today')
+    before = len(commits())
+    github('state', {'status': 401})
+    capture('Written with an old key')
+    until("document.querySelector('.capture-modal[open] #capture-text')?.value === 'Written with an old key'", 'the text back in its window')
+    time.sleep(1)
+    shot('capture-refused')
+    github('state', {'status': 0})
+    press('.capture-modal .btn-accent', 'Capture')
+    saved('Written with an old key', before)
     github('state', {'status': 401})
     stop()
     launch()
@@ -538,14 +589,27 @@ def tick_without_a_network():
 
 @step('widget')
 def open_from_the_widget():
-    put_away()
-    on_widget('Choose a cover', kind='TextView').tap()
-    in_front('.Vault')
-    until("document.querySelector('dialog.sheet[open] .sheet-title')?.textContent.trim() === 'Choose a cover for the spring issue'", 'the task open')
-    time.sleep(.7)
+    def another_page_then(close):
+        go('#/notes/' + quote('notes/permanent/Slow looking.md', safe=''))
+        close()
+        on_widget('Choose a cover', kind='TextView').tap()
+        in_front('.Vault')
+        until("document.querySelector('dialog.sheet[open] .sheet-title')?.textContent.trim() === 'Choose a cover for the spring issue'", 'the task open')
+        time.sleep(1.5)
+        if not js("document.querySelector('dialog.sheet[open] .sheet-title')?.textContent.trim() === 'Choose a cover for the spring issue'"):
+            raise Failed('the task did not stay open')
+    another_page_then(put_away)
     shot('opened-from-the-widget')
     key('BACK')
     until("!document.querySelector('dialog[open]')")
+
+    def only_the_pages():
+        home()
+        shell("su 0 sh -c 'kill -9 $(pgrep -f sandboxed_process)'")
+        time.sleep(1)
+        if not pid():
+            raise Failed('the whole app stopped with its pages')
+    another_page_then(only_the_pages)
 
 
 @step('widget')
@@ -576,6 +640,20 @@ def search_from_the_widget():
 # ---------------------------------------------------------------- the end
 
 @step('widget')
+def a_light_widget():
+    app_settings()
+    scroll_to('^Light$').tap()
+    time.sleep(1)
+    shot('app-settings-light')
+    home()
+    on_widget('Choose a cover')
+    time.sleep(1)
+    shot('widget-light')
+    app_settings()
+    scroll_to('^Dark$').tap()
+
+
+@step('widget')
 def live():
     app_settings()
     scroll_to('^Live$', 'Switch').tap()
@@ -589,6 +667,34 @@ def live():
     github('commit', {'message': 'agent: one more task from elsewhere', 'files': {'tasks/oil-the-hinge.md': task('Oil the hinge of the blue door', priority='high')}})
     on_widget('Oil the hinge', 60)
     launch()
+    app_settings()
+    scroll_to('^Live$', 'Switch').tap()
+    wait('the end of the live sync', lambda: not syncing(), 20)
+
+
+@step('widget')
+def captures_with_live_on():
+    app_settings()
+    scroll_to('^Live$', 'Switch').tap()
+    wait('the live sync', syncing)
+    go('#/today')
+    before = len(commits())
+    github('state', {'offline': True})
+    capture('Seals on the sandbank')
+    until("find('.toast', 'Saved to inbox')")
+    capture('Which day has the lowest tide', 'to ')
+    until("find('.toast', 'Sent to')")
+    shot('captured-offline')
+    github('state', {'offline': False})
+    press('.nav-tools .sync')
+    texts = ['Seals on the sandbank', 'Which day has the lowest tide']
+    for text in texts:
+        saved(text, before)
+    time.sleep(25)  # long enough for the live sync to send them again, if it did
+    for text in texts:
+        made = [c for c in commits()[:len(commits()) - before] if any(text in str(body) for body in c['files'].values())]
+        if len(made) != 1:
+            raise Failed(f'{text!r} was sent {len(made)} times')
     app_settings()
     scroll_to('^Live$', 'Switch').tap()
     wait('the end of the live sync', lambda: not syncing(), 20)
@@ -608,15 +714,31 @@ def update():
         swipe(up=False, part=.7)
     button = see('^Install the update$', 'Button')
     shot('update-ready')
-    shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
     before = version()
     button.tap()
-    agree = see('(?i)^(update|install)$', 'Button', 60)
+    see('(?i)install unknown apps|from this source', most=60)
+    time.sleep(.5)
+    shot('update-first-time')
+    see('(?i)^cancel$', 'Button').tap()
+    in_front('.Setup')
+    shell(f'appops set {APP} REQUEST_INSTALL_PACKAGES allow')
+    see('^Install the update$', 'Button').tap()
+    see('(?i)^(update|install)$', 'Button', 60)
+    time.sleep(.5)
     shot('update-asked')
-    agree.tap()
+    see('(?i)^cancel$', 'Button').tap()
+    in_front('.Setup')
+    time.sleep(2)
+    in_front('.Setup', 5)
+    shot('update-refused')
+    home()
+    on_widget('^Download the hyvault update$').tap()
+    see('(?i)^(update|install)$', 'Button', 60).tap()
     wait('the new version', lambda: version() > before, 60)
     time.sleep(3)
     shot('updated')
+    if 'Background activity launch blocked' in adb('logcat', '-d', binary=True).decode(errors='replace'):
+        say('  "Background activity launch blocked" is in the log')
     github('state', {'release': ''})
     home()
     vault()

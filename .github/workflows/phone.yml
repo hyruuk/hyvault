@@ -14,6 +14,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  oldest:
+    name: No call that Android 13 does not know
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/vault-today
+          key: android-${{ hashFiles('android/build-local.sh') }}
+      - run: |
+          bash android/build-local.sh < <(yes)
+          cache=~/.cache/vault-today
+          JAVA_HOME=$cache/jdk17 ANDROID_HOME=$cache/sdk $cache/gradle-8.9/bin/gradle --no-daemon -p android lintDebug
+
   phone:
     name: Android API ${{ matrix.api }}, ${{ matrix.part }}
     runs-on: ubuntu-latest

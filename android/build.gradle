@@ -23,7 +23,7 @@ android {
     }
     // Signed with the key of this computer, but closed to debugging tools: they could read the key of the vault.
     buildTypes { debug { debuggable githubApi.startsWith('http:') } }
-    lint { checkReleaseBuilds false }
+    lint { checkReleaseBuilds false; checkOnly 'NewApi' }
     // The pages, built by `npm run app` in the app folder.
     sourceSets.main.assets.srcDirs += 'pages'
     if (githubApi.startsWith('http:')) sourceSets.debug.res.srcDirs += 'checks/phone/res'
