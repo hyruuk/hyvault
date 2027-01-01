@@ -39,7 +39,8 @@ public class Today extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         for (int id : manager.getAppWidgetIds(new ComponentName(c,Today.class))) {
             if (isKeyguard(manager.getAppWidgetOptions(id))) continue;
-            RemoteViews arrow = new RemoteViews(c.getPackageName(),R.layout.today);
+            // Another layout than the one shown would replace it, empty.
+            RemoteViews arrow = new RemoteViews(c.getPackageName(),prefs(c).getBoolean("sticky",false) ? R.layout.sticky : R.layout.today);
             arrow.showNext(R.id.refresh);
             manager.partiallyUpdateAppWidget(id,arrow);
         }
@@ -167,6 +168,7 @@ public class Today extends AppWidgetProvider {
         boolean sticky = false;
         for (int i=0; groups!=null && i<groups.length(); i++) sticky |= shows(groups.optJSONObject(i),checks,now);
         RemoteViews card = new RemoteViews(c.getPackageName(), sticky ? R.layout.sticky : R.layout.today);
+        p.edit().putBoolean("sticky",sticky).apply();
 
         Look look = Look.of(settings.optBoolean("light"));
         Intent refresh = new Intent(c,Today.class).setAction(REFRESH);

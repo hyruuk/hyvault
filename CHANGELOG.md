@@ -12,6 +12,7 @@ Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.
 ### Changed
 
 - The arrow of the widget turns when you tap it, as it does in the app.
+- The list of notes waits for a short pause after `[[`. On a slow phone, it could still move a letter.
 
 ### Removed
 

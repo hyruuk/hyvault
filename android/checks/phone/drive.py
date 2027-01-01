@@ -683,7 +683,11 @@ def place_the_widget():
     scroll_to('^Place it on the home screen$', 'Button').tap()
     button = see('(?i)^add( to home screen| automatically)?$', 'Button')
     shot('place-the-widget')
-    button.tap()
+    for _ in range(3):  # a slow phone misses a tap
+        button.tap()
+        time.sleep(4)
+        if 'auncher' not in focus()[0]:
+            break
     time.sleep(2)
     placed = True
     home()
@@ -723,7 +727,9 @@ def the_arrow_turns():
         rest, after, turns = lit('rest'), lit('after'), [lit(f'turn{n}') for n in many]
         moved = [t for t in turns if len(t ^ rest) > len(rest) / 3]
         say(f'  {len(moved)} pictures of {len(turns)} with the arrow turned, {len({frozenset(t) for t in moved})} different')
-        if not rest or len({frozenset(t) for t in moved}) < 2:
+        if not rest:
+            raise Failed(f'no arrow in the picture, {arrow.left}-{arrow.right}, {arrow.top}-{arrow.bottom}')
+        if len({frozenset(t) for t in moved}) < 2:
             raise Failed('the arrow of the widget did not turn')
         if len(after ^ rest) > len(rest) / 3:
             raise Failed('the arrow did not come back to its place')

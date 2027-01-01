@@ -67,15 +67,18 @@ const complete = (links: () => LinkChoice[]) => (cx: CompletionContext): Complet
 /**
  * The list of notes opens after `[[`, and sleeps the rest of the time. By itself it would look for something to offer
  * a moment after each letter, and redraw the text while the keyboard of an older Android writes the next one there:
- * that letter then lands on the wrong side of the cursor.
+ * that letter then lands on the wrong side of the cursor. So it also waits for a short pause before it opens.
  */
-const suggest = (links: () => LinkChoice[]) => [
-  autocompletion({ override: [complete(links)], icons: false, activateOnTyping: false }),
+const suggest = (links: () => LinkChoice[]) => {
+  let pause = 0;
+  const wanted = (state: EditorState) => !completionStatus(state) && !!linksAt(state, state.selection.main.head, links)?.found.length;
+  return [autocompletion({ override: [complete(links)], icons: false, activateOnTyping: false }),
   EditorView.updateListener.of(({ state, transactions, view }) => {
-    if (!transactions.some((tr) => tr.docChanged && (tr.isUserEvent('input.type') || tr.isUserEvent('delete.backward'))) || completionStatus(state) || !linksAt(state, state.selection.main.head, links)?.found.length) return;
-    setTimeout(() => { if (view.dom.isConnected) startCompletion(view); });
-  }),
-];
+    if (transactions.some((tr) => tr.docChanged || tr.selection)) clearTimeout(pause);
+    if (!transactions.some((tr) => tr.docChanged && (tr.isUserEvent('input.type') || tr.isUserEvent('delete.backward'))) || !wanted(state)) return;
+    pause = window.setTimeout(() => { if (view.dom.isConnected && wanted(view.state)) startCompletion(view); }, 250);
+  })];
+};
 
 function live(resolve: () => Resolver, show?: Show) {
   const plugin = ViewPlugin.fromClass(class implements PluginValue {
