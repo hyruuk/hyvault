@@ -39,9 +39,9 @@ public class Today extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(c);
         for (int id : manager.getAppWidgetIds(new ComponentName(c,Today.class))) {
             if (isKeyguard(manager.getAppWidgetOptions(id))) continue;
-            // Another layout than the one shown would replace it, empty.
-            RemoteViews arrow = new RemoteViews(c.getPackageName(),prefs(c).getBoolean("sticky",false) ? R.layout.sticky : R.layout.today);
-            arrow.showNext(R.id.refresh);
+            RemoteViews arrow = new RemoteViews(c.getPackageName(),R.layout.today);
+            // Its only child comes in again, turning. Android drops showNext from a partial update.
+            arrow.setDisplayedChild(R.id.refresh,0);
             manager.partiallyUpdateAppWidget(id,arrow);
         }
     }
@@ -168,7 +168,6 @@ public class Today extends AppWidgetProvider {
         boolean sticky = false;
         for (int i=0; groups!=null && i<groups.length(); i++) sticky |= shows(groups.optJSONObject(i),checks,now);
         RemoteViews card = new RemoteViews(c.getPackageName(), sticky ? R.layout.sticky : R.layout.today);
-        p.edit().putBoolean("sticky",sticky).apply();
 
         Look look = Look.of(settings.optBoolean("light"));
         Intent refresh = new Intent(c,Today.class).setAction(REFRESH);
@@ -181,9 +180,7 @@ public class Today extends AppWidgetProvider {
         int accent = look.accent;
         card.setTextColor(R.id.header,accent);
         card.setImageViewBitmap(R.id.logo,icon(c,R.drawable.sun,accent));
-        Bitmap arrow = icon(c,R.drawable.refresh,accent);
-        card.setImageViewBitmap(R.id.arrow_a,arrow);
-        card.setImageViewBitmap(R.id.arrow_b,arrow);
+        card.setImageViewBitmap(R.id.arrow,icon(c,R.drawable.refresh,accent));
         card.setImageViewBitmap(R.id.search,icon(c,R.drawable.search,accent));
         card.setViewVisibility(R.id.search,host.isEmpty() ? View.GONE : View.VISIBLE);
         card.setOnClickPendingIntent(R.id.search,PendingIntent.getActivity(c,10,new Intent(c,Search.class),PendingIntent.FLAG_IMMUTABLE));

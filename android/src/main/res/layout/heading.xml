@@ -18,13 +18,11 @@
         android:src="@drawable/search" android:paddingHorizontal="10dp" android:paddingVertical="12dp"
         android:contentDescription="Search the vault" android:visibility="gone"
         android:background="?android:attr/selectableItemBackgroundBorderless"/>
-    <!-- two of the same arrow: the one that comes in turns -->
+    <!-- a flipper, for its animation: Today.turn -->
     <ViewFlipper android:id="@+id/refresh" android:layout_width="40dp" android:layout_height="44dp"
         android:inAnimation="@anim/turn" android:contentDescription="Refresh widget"
         android:background="?android:attr/selectableItemBackgroundBorderless">
-        <ImageView android:id="@+id/arrow_a" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:src="@drawable/refresh" android:paddingHorizontal="10dp" android:paddingVertical="12dp"/>
-        <ImageView android:id="@+id/arrow_b" android:layout_width="match_parent" android:layout_height="match_parent"
+        <ImageView android:id="@+id/arrow" android:layout_width="match_parent" android:layout_height="match_parent"
             android:src="@drawable/refresh" android:paddingHorizontal="10dp" android:paddingVertical="12dp"/>
     </ViewFlipper>
 </LinearLayout>
