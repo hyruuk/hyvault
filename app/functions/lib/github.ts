@@ -129,8 +129,7 @@ export class GitHub {
   }
 
   /** One page of a branch's history, newest first. */
-  async listCommits(ref: string, page: number): Promise<{ commits: Array<{ sha: string; message: string; date: string }>; more: boolean }> {
-    const per = 100;
+  async listCommits(ref: string, page: number, per = 100): Promise<{ commits: Array<{ sha: string; message: string; date: string }>; more: boolean }> {
     const list = await this.json<Array<{ sha: string; commit: { message: string; committer: { date: string } } }>>(
       'GET', `/repos/${this.repo}/commits?sha=${encodeURIComponent(ref)}&per_page=${per}&page=${page}`);
     return { commits: list.map((c) => ({ sha: c.sha, message: c.commit.message, date: c.commit.committer.date })), more: list.length === per };

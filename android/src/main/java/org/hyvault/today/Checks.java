@@ -8,6 +8,8 @@ import org.json.*;
  * reference, with the day it was made: the server ignores a second copy.
  */
 final class Checks {
+    /** For as long, a second tap takes it back. */
+    static final long PAUSE = 4000;
     private static final long SHOWN = 120_000;
     private final JSONObject all;
 
@@ -18,15 +20,23 @@ final class Checks {
     }
 
     static boolean isTask(String ref) { return ref != null && ref.matches("t[0-9a-f]{16}"); }
+    /** A line to read, put away with its cross. */
+    static boolean isLine(String ref) { return ref != null && ref.matches("l[0-9a-f]{16}"); }
     static boolean isRef(String ref) { return ref != null && ref.matches("[tn][0-9a-f]{16}"); }
 
     boolean has(String ref) { return all.has(ref); }
 
+    /** A line that was put away leaves the widget before it is saved: there is nothing more to see. */
+    boolean away(String ref, long now) {
+        JSONObject tick = isLine(ref) ? all.optJSONObject(ref) : null;
+        return tick != null && (tick.has("sent") || Math.abs(now-tick.optLong("at")) >= PAUSE);
+    }
+
     /** False when it is too late to take a tick back. */
-    boolean set(String ref, boolean on, String day) throws JSONException {
+    boolean set(String ref, boolean on, String day, long now) throws JSONException {
         JSONObject tick = all.optJSONObject(ref);
         if (on) {
-            if (tick == null) all.put(ref,new JSONObject().put("day",day));
+            if (tick == null) all.put(ref,new JSONObject().put("day",day).put("at",now));
             return true;
         }
         if (tick != null && tick.has("sent")) return false;

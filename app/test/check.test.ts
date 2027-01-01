@@ -6,7 +6,7 @@ import { fail } from '../functions/lib/http';
 import { gitBlobSha } from '../functions/lib/bytes';
 import { WIDGET_PATH } from '../functions/lib/widget-config';
 import { parseFile } from '../shared/frontmatter';
-import { findRef, itemRef, REF } from '../shared/refs';
+import { findRef, itemRef, LINE, REF } from '../shared/refs';
 import { countSteps, setStep } from '../shared/steps';
 import { defaultWidgetSettings } from '../shared/widget';
 import { openRef } from '../src/components/StickyLink';
@@ -16,6 +16,14 @@ const day = '2030-05-14';
 const head = 'd'.repeat(40);
 const task = (fields: string) => `---\ntype: task\n${fields}\n---\nSECRET BODY\n`;
 const ref = (slug: string) => itemRef({ path: `tasks/${slug}.md`, type: 'task' });
+const NOTE = `<!-- for
+the phone -->
+- [Seeds](../tasks/seeds.md) before Friday
+- [Water](../tasks/water.md) the pots
+- [Bees](../notes/fleeting/Bees.md) joins
+  your task on pots
+- [ ] The tide is low on Sunday
+`;
 const vault: Record<string, string> = {
   'tasks/seeds.md': task('title: Order seeds\nstatus: today\npicked: 2030-05-14'),
   'tasks/water.md': task('title: Water\nstatus: open\nrecurrence: daily'),
@@ -24,6 +32,7 @@ const vault: Record<string, string> = {
   'tasks/later.md': task('title: Later\nstatus: scheduled\nscheduled: 2030-05-15\ndone: 2030-05-14\nrecurrence: daily'),
   'tasks/private.md': task('title: Hush\nstatus: open\nprivate: true'),
   'notes/fleeting/Bees.md': '---\ntype: note\n---\nSECRET BODY\n',
+  'briefs/20300513-sticky.md': `---\ntype: brief\nkind: sticky\ndate: 2030-05-13\n---\n${NOTE}`,
   [WIDGET_PATH]: JSON.stringify({ ...defaultWidgetSettings, sticky: true }),
 };
 const archive = await gzip(buildTar(Object.entries(vault).map(([path, content]) => ({ path: 'repo/' + path, content }))));
@@ -94,6 +103,38 @@ describe('a box ticked on the phone', () => {
   });
 });
 
+describe('a line of the note put away on the phone', () => {
+  const listed = async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(day + 'T12:00:00Z') });
+    const gh = { resolveRef: async () => head, tarball: async () => archive };
+    const res = await feed(new Request('https://example.org/widget?v=7&sticky=1&check=1'), gh, 'main', 11, async () => {}, 'UTC');
+    return (await res.json()).settings.sticky.groups[0];
+  };
+
+  it('is one that holds no task', async () => {
+    const { label, lines, refs, read } = await listed();
+    expect([label, lines]).toEqual(['Reminders', ['Water the pots', 'Bees joins your task on pots', 'The tide is low on Sunday']]);
+    expect(refs).toEqual([await ref('water'), await itemRef({ path: 'notes/fleeting/Bees.md', type: 'note' }), '']);
+    expect(read).toEqual(['', expect.stringMatching(LINE), expect.stringMatching(LINE)]);
+  });
+
+  it('is ticked where it was written, and nothing else changes', async () => {
+    const { read } = await listed();
+    for (const [id, from, to] of [[read[1], '- [Bees]', '- [x] [Bees]'], [read[2], '- [ ] The tide', '- [x] The tide']]) {
+      const out = await post({ id, day });
+      expect([out.status, out.message]).toEqual([200, 'app: read a reminder']);
+      expect(out.written).toMatchObject([{ path: 'briefs/20300513-sticky.md', content: vault['briefs/20300513-sticky.md'].replace(from, to) }]);
+    }
+  });
+
+  it('is left alone when the note has changed or is over', async () => {
+    const { read } = await listed();
+    expect(await post({ id: 'l' + '0'.repeat(16), day })).toMatchObject({ status: 404, written: undefined });
+    expect(await post({ id: read[1], day }, { at: '2030-05-15T12:00:00Z' })).toMatchObject({ status: 404, written: undefined });
+    expect((await post({ id: read[1], day }, { changed: true })).status).toBe(409);
+  });
+});
+
 describe('references', () => {
   const gh = { resolveRef: async () => head, tarball: async () => archive };
   const get = async (query: string) => (await feed(new Request('https://example.org/widget?' + query), gh, 'main', 11, async () => {}, 'UTC')).json();
@@ -103,7 +144,7 @@ describe('references', () => {
     const data = await get('v=7&sticky=1&check=1');
     expect(data.titles).toEqual(['Order seeds']);
     expect(data.settings.refs).toEqual([await ref('seeds')]);
-    expect(data.settings.sticky.groups).toEqual([{ label: 'Matters', lines: ['Clean pots'], refs: [await ref('pots')] }]);
+    expect(data.settings.sticky.groups.slice(1)).toEqual([{ label: 'Matters', lines: ['Clean pots'], refs: [await ref('pots')], read: [''] }]);
     expect(JSON.stringify(data)).not.toMatch(/\.md|SECRET|Hush|tasks\//);
     for (const query of ['v=7&sticky=1', 'v=7', 'v=7&check=1', 'v=5']) expect(JSON.stringify(await get(query)), query).not.toContain('"refs"');
     expect(data.revision).not.toBe((await get('v=7&sticky=1')).revision);

@@ -21,7 +21,7 @@ public class OpenView extends Activity {
         String host = Today.prefs(this).getString("host","");
         String view = getIntent().getStringExtra("view");
         String check = getIntent().getStringExtra("check"), ref = getIntent().getStringExtra("ref");
-        if (Checks.isTask(check)) {
+        if (Checks.isTask(check) || Checks.isLine(check)) {
             Check.toggle(this,check,getIntent().getBooleanExtra(RemoteViews.EXTRA_CHECKED,true));
             finish();
             return;

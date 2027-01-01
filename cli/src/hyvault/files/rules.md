@@ -280,6 +280,7 @@ source: {{agent}}
 ```
 
 - At most five lines are read, each under 100 characters. Overwrite the file to change the note during the day. It counts for its day and the next.
+- A line that is not about a task can be put away on the phone, which ticks it (`- [x]`). The owner has read it: keep the tick if you write the file again, and do not bring the line back.
 - Write what the owner would be glad to be reminded of: a date that needs preparing, an old idea that fits the moment. No line rather than a filler.
 - Nothing intimate, medical, confidential or about money: a phone is seen by others. A date gone by is a fact, without a count or a reproach.
 - Use standard relative links to `.md` files, not `[[wikilinks]]`. A line disappears when the task it links to is done, or when the file is private or tagged `no-widget`.

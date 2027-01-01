@@ -106,8 +106,8 @@ public class Today extends AppWidgetProvider {
         p.edit().putInt("offered",data.version).apply();
     }
 
-    /** A line that opens on one tap. Only a task has a circle. */
-    private static RemoteViews line(Context c, String text, String ref, boolean ticked, int ink, int accent, int size) {
+    /** A line that opens on one tap. Only a task has a circle, and only what is there to be read has a cross: `read`. */
+    private static RemoteViews line(Context c, String text, String ref, String read, boolean ticked, int ink, int accent, int size) {
         RemoteViews line = new RemoteViews(c.getPackageName(),R.layout.line);
         boolean task = Checks.isTask(ref);
         SpannableString title = new SpannableString(task ? text : "–  "+text);
@@ -124,7 +124,34 @@ public class Today extends AppWidgetProvider {
             line.setOnCheckedChangeResponse(R.id.box,
                     RemoteViews.RemoteResponse.fromFillInIntent(new Intent().putExtra("check",ref)));
         }
+        boolean away = !task && Checks.isLine(read);
+        line.setViewVisibility(R.id.away,away ? View.VISIBLE : View.GONE);
+        if (away) {
+            line.setCompoundButtonChecked(R.id.away,ticked);
+            line.setColorStateList(R.id.away,"setButtonTintList",ColorStateList.valueOf(ink & 0x99FFFFFF));
+            line.setContentDescription(R.id.away,(ticked ? "Keep: " : "Put away: ")+text);
+            line.setOnCheckedChangeResponse(R.id.away,
+                    RemoteViews.RemoteResponse.fromFillInIntent(new Intent().putExtra("check",read)));
+        }
         return line;
+    }
+
+    /** Something is left in this group of reminders. */
+    private static boolean shows(JSONObject group, Checks checks, long now) {
+        JSONArray lines = group==null ? null : group.optJSONArray("lines"), reads = group==null ? null : group.optJSONArray("read");
+        for (int i=0; lines!=null && i<lines.length(); i++)
+            if (reads==null || !checks.away(reads.optString(i),now)) return true;
+        return false;
+    }
+
+    /** The hour for today, else the day, as this phone writes them. */
+    private static String when(Context c, String at) {
+        long then;
+        try { then = java.time.Instant.parse(at).toEpochMilli(); }
+        catch (java.time.format.DateTimeParseException unknown) { return ""; }
+        return android.text.format.DateUtils.formatDateTime(c,then,android.text.format.DateUtils.isToday(then)
+                ? android.text.format.DateUtils.FORMAT_SHOW_TIME
+                : android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH | android.text.format.DateUtils.FORMAT_NO_YEAR);
     }
 
     static void render(Context c, List<String> rows, String status, JSONObject settings) {
@@ -135,7 +162,10 @@ public class Today extends AppWidgetProvider {
         // which keep to the tasks picked for today.
         JSONObject note = settings.optJSONObject("sticky");
         JSONArray groups = note==null ? null : note.optJSONArray("groups");
-        boolean sticky = groups!=null && groups.length()>0;
+        Checks checks = Check.shown(c);
+        long now = System.currentTimeMillis();
+        boolean sticky = false;
+        for (int i=0; groups!=null && i<groups.length(); i++) sticky |= shows(groups.optJSONObject(i),checks,now);
         RemoteViews card = new RemoteViews(c.getPackageName(), sticky ? R.layout.sticky : R.layout.today);
 
         Look look = Look.of(settings.optBoolean("light"));
@@ -164,20 +194,23 @@ public class Today extends AppWidgetProvider {
             card.setViewPadding(R.id.update,side,0,side,0); // a new background takes the padding away
             card.setOnClickPendingIntent(R.id.update,PendingIntent.getActivity(c,3,download(c),PendingIntent.FLAG_IMMUTABLE));
         }
-        boolean heading = settings.optBoolean("showHeader",true);
-        if (update && status.isEmpty()) heading = false; // no room for both on a narrow widget
-        card.setViewVisibility(R.id.header,heading || rows.isEmpty() && !sticky ? View.VISIBLE : View.INVISIBLE);
-        card.setTextViewText(R.id.header,status.isEmpty() || sticky ? "TODAY" : "TODAY   ·   "+status);
+        card.setTextViewText(R.id.header,sticky ? "" : status);
+        JSONObject last = settings.optJSONObject("last");
+        card.setViewVisibility(R.id.last,last==null ? View.GONE : View.VISIBLE);
+        if (last!=null) {
+            card.setTextColor(R.id.last,look.muted);
+            card.setTextViewText(R.id.last,last.optString("by")+", "+when(c,last.optString("at"))+"  ·  "+last.optString("text"));
+            card.setOnClickPendingIntent(R.id.last,PendingIntent.getActivity(c,11,Home.open(c,"assistant"),PendingIntent.FLAG_IMMUTABLE));
+        }
 
         RemoteViews.RemoteCollectionItems.Builder tasks = new RemoteViews.RemoteCollectionItems.Builder()
                 .setViewTypeCount(3);
-        Checks checks = Check.shown(c);
         JSONArray picked = settings.optJSONArray("refs");
         int ink = look.ink;
         for (int i=0; i<rows.size(); i++) {
             String ref = picked==null ? "" : picked.optString(i);
             if (Checks.isRef(ref)) {
-                tasks.addItem(i,line(c,rows.get(i),ref,checks.has(ref),ink,accent,compact ? 14 : 16));
+                tasks.addItem(i,line(c,rows.get(i),ref,"",checks.has(ref),ink,accent,compact ? 14 : 16));
                 continue;
             }
             RemoteViews task = new RemoteViews(c.getPackageName(),R.layout.task);
@@ -193,22 +226,17 @@ public class Today extends AppWidgetProvider {
             JSONObject group = groups.optJSONObject(i);
             JSONArray lines = group==null ? null : group.optJSONArray("lines");
             if (lines==null || lines.length()==0) continue;
+            if (!shows(group,checks,now)) { line += lines.length(); continue; }
             RemoteViews title = new RemoteViews(c.getPackageName(),R.layout.group);
             title.setTextColor(R.id.group,accent);
             title.setTextViewText(R.id.group,group.optString("label"));
             tasks.addItem(id++,title);
-            JSONArray refs = group.optJSONArray("refs");
+            JSONArray refs = group.optJSONArray("refs"), reads = group.optJSONArray("read");
             for (int j=0; j<lines.length() && line<30; j++, line++) {
-                String ref = refs==null ? "" : refs.optString(j);
-                if (Checks.isRef(ref)) {
-                    tasks.addItem(id++,line(c,lines.optString(j),ref,checks.has(ref),ink,accent,compact ? 13 : 15));
-                    continue;
-                }
-                RemoteViews text = new RemoteViews(c.getPackageName(),R.layout.task);
-                text.setTextColor(R.id.title,ink);
-                text.setTextViewTextSize(R.id.title,TypedValue.COMPLEX_UNIT_SP,compact ? 13 : 15);
-                text.setTextViewText(R.id.title,"–  "+lines.optString(j));
-                text.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","sticky").putExtra("point",line)
+                String ref = refs==null ? "" : refs.optString(j), read = reads==null ? "" : reads.optString(j);
+                if (checks.away(read,now)) continue;
+                RemoteViews text = line(c,lines.optString(j),ref,read,checks.has(ref) || checks.has(read),ink,accent,compact ? 13 : 15);
+                if (!Checks.isRef(ref)) text.setOnClickFillInIntent(R.id.title,new Intent().putExtra("view","sticky").putExtra("point",line)
                         .putExtra("r",note.optString("r")).putExtra("label","Double tap to open"));
                 tasks.addItem(id++,text);
             }
@@ -237,9 +265,6 @@ public class Today extends AppWidgetProvider {
             RemoteViews panel = card;
 
             image.setDensity(72*width/600);
-            panel.setTextColor(R.id.label,accent);
-            panel.setViewVisibility(R.id.label,heading || drawing.optJSONArray("shapes").length()==0 ? View.VISIBLE : View.GONE);
-            panel.setTextViewText(R.id.label,drawing.optString("label"));
             panel.setImageViewBitmap(R.id.drawing,image);
             panel.setContentDescription(R.id.drawing,drawing.optString("label"));
             Bitmap plants = wind ? Drawing.render(drawing,look.light,600,2) : null;

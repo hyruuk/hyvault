@@ -9,10 +9,10 @@ const shell = globalThis.hyvault!;
 const alone = new Alone(shell, globalThis.fetch.bind(globalThis));
 
 async function answer(query: string, body: string | null, version: number): Promise<Response> {
-  const { timezone } = await alone.names();
+  const { timezone, agent = 'agent', agentName: name = 'Assistant' } = await alone.names();
   const url = 'https://app.invalid/widget' + query;
   await alone.sendWaiting();
-  if (body === null) return alone.newer(() => feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone));
+  if (body === null) return alone.newer(() => feed(new Request(url), alone.gh, alone.ref, version, undefined, timezone, { agent, name }));
   return checkTask(new Request(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }), await alone.writer(), alone.ref, timezone);
 }
 

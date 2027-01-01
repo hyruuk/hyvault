@@ -387,7 +387,6 @@ public class Setup extends Activity {
         section("Appearance",null);
         pick("Colours",new String[]{"Dark","Light"},choices.light ? 1 : 0,i -> keep(c -> c.light = i==1,false,false,true));
         pick("Spacing",new String[]{"Comfortable","Compact"},choices.compact ? 1 : 0,i -> keep(c -> c.compact = i==1,false,false,true));
-        toggle("Titles","The word Today and the name of the picture",choices.heading,on -> keep(c -> c.heading = on,false,false,false));
     }
 
     private void pictures() {

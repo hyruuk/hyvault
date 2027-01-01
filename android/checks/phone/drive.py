@@ -809,6 +809,45 @@ def open_from_the_widget():
     another_page_then(only_the_pages)
 
 
+def in_the_list(pattern):
+    """On the widget, further down in its list if needed."""
+    row = on_widget('Choose a cover')
+    for _ in range(5):
+        found = [n for n in nodes() if re.search(pattern, n.text) or re.search(pattern, n.about)]
+        if found:
+            return found[0]
+        shell(f'input swipe {(row.left + row.right) // 2} {row.bottom} {(row.left + row.right) // 2} {row.top - 60} 500')
+        time.sleep(1)
+    raise Failed(f'{pattern!r} is not in the list of the widget')
+
+
+@step('widget')
+def put_away_a_reminder():
+    put_away()
+    github('commit', {'message': 'agent: two reminders for the phone', 'files': {'notes/fleeting/For the phone.md': '---\ntype: note\nkind: fleeting\nsource: agent\n---\nTwo of them.\n'}})
+    on_widget('^Refresh widget$').tap()
+    on_widget('^Assistant, .*Two reminders for the phone', 60)
+    if titles := [n.text for n in nodes() if re.search('^TODAY|^ZEN|YOUR OWN PACE', n.text)]:
+        raise Failed(titles)
+    cross = in_the_list('^Put away: The spring tide')
+    shot('widget-reminders')
+    before = len(commits())
+    cross.tap()
+    time.sleep(1)
+    shot('widget-put-away')
+    wait('the line gone', lambda: not any('The spring tide' in n.text + n.about for n in nodes()), 12)
+    change = saved('read a reminder', before, 90)
+    note = ''.join(change['files'].values())
+    if '- [x] The spring tide' not in note or '\n- [The quiet hour]' not in note:
+        raise Failed(change)
+    in_the_list('The quiet hour')
+    shot('widget-after-put-away')
+    on_widget('^Assistant, ').tap()
+    in_front('.Vault')
+    until("location.hash === '#/assistant'", 'the page of the assistant')
+    home()
+
+
 @step('widget')
 def search_from_the_widget():
     put_away()

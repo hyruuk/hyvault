@@ -21,7 +21,7 @@ async function get(query: string, settings: object | null = saved) {
 
 it('gives a new phone the settings once chosen on the dashboard, then leaves them to the phone', async () => {
   const first = (await get('&own=1')).data;
-  expect(first.settings.first).toEqual({ theme: 'light', compact: true, heading: true, limit: 2, notes: true, names: true, minutes: 20, views: ['garden', 'tree'] });
+  expect(first.settings.first).toEqual({ theme: 'light', compact: true, limit: 2, notes: true, names: true, minutes: 20, views: ['garden', 'tree'] });
   expect(first.titles).toEqual(['BETA', 'DELTA']);
   expect((await get('&own=1', null)).data.settings.first).toMatchObject({ theme: 'dark', limit: 3, notes: true, minutes: 0, views: [] });
 
@@ -74,4 +74,26 @@ it('shows up to ten tasks, and lets each mark open something without naming a fi
   expect(picture(quiet, 'idea').bubble).toBeUndefined();
   expect(picture(quiet, 'idea').points[0].ref).toBeTruthy();
   expect(JSON.stringify(quiet)).not.toMatch(/Low tide|\.md|BODY/);
+});
+
+it('says what the assistant did last, and keeps quiet about what stays off the widget', async () => {
+  const bytes = await gzip(buildTar([...files, { path: 'repo/notes/fleeting/Low tide.md', content: '---\ntype: note\n---\n' }]));
+  type Changed = { path: string; kind: 'edited' | 'removed'; sha: null; diff?: string };
+  const ask = async (commits: Array<[string, Changed[]]>, who: { agent: string; name: string } | undefined = { agent: 'agent', name: 'Robin' }) => {
+    const gh = {
+      resolveRef: async () => 'c'.repeat(40), tarball: async () => bytes,
+      listCommits: async () => ({ commits: commits.map(([message], i) => ({ sha: String(i), message, date: `2030-05-14T0${9 - i}:00:00Z` })), more: false }),
+      commitFiles: async (sha: string) => ({ parent: null, files: commits[Number(sha)][1] }),
+    };
+    const data = await (await feed(new Request('https://example.org/widget?v=7&sticky=1&check=1&own=1&limit=3&notes=1&names=1&hide=' + await ref('beta')), gh, 'main', 12, async () => {}, 'UTC', who)).json();
+    return data.settings.last;
+  };
+  const edited = (path: string): Changed => ({ path, kind: 'edited', sha: null });
+  const note = edited('notes/fleeting/Low tide.md');
+  expect(await ask([['app: capture', []], ['agent: file the tide note\n\nMore.', [note]], ['agent: older', []]]))
+    .toEqual({ by: 'Robin', text: 'File the tide note', at: '2030-05-14T08:00:00Z' });
+  const removed: Changed = { path: 'inbox/a.md', kind: 'removed', sha: null, diff: '@@ -1,4 +0,0 @@\n----\n-private: true\n----\n-Body' };
+  expect(await ask([['agent: secret', [edited('tasks/secret.md')]], ['agent: beta', [edited('tasks/beta.md')]], ['agent: gone', [removed]], ['agent: file the note', [note]]]))
+    .toMatchObject({ text: 'File the note' });
+  expect(await ask([['app: capture', []], ['code: agent: no', []]])).toBeUndefined();
 });

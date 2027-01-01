@@ -35,7 +35,6 @@ export function firstSettings(config: WidgetSettings) {
   return {
     theme: config.theme === 'paper' ? 'light' : 'dark',
     compact: config.layout === 'compact',
-    heading: config.showHeader,
     limit: config.limit,
     notes: config.sticky === true,
     names: config.showLabels !== false,

@@ -2,11 +2,20 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. See [Versions and updates](docs/developers.md#publish-a-version).
 
-## 1.4.1 — 2026-12-31
+## 1.5.0 — 2026-12-31
+
+### Added
+
+- **The widget says what your assistant did last**, and when. Tap it to open the Assistant page.
+- **A cross puts away a reminder that is only there to be read.** It is ticked in your vault, so your assistant knows that you saw it. Tap again within four seconds to keep it.
 
 ### Changed
 
 - The arrow of the widget turns when you tap it, as it does in the app.
+
+### Removed
+
+- The word Today and the name of the picture, on the widget, and their setting.
 
 ## 1.4.0 — 2026-12-31
 

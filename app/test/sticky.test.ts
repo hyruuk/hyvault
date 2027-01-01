@@ -156,7 +156,7 @@ describe('the assistant’s note', () => {
     const brief = load({ 'briefs/20300514-sticky.md': note([]) + [
       '# Heading', 'Paragraph', '* **Tulips** for `Ada`, _soon_', '  wrapped line', '  - nested', '- [ ] open box', '- [x] ticked box',
       '- <!-- hidden -->5 * 3 * 2 snake_case_name', '- Read [a paper](https://example.org/x/y) https://example.org/z', '- '].join('\n') })[0];
-    expect(noteLines(brief)).toEqual([
+    expect(noteLines(brief)).toMatchObject([
       { text: 'Tulips for Ada, soon wrapped line', links: [] }, { text: 'open box', links: [] },
       { text: '5 * 3 * 2 snake_case_name', links: [] }, { text: 'Read a paper', links: [] },
     ]);
@@ -164,8 +164,8 @@ describe('the assistant’s note', () => {
 
   it('resolves links from briefs/ and drops what it cannot check', () => {
     const read = (line: string) => noteLines(load({ 'briefs/20300514-sticky.md': note([line]) })[0]);
-    expect(read('[A](../tasks/a.md)')).toEqual([{ text: 'A', links: ['tasks/a.md'] }]);
-    expect(read('See [B](<../notes/permanent/Field diary.md#top>) and [C](/projects/c.md "title")')).toEqual(
+    expect(read('[A](../tasks/a.md)')).toMatchObject([{ text: 'A', links: ['tasks/a.md'] }]);
+    expect(read('See [B](<../notes/permanent/Field diary.md#top>) and [C](/projects/c.md "title")')).toMatchObject(
       [{ text: 'See B and C', links: ['notes/permanent/Field diary.md', 'projects/c.md'] }]);
     expect(read('[D](../notes/permanent/Field%20diary.md)')[0].links).toEqual(['notes/permanent/Field diary.md']);
     for (const line of ['[x](../../outside.md)', '[x](../config.yaml)', '[x](../.hyvault/widget.json)', '[x](../notes/a.pdf)', '[x](%E0%A4%A)',

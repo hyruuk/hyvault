@@ -16,7 +16,9 @@ Tap the camera in a note. The photo is made lighter, and loses the place, the ti
 
 ## The widget
 
-Tick a task to finish it, and tap again within four seconds to take it back. Tap its title to open it. The magnifier searches your vault.
+Tick a task to finish it, and tap again within four seconds to take it back. Tap its title to open it. The cross puts away a reminder that you have read. The magnifier searches your vault.
+
+The last line says what your assistant did last. Tap it for the rest.
 
 It needs some height to show its picture. ‹ and › change it, and a tap on the picture opens what you touch.
 

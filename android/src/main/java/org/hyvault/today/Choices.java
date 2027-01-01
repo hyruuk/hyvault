@@ -20,7 +20,7 @@ final class Choices {
     }
     static final int MOST_HIDDEN = 50, MOST_TASKS = 10;
 
-    boolean light, compact, heading=true, notes=true, names=true;
+    boolean light, compact, notes=true, names=true;
     int limit=3, minutes;
     /** Never empty. */
     final Set<String> pictures = new LinkedHashSet<>(PICTURES.keySet());
@@ -47,7 +47,6 @@ final class Choices {
     private void read(JSONObject from) {
         light = "light".equals(from.optString("theme"));
         compact = from.optBoolean("compact");
-        heading = from.optBoolean("heading",true);
         notes = from.optBoolean("notes",true);
         names = from.optBoolean("names",true);
         limit = Math.max(1,Math.min(MOST_TASKS,from.optInt("limit",3)));
@@ -62,7 +61,7 @@ final class Choices {
     void save(SharedPreferences p) {
         try {
             p.edit().putString("choices",new JSONObject().put("theme",light ? "light" : "dark").put("compact",compact)
-                .put("heading",heading).put("notes",notes).put("names",names).put("limit",limit).put("minutes",minutes)
+                .put("notes",notes).put("names",names).put("limit",limit).put("minutes",minutes)
                 .put("views",new JSONArray(pictures)).put("hidden",new JSONObject(hidden)).toString()).apply();
             chosen = true;
         } catch (JSONException impossible) { /* only plain values */ }
@@ -89,7 +88,7 @@ final class Choices {
         Choices c = of(p);
         settings.put("light",c.chosen ? c.light : "paper".equals(settings.optString("theme")));
         if (!c.chosen) return settings;
-        settings.put("layout",c.compact ? "compact" : "comfortable").put("showHeader",c.heading).put("minutes",c.minutes);
+        settings.put("layout",c.compact ? "compact" : "comfortable").put("minutes",c.minutes);
         JSONArray all = settings.optJSONArray("gallery");
         if (all==null) return settings;
         Map<String,JSONObject> sent = new HashMap<>();

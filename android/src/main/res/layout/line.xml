@@ -1,4 +1,4 @@
-<!-- One task: a circle to tick, and a text that opens it. -->
+<!-- One task: a circle to tick, and a text that opens it. Or something to read: a text, and a cross to put it away. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/line"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
@@ -9,4 +9,6 @@
         android:includeFontPadding="false" android:paddingTop="3dp" android:paddingBottom="3dp"
         android:breakStrategy="simple" android:textSize="16sp" android:textColor="#FAF5F8"
         android:background="?android:attr/selectableItemBackground"/>
+    <CheckBox android:id="@+id/away" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginEnd="-6dp"
+        android:button="@drawable/away" android:minWidth="0dp" android:minHeight="0dp" android:visibility="gone"/>
 </LinearLayout>

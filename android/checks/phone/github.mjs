@@ -44,7 +44,7 @@ async function commit(message, changes) {
 
 async function commits() {
   const list = await ask('GET', '/commits');
-  return Promise.all(list.slice(0, 30).map(async ({ sha, commit: { message } }) => {
+  return Promise.all(list.slice(0, 80).map(async ({ sha, commit: { message } }) => {
     const { files: changed } = await ask('GET', `/commits/${sha}`);
     const text = async ({ filename, status }) => [filename, status === 'removed' ? null : filename.endsWith('.jpg') ? 'a photo'
       : Buffer.from((await ask('GET', `/contents/${encodeURIComponent(filename)}?ref=${sha}`)).content, 'base64').toString()];

@@ -2,6 +2,7 @@ import { selectionRevision, widgetPoints } from '../../shared/points';
 import { aggregateHeader } from './widget-header';
 // What the widget of the phone shows. The app prepares it by itself, in a hidden
 // page (src/alone/feed.ts). The dashboard online does not serve it.
+import { commitText } from '../../shared/changes';
 import { nowIn, addDays } from '../../shared/dates';
 import { slugOf } from '../../shared/tasks';
 import { refusedSet } from '../../shared/refused';
@@ -12,7 +13,7 @@ import { parseFile } from '../../shared/frontmatter';
 import { views, type View, type WidgetSettings, visibleOnWidget, activeView, defaultWidgetSettings, parseWidgetSettings, selectWidgetTasks, selectWidgetTitles } from '../../shared/widget';
 import { WIDGET_PATH } from './widget-config';
 import { guessType, isContentPath } from '../../shared/paths';
-import { checkFeed, isStickySource, mayMatter, noteLines, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../../shared/sticky';
+import { checkFeed, isStickySource, mayMatter, noteLines, short, stickyBrief, stickyFeed, stickyLines, stickyRows } from '../../shared/sticky';
 import { itemRef } from '../../shared/refs';
 import { firstSettings, phoneSettings, type PhoneSettings } from '../../shared/phone';
 import type { Item } from '../../shared/types';
@@ -20,7 +21,8 @@ import type { GitHub } from './github';
 
 export const titles = (items: Item[], today = nowIn().date) => selectWidgetTitles(items, defaultWidgetSettings, today);
 
-export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false, checks = false, phone?: PhoneSettings | 'first') {
+export async function widgetData(archive: Uint8Array, today = nowIn().date, now = Date.now(), modern = true, swipe = false, interactive = false, r?: string, grouped = false, checks = false, phone?: PhoneSettings | 'first',
+    lastAction?: (files: Map<string,Uint8Array>, hidden: string[]) => Promise<LastAction | undefined>) {
   const { entries } = parseTar(await gunzip(archive));
   const candidates: Item[] = [];
   const decoder = new TextDecoder();
@@ -87,13 +89,41 @@ export async function widgetData(archive: Uint8Array, today = nowIn().date, now 
     }))};
   })) : undefined;
   const drawing = interactive ? undefined : gallery ? gallery[0] : render(view);
-  const { theme, layout, showHeader } = config;
+  const { theme, layout } = config;
+  const last = await lastAction?.(files,config.hidden);
   const titles = selectWidgetTitles(candidates,config,today);
   const lines = sticky ? stickyLines([...candidates,...stickySources(files,candidates,today)],config,today) : [];
   // Older APKs reject the entire update if any row exceeds 100 characters.
   return { titles:!swipe ? titles.map(t=>t.slice(0,100)) : grouped ? titles : stickyRows(titles,lines),
-    settings:{theme,layout,showHeader,...(phone === 'first' ? {first:firstSettings(start)} : {}),...(grouped && lines.length ? {sticky:{r,groups:checks ? await checkFeed(lines) : stickyFeed(lines)}} : {}),
+    settings:{theme,layout,...(last ? {last} : {}),...(phone === 'first' ? {first:firstSettings(start)} : {}),...(grouped && lines.length ? {sticky:{r,groups:checks ? await checkFeed(lines) : stickyFeed(lines)}} : {}),
       ...(checks ? {refs:await Promise.all(selectWidgetTasks(candidates,config,today).map(itemRef))} : {}),...(interactive ? {minutes:phone ? 0 : config.rotation?.minutes ?? 0} : {}),...(drawing ? {drawing} : {}),...(gallery ? {gallery} : {})} };
+}
+
+export interface LastAction { by: string; text: string; at: string }
+type History = Partial<Pick<GitHub, 'listCommits' | 'commitFiles'>>;
+
+/** The newest thing the assistant did, unless it touched something that stays off the widget: then the one before. */
+async function lastActionOf(gh: History, head: string, who: {agent: string; name: string}, files: Map<string,Uint8Array>, hidden: string[]): Promise<LastAction | undefined> {
+  const shows = (path: string, source: string) => visibleOnWidget({path,type:guessType(path),...aggregateHeader(source),body:'',sha:''}) &&
+    !(path.startsWith('tasks/') && hidden.includes(slugOf(path)));
+  try {
+    // Most often it is among the first ones. The whole page is ten times larger.
+    for (const per of [20,100]) {
+      const { commits } = await gh.listCommits!(head,1,per);
+      const mine = commits.flatMap(c=>{ const text = commitText(c.message,who.agent); return text ? [{...c,text}] : []; });
+      for (const {sha,text,date} of mine.slice(0,5)) {
+        const changed = (await gh.commitFiles!(sha)).files;
+        const known = changed.every(({path,diff})=>{
+          const now = files.get(path);
+          // A removed file is read from what the commit took away.
+          return shows(path,now ? new TextDecoder().decode(now) : (diff ?? '').split('\n').filter(l=>/^[- ]/.test(l)).map(l=>l.slice(1)).join('\n'));
+        });
+        if (known) return {by:who.name,text:short(text),at:date};
+      }
+      if (mine.length || commits.length < per) return undefined;
+    }
+  } catch { /* the widget does without it */ }
+  return undefined;
 }
 
 async function hiddenSlugs(paths: string[], refs: string[]): Promise<string[]> {
@@ -141,8 +171,8 @@ function pause(signal: AbortSignal) {
   });
 }
 
-export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'tarball'>,
-    ref: string, versionCode: number, wait = pause, timeZone?: string) {
+export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'tarball'> & History,
+    ref: string, versionCode: number, wait = pause, timeZone?: string, who?: {agent: string; name: string}) {
   const query = new URL(request.url).searchParams;
   const since = query.get('since');
   const local = query.get('v')==='7';
@@ -172,7 +202,8 @@ export async function feed(request: Request, gh: Pick<GitHub, 'resolveRef' | 'ta
     const revision = await revisionOf(head + today + slot + (interactive ? '/6' : swipe ? '/5' : '') + (grouped ? '/sticky' : '') + (checks ? '/check' : '') + (own ? '/own/' + JSON.stringify(own) : ''), versionCode);
     if (since !== revision) {
       const data = await widgetData(await gh.tarball(head),today,local ? 0 : now,modern,swipe,interactive,
-        interactive ? await selectionRevision(head,today) : undefined,grouped,checks,own);
+        interactive ? await selectionRevision(head,today) : undefined,grouped,checks,own,
+        own && who ? (files,hidden)=>lastActionOf(gh,head,who,files,hidden) : undefined);
       return json({ ...data, revision, versionCode });
     }
   }

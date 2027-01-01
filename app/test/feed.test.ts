@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('projects only titles and appearance and never leaks slugs', async () => {
   const data = await widgetData(archive);
-  expect(data).toEqual({ titles: ['GAMMA'], settings: {theme:'forest',layout:'comfortable',showHeader:true} });
+  expect(data).toEqual({ titles: ['GAMMA'], settings: {theme:'forest',layout:'comfortable'} });
   await expect(widgetData(await gzip(buildTar([...tasks, {path:'repo/' + WIDGET_PATH, content:'{}'}])))).rejects.toThrow();
 });
 

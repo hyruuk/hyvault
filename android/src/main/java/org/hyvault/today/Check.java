@@ -16,7 +16,6 @@ import org.json.*;
  */
 public class Check extends JobService {
     private static final int JOB = 3;
-    private static final long PAUSE = 4000;
     private static final Handler timer = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Future<?> running;
@@ -31,7 +30,7 @@ public class Check extends JobService {
         if (!p.contains("sealed")) return;
         Checks checks = read(p);
         try {
-            if (!checks.set(ref,on,LocalDate.now().toString()))
+            if (!checks.set(ref,on,LocalDate.now().toString(),System.currentTimeMillis()))
                 Toast.makeText(c.getApplicationContext(),"Already saved. Open the task to restore it.",Toast.LENGTH_SHORT).show();
         } catch (JSONException impossible) { return; }
         write(p,checks);
@@ -41,7 +40,11 @@ public class Check extends JobService {
         if (checks.waiting().isEmpty()) app.getSystemService(JobScheduler.class).cancel(JOB);
         else {
             schedule(app,false);
-            timer.postDelayed(() -> { if (!shown(app).waiting().isEmpty()) schedule(app,true); },PAUSE);
+            timer.postDelayed(() -> {
+                if (shown(app).waiting().isEmpty()) return;
+                schedule(app,true);
+                Gallery.redraw(app);
+            },Checks.PAUSE+100);
         }
         Gallery.redraw(c);
     }
@@ -53,7 +56,7 @@ public class Check extends JobService {
         JobInfo.Builder job = new JobInfo.Builder(JOB,new ComponentName(c,Check.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true)
                 .setBackoffCriteria(30_000,JobInfo.BACKOFF_POLICY_EXPONENTIAL);
-        if (now) job.setExpedited(true); else job.setMinimumLatency(3*PAUSE);
+        if (now) job.setExpedited(true); else job.setMinimumLatency(3*Checks.PAUSE);
         JobScheduler jobs = c.getSystemService(JobScheduler.class);
         // Android limits how often a job may be urgent.
         if (jobs.schedule(job.build())==JobScheduler.RESULT_FAILURE && now) jobs.schedule(job.setExpedited(false).build());
@@ -68,7 +71,9 @@ public class Check extends JobService {
         JSONArray groups = note == null ? null : note.optJSONArray("groups");
         for (int i=0; groups != null && i<groups.length(); i++) {
             JSONObject group = groups.optJSONObject(i);
-            if (group != null) add(listed,group.optJSONArray("refs"));
+            if (group == null) continue;
+            add(listed,group.optJSONArray("refs"));
+            add(listed,group.optJSONArray("read"));
         }
         Checks checks = read(p);
         checks.settle(listed,System.currentTimeMillis());
@@ -112,7 +117,9 @@ public class Check extends JobService {
                 checks.answered(answer.getKey(),answer.getValue(),System.currentTimeMillis());
         } catch (JSONException impossible) { /* the tick is sent again */ }
         write(p,checks);
-        if (answers.containsValue(false))
+        boolean lost = false;
+        for (Map.Entry<String,Boolean> answer : answers.entrySet()) lost |= Checks.isTask(answer.getKey()) && !answer.getValue();
+        if (lost)
             Toast.makeText(getApplicationContext(),"This task has changed, so the tick was not saved.",Toast.LENGTH_LONG).show();
         if (next != null) Today.publish(this,next);
         else if (!answers.isEmpty()) { Gallery.redraw(this); Refresh.schedule(this,false); }

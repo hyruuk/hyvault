@@ -5,7 +5,7 @@
 import { isBlocked } from './chains';
 import { addDays, datePart, daysBetween, isDate } from './dates';
 import { isContentPath } from './paths';
-import { itemRef } from './refs';
+import { itemRef, lineRef } from './refs';
 import { isBacklog, isHiddenScheduled, isPinned, isTask, isTodayTask, needsReview, slugOf, statusOf } from './tasks';
 import type { Item } from './types';
 import { selectWidgetTasks, visibleOnWidget, type WidgetSettings } from './widget';
@@ -18,6 +18,8 @@ export interface StickyLine {
   text: string;
   /** what a tap opens on the dashboard; never sent to the phone */
   item?: Item;
+  /** a line of the note that is not a task: where it is written, to put it away once read */
+  read?: { path: string; raw: string };
 }
 
 const NOTE_LINES = 5;
@@ -62,7 +64,7 @@ function vaultPath(href: string): string | null {
 const clean = (text: string) => text.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** At most 100 characters, cut between words. */
-function short(text: string): string {
+export function short(text: string): string {
   const t = clean(text);
   if (t.length <= 100) return t;
   const cut = t.slice(0, 99);
@@ -99,19 +101,38 @@ function plainLine(source: string): { text: string; links: string[] } | undefine
   return line ? { text: line, links } : undefined;
 }
 
-/** The first five top-level list lines of the note, ready to be checked against the files they link to. */
-export function noteLines(brief: Item | undefined): Array<{ text: string; links: string[] }> {
-  const lines: string[] = [];
+/** The top-level list lines of a note that are not ticked, with the number of the line where each starts. */
+function openLines(body: string): Array<{ raw: string; at: number }> {
+  const lines: Array<{ raw: string; at: number }> = [];
   let open = false;
-  for (const raw of (brief?.body ?? '').replace(/<!--[\s\S]*?(?:-->|$)/g, '').split(/\r?\n/)) {
+  const shown = body.replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => comment.replace(/[^\n]/g, ''));
+  for (const [at, raw] of shown.split(/\r?\n/).entries()) {
     const start = /^ ?[-*+]\s+(?:\[( |x)\]\s+)?(.*)$/i.exec(raw);
     if (start) {
       open = !start[1]?.trim(); // a ticked box is not a reminder
-      if (open) lines.push(start[2]);
-    } else if (open && /^\s+(?![-*+]\s|\d+[.)]\s)\S/.test(raw)) lines[lines.length - 1] += ' ' + raw.trim();
+      if (open) lines.push({ raw: start[2], at });
+    } else if (open && /^\s+(?![-*+]\s|\d+[.)]\s)\S/.test(raw)) lines[lines.length - 1].raw += ' ' + raw.trim();
     else open = false;
   }
-  return lines.slice(0, NOTE_LINES).flatMap((line) => plainLine(line) ?? []);
+  return lines;
+}
+
+/** The first five of them, ready to be checked against the files they link to. */
+export function noteLines(brief: Item | undefined): Array<{ text: string; links: string[]; raw: string }> {
+  return openLines(brief?.body ?? '').slice(0, NOTE_LINES).flatMap(({ raw }) => {
+    const line = plainLine(raw);
+    return line ? [{ ...line, raw }] : [];
+  });
+}
+
+/** The note with that line ticked, which takes it out of the reminders. Undefined when it is no longer there. */
+export async function readLine(brief: Item, ref: string): Promise<string | undefined> {
+  for (const { raw, at } of openLines(brief.body)) {
+    if (await lineRef(brief.path, raw) !== ref) continue;
+    const lines = brief.body.split('\n');
+    lines[at] = lines[at].replace(/^( ?[-*+]\s+)(?:\[ \]\s+)?/, '$1[x] ');
+    return lines.join('\n');
+  }
 }
 
 /** Cheap test on the text of a task: a finished one counts only if it is part of a chain (loops go through every step). */
@@ -169,11 +190,12 @@ export function stickyLines(items: Item[], settings: WidgetSettings, today: stri
 
   const taken = new Set(selectWidgetTasks(typed, settings, today).map((it) => it.path));
   const out: StickyLine[] = [];
-  for (const { text, links } of noteLines(stickyBrief(items, today))) {
+  const note = stickyBrief(items, today);
+  for (const { text, links, raw } of noteLines(note)) {
     const linked = links.map((path) => byPath.get(path));
     if (linked.some((it) => !it || !allowed(it) || (isTask(it) && taken.has(it.path)))) continue;
     for (const path of links) taken.add(path);
-    out.push({ group: 'note', text, ...(linked[0] ? { item: linked[0] } : {}) });
+    out.push({ group: 'note', text, ...(linked[0] ? { item: linked[0] } : {}), ...(linked[0] && isTask(linked[0]) ? {} : { read: { path: note!.path, raw } }) });
   }
 
   const tasks = typed.filter((it) => isTask(it) && typeof it.fm.title === 'string' && clean(it.fm.title) &&
@@ -220,10 +242,11 @@ export function stickyFeed(lines: StickyLine[]) {
   return grouped(lines).map(({ label, lines }) => ({ label, lines: lines.map((l) => l.text) }));
 }
 
-/** The same for version 0.14, with what a line can open or tick (see refs.ts). '' when it does neither. */
+/** The same for version 0.14, with what a line can open or tick, and put away (see refs.ts). '' when it does not. */
 export async function checkFeed(lines: StickyLine[]) {
   return Promise.all(grouped(lines).map(async ({ label, lines }) => ({
     label, lines: lines.map((l) => l.text), refs: await Promise.all(lines.map((l) => (l.item ? itemRef(l.item) : ''))),
+    read: await Promise.all(lines.map((l) => (l.read ? lineRef(l.read.path, l.read.raw) : ''))),
   })));
 }
 

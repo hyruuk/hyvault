@@ -5,7 +5,7 @@ def releases = providers.gradleProperty('releases').getOrElse('')
 if (releases && !(releases ==~ '[A-Za-z0-9-]+/[A-Za-z0-9_.-]+')) throw new GradleException('Expected the releases as owner/repository')
 // The hyvault version in which this app last changed. Android also wants a
 // number that only grows: 1.2.3 gives 10203.
-def appVersion = '1.4.1'
+def appVersion = '1.5.0'
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 // Another address only for tests, on a computer that plays GitHub: see checks/phone/.
 def githubApi = providers.gradleProperty('githubApi').getOrElse('https://api.github.com')
